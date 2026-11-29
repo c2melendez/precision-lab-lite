@@ -455,6 +455,29 @@ export function solveDirectTrigonometricEquation(
 ): TrigonometricEquationResult | null {
   const compactLeft = left.replace(/\s+/g, "");
   const compactRight = right.replace(/\s+/g, "");
+  // Real reciprocal range: sec(x) and csc(x) cannot take values in (-1,1).
+  // Only recognize a direct reciprocal and a finite constant; do not change
+  // the generic solver for compound arguments or in-range reciprocal cases.
+  const unwrapped = (s: string) => s.startsWith("(") && s.endsWith(")") ? s.slice(1, -1) : s;
+  for (const [lhs, rhs] of [[compactLeft, compactRight], [compactRight, compactLeft]]) {
+    const reciprocal = unwrapped(lhs);
+    const isSec = reciprocal === "1/cos(" + variable + ")" || reciprocal === "sec(" + variable + ")";
+    const isCsc = reciprocal === "1/sin(" + variable + ")" || reciprocal === "csc(" + variable + ")";
+    if (!isSec && !isCsc) continue;
+    const value = numericValue(rhs);
+    // Leave numerically ambiguous boundary values to the existing solver.
+    if (value !== null && Math.abs(value) < 1 - 1e-12) {
+      return {
+        solutions: [],
+        contradiction: true,
+        step: {
+          id: "trigonometric-reciprocal-domain",
+          latex: "\\varnothing",
+          explanation: "La secante y la cosecante reales tienen valor absoluto mayor o igual a 1.",
+        },
+      };
+    }
+  }
   const directPattern = new RegExp("^(sin|cos|tan)\\(" + variable + "\\)$");
   const leftMatch = compactLeft.match(directPattern);
   const rightMatch = compactRight.match(directPattern);
