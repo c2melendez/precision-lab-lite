@@ -16,7 +16,7 @@ function anchor(id: string, literal: string, expected: string) {
 const poles: Array<[string,string,string,string,number,number]> = [["CL-01","\\int_{0}^{\\pi}\\sec^{2}x\\,dx","diverge","sec(x)^2",0,3.141592653589793],["CL-02","\\int_{0}^{\\pi/2}\\tan x\\,dx","diverge","tan(x)",0,1.5707963267948966],["CL-03","\\int_{-\\pi/2}^{\\pi/2}\\tan x\\,dx","diverge","tan(x)",-1.5707963267948966,1.5707963267948966]];
 const equations: Array<[string,string,string,string]> = [["CL-06","\\cos x=\\frac{3}{2}","sin solución real","cos(x)=3/2"],["CL-07","\\sec x=\\frac{1}{2}","sin solución real","sec(x)=1/2"]];
 const domains: Array<[string,string,string,string]> = [["CL-08","\\operatorname{arsech}(2)","fuera del dominio real","asech(2)"],["CL-09","\\operatorname{arcoth}\\left(\\frac{1}{2}\\right)","fuera del dominio real","acoth(1/2)"]];
-const degrees: Array<[string,string,string,string,number]> = [["GR-05","\\arcsin\\left(\\frac{1}{2}\\right)","30^{\\circ}","asin(1/2)",30],["GR-06","\\arctan(1)","45^{\\circ}","atan(1)",45],["GR-07","\\operatorname{arccot}(-1)","135^{\\circ}","acot(-1)",135],["GR-09","\\sinh(1)","1.175201194","sinh(1)",1.1752011936438014]];
+const degrees: Array<[string,string,string,string,number]> = [["GR-05","\\arcsin\\left(\\frac{1}{2}\\right)","30^{\\circ}","asin(1/2)",30],["GR-06","\\arctan(1)","45^{\\circ}","atan(1)",45],["GR-07","\\operatorname{arccot}(-1)","135^{\\circ}","arccot(-1)",135],["GR-09","\\sinh(1)","1.175201194","sinh(1)",1.1752011936438014]];
 describe("TR324 CL/GR native diagnostic", () => {
   for (const [id,literal,expected,expr,a,b] of poles) {
     it(id+" divergent integral domain_error, never finite cancellation", () => {
@@ -52,4 +52,13 @@ describe("TR324 CL/GR native diagnostic", () => {
       }
     });
   }
+});
+
+// Positive/negative controls: no principal-value cancellation; no blanket rejection.
+it("CL-01 reciprocal cosine power pole controls", () => {
+  const sec2=parseExpression("sec(x)^2","RAD").algebrite;
+  expect(() => calcDefiniteIntegral(sec2,"x",Math.PI,0)).toThrow(expect.objectContaining({code:"DOMAIN_ERROR"}));
+  expect(() => calcDefiniteIntegral(sec2,"x",0,Math.PI/2)).toThrow(expect.objectContaining({code:"DOMAIN_ERROR"}));
+  const finite=calcDefiniteIntegral(sec2,"x",0,Math.PI/4);
+  expect(Number(finite.resultLatex)).toBeCloseTo(1,6);
 });
