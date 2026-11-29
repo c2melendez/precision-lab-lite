@@ -55,6 +55,39 @@ export interface AlgebraSolveResult {
   truth?: "identity" | "contradiction";
 }
 
+/** Recognizes parser-normalized sec(x)=c contradictions over the reals.
+ * The parser represents sec(x) as 1/cos(x); only impossible targets are
+ * consumed here, so solvable reciprocal-cosine equations keep their existing
+ * specialized/generic route. */
+function reciprocalCosineRealContradiction(
+  left: string,
+  right: string,
+  variable: string,
+): Step | null {
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  const reciprocalCosine = `(1/cos(${variable}))`;
+  const constant = compactLeft === reciprocalCosine ? right :
+    compactRight === reciprocalCosine ? left : null;
+  if (constant === null) return null;
+
+  let target: number;
+  try {
+    target = Number(evaluate(`float(${constant})`));
+  } catch {
+    return null;
+  }
+  if (!Number.isFinite(target)) return null;
+  const cosineTarget = target === 0 ? Infinity : 1 / target;
+  if (Math.abs(cosineTarget) <= 1 + 1e-12) return null;
+
+  return {
+    id: "trigonometric-reciprocal-cosine-domain",
+    latex: "\\varnothing",
+    explanation: "Para sec(x)=c se requiere cos(x)=1/c. Ese valor queda fuera de [-1,1], así que no existe solución real.",
+  };
+}
+
 export function solveAlgebra(
   leftAlgebrite: string,
   rightAlgebrite: string,
@@ -246,6 +279,12 @@ export function solveAlgebra(
       explanation: "Raíces de los tramos verificadas en la ecuación original.",
     });
     return { steps, solutionsAlgebrite: absoluteCases.solutions };
+  }
+
+  const reciprocalCosineContradiction = reciprocalCosineRealContradiction(leftAlgebrite, rightAlgebrite, variable);
+  if (reciprocalCosineContradiction !== null) {
+    steps.push(reciprocalCosineContradiction);
+    return { steps, solutionsAlgebrite: [], truth: "contradiction" };
   }
 
   const trigSolvers = [
