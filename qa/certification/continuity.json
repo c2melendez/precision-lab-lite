@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 656,
+  "revision": 657,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "TR324-V2-CL-GR-POLE-REPAIR-VERIFY",
+    "id": "TR324-V2-CL-GR-REAL-SOLUTIONS-AND-DOMAIN",
     "status": "IN_PROGRESS",
-    "action": "Revisar artefactos de 46235492767 Lite y 46235364358 Plus; verificar controles, gates y huellas. Reparar causas raíz restantes (contradicción trig, dominio real, DEG por capa); completar casos CL/GR sin duplicar GR-01..04. No transferir PASS; conservar bloqueos."
+    "action": "Reparar CL-06/07 contradicción real por familia, CL-08/09 Plus dominio vs complejo, GR-05..07 capa DEG; completar CL-04/05/10/11/12 y GR-08, mapear GR-01..04 sin duplicar. Verificar gates y huellas vigentes; preservar bloqueos y baseline."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-11-29T06:54:22.295Z",
+  "updated_utc": "2026-11-29T06:55:29.728Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -778,7 +778,7 @@
     }
   },
   "pending_tr324_v2": {
-    "status": "WAIT",
+    "status": "REVIEW",
     "technical_sha": "0d2751c8aacf71204fca3c3b3e03e3791b588226",
     "product": "lite",
     "workflow": ".github/workflows/certification-tr324-v2.yml",
@@ -1211,6 +1211,31 @@
       "classification": "INVALID_EXECUTION_TRANSFORM_ERROR",
       "reason": "Sustitución JavaScript expandió secuencia dólar-backtick, duplicando prefijo TS. 44 FAIL_OBSERVED del agregador no son 44 fallos matemáticos. Restaurado archivo desde padre y sustitución callback, mismo conteo líneas, diferencia 15 caracteres, lectura roundtrip verificada."
     },
-    "reason": "Reparación de polos publicada, ejecución en curso; no certificar hasta revisar artefactos/gates."
+    "reason": "Polos recuperados en pruebas; run global failure por fallos restantes. No PASS integral. Gates/fingerprints pendientes.",
+    "tr324_observations": {
+      "sha": "0d2751c8aacf71204fca3c3b3e03e3791b588226",
+      "run_id": 46235492767,
+      "artifact_id": 15299816149,
+      "artifact_sha256": "c053f89371a5c06f9093d8ebc93275893e86216cc0630ab3be49d83d9a8719e3",
+      "junit_sha256": "d9a1ef855e7c5b81d81b7006c0e538ad0dd30144ceac5d1350ccf0eb9073c2fb",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_CONTEXT_ONLY": 129,
+        "REVIEW_TEST_OK": 179,
+        "REVIEW_CAPABILITY_NEGATIVE": 2,
+        "REVIEW_NO_MAPPED_TEST": 10,
+        "FAIL_OBSERVED": 4
+      },
+      "positive_recovery_ids": [
+        "CL-01"
+      ],
+      "fail_ids": [
+        "CL-07",
+        "GR-05",
+        "GR-06",
+        "GR-07"
+      ],
+      "certification_pass_count": 0
+    }
   }
 }
