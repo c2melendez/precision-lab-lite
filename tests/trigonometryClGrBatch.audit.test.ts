@@ -67,3 +67,13 @@ it("CL-01 reciprocal cosine power pole controls", () => {
   const finite=calcDefiniteIntegral(sec2,"x",0,Math.PI/4);
   expect(Number(finite.resultLatex)).toBeCloseTo(1,6);
 });
+
+it("real reciprocal range: reversed equality and negative constant", () => {
+  for (const expr of ["1/2=sec(x)", "sec(x)=-1/2", "csc(x)=0"]) {
+    const p = parseExpression(expr, "RAD");
+    expect(p.isEquation).toBe(true);
+    const result = solveAlgebra(p.leftAlgebrite, p.rightAlgebrite, "x");
+    expect(result.truth).toBe("contradiction");
+    expect(result.solutionsAlgebrite).toHaveLength(0);
+  }
+});
