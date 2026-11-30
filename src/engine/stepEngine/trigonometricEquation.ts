@@ -474,7 +474,7 @@ export function solveDirectTrigonometricEquation(
   const degreeFunction = (side: string) => ["sin","cos"].find(fn =>
     // The parser can preserve one or more grouping pairs around the variable.
     // Accept only that degree conversion shape; transformed arguments remain out of scope.
-    new RegExp("^"+fn+"\\\\(\\\\(*"+variable+"\\\\)*\\\\*pi/180\\\\)$").test(side));
+    new RegExp("^"+fn+"\\(\\(*"+variable+"\\)*\\*pi/180\\)$").test(side));
   const degreeLeft = degreeFunction(compactLeft), degreeRight = degreeFunction(compactRight);
   if (Boolean(degreeLeft) !== Boolean(degreeRight)) {
     const fn = degreeLeft ?? degreeRight!;
