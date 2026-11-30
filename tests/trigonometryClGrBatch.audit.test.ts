@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { parseExpression } from "../src/engine/parsing";
-import { evaluate } from "../src/engine/algebriteClient";
+import { evaluate, derivative } from "../src/engine/algebriteClient";
 import { compileNumeric } from "../src/engine/numericFallback";
 import { calcDefiniteIntegral, calcLimit } from "../src/engine/stepEngine/calculus";
 import { solveInequality } from "../src/engine/inequality";
@@ -110,7 +110,11 @@ describe("TR324 remaining boundary diagnostics", () => {
     const p=parseExpression("cot(x)=0","RAD");
     expect(p.isEquation).toBe(true);
     const roots=solveAlgebra(p.leftAlgebrite,p.rightAlgebrite,"x").solutionsAlgebrite;
-    const numbers=roots.map(root=>Number(evaluate("float("+root+")").trim().replace(/\.\.\.$/,""))).sort((a,b)=>a-b);
+    // Assert the exact symbolic pair before any approximate check. Algebrite
+    // float() prints six decimals; use the native double-precision compiler
+    // for numeric substitution without relaxing the original tolerance.
+    expect([...roots].sort()).toEqual(["3*pi/2","pi/2"]);
+    const numbers=roots.map(root=>compileNumeric(root,"__no_var__")(0)).sort((a,b)=>a-b);
     expect(numbers).toHaveLength(2);
     expect(numbers[0]).toBeCloseTo(Math.PI/2,9);
     expect(numbers[1]).toBeCloseTo(3*Math.PI/2,9);
@@ -139,4 +143,28 @@ it("CL-11/12 reversed relations preserve the same mathematical solutions", () =>
   const equation = parseExpression("0=cot(x)","RAD");
   expect(solveAlgebra(equation.leftAlgebrite,equation.rightAlgebrite,"x").solutionsAlgebrite)
     .toEqual(["pi/2","3*pi/2"]);
+});
+
+
+it("GR-08 degree-mode equation returns the exact two roots in [0,360)", () => {
+  anchor("GR-08","\\sin x=\\frac{1}{2}","150^{\\circ}");
+  const p = parseExpression("sin(x)=1/2","GRAD");
+  expect(p.isEquation).toBe(true);
+  const roots = solveAlgebra(p.leftAlgebrite,p.rightAlgebrite,"x").solutionsAlgebrite;
+  const values = roots.map(root=>compileNumeric(root,"__no_var__")(0)).sort((a,b)=>a-b);
+  expect(values).toHaveLength(2);
+  expect(values[0]).toBeCloseTo(30,9);
+  expect(values[1]).toBeCloseTo(150,9);
+  for (const value of values) expect(Math.sin(value*Math.PI/180)).toBeCloseTo(0.5,12);
+});
+
+it("CL-10 evaluated real arcsec derivative rejects x=1/2", () => {
+  anchor("CL-10","\\frac{d}{dx}\\operatorname{arcsec} x","fuera del dominio");
+  const expression = parseExpression("arcsec(x)","RAD").algebrite;
+  const slope = derivative(expression,"x",1);
+  const at = compileNumeric(slope,"x");
+  expect(at(2)).toBeCloseTo(1/(2*Math.sqrt(3)),9);
+  // The source requires a clear domain error, not an unlabelled NaN or complex number.
+  expect(() => evaluate("subst(1/2,x,("+slope+"))"))
+    .toThrow(expect.objectContaining({code:"DOMAIN_ERROR"}));
 });
