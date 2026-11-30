@@ -132,6 +132,22 @@ export function calcLimit(
   const isInfinite = pointAlgebrite === "oo" || pointAlgebrite === "-oo";
   const limitLatex = `\\lim_{${variable}\\to ${pointAlgebrite}${direction === "right" ? "^+" : direction === "left" ? "^-" : ""}} ${exprAlgebrite}`;
 
+  // CL-04/05: an unbounded phase of a direct sine/cosine has distinct
+  // subsequential limits +/-1. Never turn the last numeric sample into a limit.
+  // Match only these shapes; damped oscillations and other compositions
+  // retain the normal symbolic/numeric route.
+  const compactOscillation = exprAlgebrite.replace(/\s+/g, "");
+  if (/^[A-Za-z]$/.test(variable) && (
+    (isInfinite && [ "sin", "cos" ].some(fn => compactOscillation === fn + "(" + variable + ")")) ||
+    (pointAlgebrite === "0" && [ "sin", "cos" ].some(fn =>
+      [fn + "(1/" + variable + ")", fn + "(1/(" + variable + "))"].includes(compactOscillation)))
+  )) {
+    throw {
+      code: ErrorCode.UNSUPPORTED_OPERATION,
+      message: "El límite no existe: oscilación persistente entre valores distintos.",
+    } as AppError;
+  }
+
   // LM-HI-04: artanh(x) = log((1+x)/(1-x))/2 on (-1, 1).
   if (/^[A-Za-z]$/.test(variable) && pointAlgebrite === "1" && direction === "left" && exprAlgebrite.replace(/\s/g, "") === `atanh(${variable})`) {
     return { resultLatex: String.raw`+\infty`, confidence: "SYMBOLIC", steps: [

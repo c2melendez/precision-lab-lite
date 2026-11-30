@@ -358,6 +358,20 @@ export function solveCotangentEqualsOneEquation(
   const normalizedLeft = stripOuterParens(left);
   const normalizedRight = stripOuterParens(right);
   const quotient = "cos(" + variable + ")/sin(" + variable + ")";
+  // CL-12: cot(x)=0 is cos(x)=0 with sin(x) nonzero, not tan(x)=1/0.
+  const isZero = (normalizedLeft === quotient && normalizedRight === "0") ||
+    (normalizedRight === quotient && normalizedLeft === "0");
+  if (isZero) {
+    return {
+      solutions: ["pi/2", "3*pi/2"],
+      step: {
+        id: "trigonometric-cotangent-zero",
+        latex: variable + "=\\frac{\\pi}{2},\\frac{3\\pi}{2}",
+        explanation: "En [0,2π], cos(x)=0 exactamente en π/2 y 3π/2; sen(x) no es cero en ninguno. La familia se repite cada π.",
+      },
+      contradiction: false,
+    };
+  }
   const isTarget = normalizedLeft === quotient && normalizedRight === "1";
   const isReversed = normalizedRight === quotient && normalizedLeft === "1";
   if (!isTarget && !isReversed) return null;

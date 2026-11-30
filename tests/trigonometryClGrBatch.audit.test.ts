@@ -120,3 +120,23 @@ describe("TR324 remaining boundary diagnostics", () => {
     }
   });
 });
+
+
+it("CL-04/05 nonexistence holds on either approach without rejecting finite cosine", () => {
+  for (const direction of ["left","right"] as const) {
+    expect(() => calcLimit("sin(1/x)","x","0",0,direction))
+      .toThrow(expect.objectContaining({message: expect.stringMatching(/no existe/i)}));
+  }
+  expect(() => calcLimit("cos(x)","x","-oo",-Infinity,"both"))
+    .toThrow(expect.objectContaining({message: expect.stringMatching(/no existe/i)}));
+  expect(Number(calcLimit("cos(x)","x","0",0,"both").resultLatex)).toBeCloseTo(1,8);
+});
+
+it("CL-11/12 reversed relations preserve the same mathematical solutions", () => {
+  const inequality = parseExpression("1<tan(x)","RAD");
+  expect(solveInequality(inequality.algebrite,inequality.inequalityOperator!,"x").resultText)
+    .toBe("pi/4 + k*pi < x < pi/2 + k*pi, k entero");
+  const equation = parseExpression("0=cot(x)","RAD");
+  expect(solveAlgebra(equation.leftAlgebrite,equation.rightAlgebrite,"x").solutionsAlgebrite)
+    .toEqual(["pi/2","3*pi/2"]);
+});
