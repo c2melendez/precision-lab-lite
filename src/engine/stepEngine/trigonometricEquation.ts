@@ -469,6 +469,27 @@ export function solveDirectTrigonometricEquation(
 ): TrigonometricEquationResult | null {
   const compactLeft = left.replace(/\s+/g, "");
   const compactRight = right.replace(/\s+/g, "");
+  // Direct sine/cosine of a degree-valued variable (parser emits (x)*pi/180).
+  // Solve in radians using the existing exact oracle, then convert roots.
+  const degreeFunction = (side: string) => ["sin","cos"].find(fn =>
+    [fn+"(("+variable+")*pi/180)",fn+"("+variable+"*pi/180)"].includes(side));
+  const degreeLeft = degreeFunction(compactLeft), degreeRight = degreeFunction(compactRight);
+  if (Boolean(degreeLeft) !== Boolean(degreeRight)) {
+    const fn = degreeLeft ?? degreeRight!;
+    const constant = degreeLeft ? right : left;
+    const rad = solveDirectTrigonometricEquation(fn+"("+variable+")",constant,variable);
+    if (rad === null || rad.contradiction) return rad;
+    const solutions = rad.solutions.map(root=>simplify("("+root+")*180/pi"));
+    if (!solutions.every(root=>equivalent(fn+"(("+root+")*pi/180)",constant))) return null;
+    return {
+      solutions, contradiction: false,
+      step: {
+        id: "trigonometric-degree-period",
+        latex: variable+"\\in[0,360^{\\circ}):\\quad "+variable+"="+solutions.map(root=>toLatex(root)+"^{\\circ}").join(",\\quad "),
+        explanation: "Se resuelve el ángulo en radianes y se convierte cada raíz exacta a grados. Se conserva un período completo.",
+      },
+    };
+  }
   const directPattern = new RegExp("^(sin|cos|tan)\\(" + variable + "\\)$");
   const leftMatch = compactLeft.match(directPattern);
   const rightMatch = compactRight.match(directPattern);

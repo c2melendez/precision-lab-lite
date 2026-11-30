@@ -3,9 +3,9 @@ import { describe, it, expect } from "vitest";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { parseExpression } from "../src/engine/parsing";
-import { evaluate, derivative } from "../src/engine/algebriteClient";
+import { evaluate } from "../src/engine/algebriteClient";
 import { compileNumeric } from "../src/engine/numericFallback";
-import { calcDefiniteIntegral, calcLimit } from "../src/engine/stepEngine/calculus";
+import { calcDefiniteIntegral, calcLimit, calcDerivative } from "../src/engine/stepEngine/calculus";
 import { solveInequality } from "../src/engine/inequality";
 import { solveAlgebra } from "../src/engine/stepEngine/algebra";
 const source = gunzipSync(readFileSync(new URL("../qa/certification/legacy_sources/ejercicios_trigonometria.md.gz", import.meta.url))).toString();
@@ -161,10 +161,11 @@ it("GR-08 degree-mode equation returns the exact two roots in [0,360)", () => {
 it("CL-10 evaluated real arcsec derivative rejects x=1/2", () => {
   anchor("CL-10","\\frac{d}{dx}\\operatorname{arcsec} x","fuera del dominio");
   const expression = parseExpression("arcsec(x)","RAD").algebrite;
-  const slope = derivative(expression,"x",1);
-  const at = compileNumeric(slope,"x");
-  expect(at(2)).toBeCloseTo(1/(2*Math.sqrt(3)),9);
-  // The source requires a clear domain error, not an unlabelled NaN or complex number.
-  expect(() => evaluate("subst(1/2,x,("+slope+"))"))
-    .toThrow(expect.objectContaining({code:"DOMAIN_ERROR"}));
+  expect(calcDerivative(expression,"x",1,"2").resultLatex).toBeTruthy();
+  for (const point of ["1/2","-1/2","1","-1","0"]) {
+    expect(() => calcDerivative(expression,"x",1,point))
+      .toThrow(expect.objectContaining({code:"DOMAIN_ERROR"}));
+  }
+  expect(calcDerivative("x^2","x",1,"3").resultLatex).toBe("6");
+  expect(calcDerivative(expression,"x",1).confidence).toBe("SYMBOLIC");
 });

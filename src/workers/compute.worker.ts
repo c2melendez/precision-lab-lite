@@ -92,6 +92,7 @@ export type ComputeRequest =
       expressionAlgebrite: string;
       variable: string;
       order: number;
+      realPoint?: string;
     }
   | {
       type: "limit";
@@ -243,7 +244,7 @@ function handle(msg: ComputeRequest): MathResult {
         msg.requestId,
       );
     case "derivative":
-      return runCalculus(msg.requestId, msg.expressionAlgebrite, () => calcDerivative(msg.expressionAlgebrite, msg.variable, msg.order));
+      return runCalculus(msg.requestId, msg.expressionAlgebrite, () => calcDerivative(msg.expressionAlgebrite, msg.variable, msg.order, msg.realPoint));
     case "limit":
       return runCalculus(msg.requestId, msg.expressionAlgebrite, () =>
         calcLimit(msg.expressionAlgebrite, msg.variable, msg.pointAlgebrite, msg.pointNumeric, msg.direction),

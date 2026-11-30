@@ -36,6 +36,7 @@ export function CalculusMode() {
   const [point, setPoint] = useState("0");
   const [direction, setDirection] = useState<"both" | "left" | "right">("both");
   const [order, setOrder] = useState(1);
+  const [derivativePoint, setDerivativePoint] = useState("");
   const [lower, setLower] = useState("0");
   const [upper, setUpper] = useState("1");
   const [result, setResult] = useState<MathResult | null>(null);
@@ -112,12 +113,25 @@ export function CalculusMode() {
         fail(ErrorCode.PARSE_ERROR, "El orden debe ser un entero entre 1 y 20.", requestId);
         return;
       }
+      let realPoint: string | undefined;
+      if (derivativePoint.trim()) {
+        try {
+          const p = parseExpression(derivativePoint,"RAD");
+          if (p.isEquation || p.isInequality || p.freeVariables.length) throw new Error("point");
+          realPoint = p.algebrite;
+        } catch {
+          handleCancel();
+          fail(ErrorCode.PARSE_ERROR,"Indica un punto real numérico.",requestId);
+          return;
+        }
+      }
       worker.postMessage({
         type: "derivative",
         requestId,
         expressionAlgebrite: parsed.algebrite,
         variable,
         order,
+        realPoint,
       });
     } else if (operation === "limit") {
       // Fase 3 (paridad con la pantalla única): "oo"/"-oo" ya no se
@@ -167,7 +181,7 @@ export function CalculusMode() {
         upper: upperNumeric,
       });
     }
-  }, [latex, operation, order, point, direction, lower, upper, angleMode, getWorker, fail, handleCancel]);
+  }, [latex, operation, order, derivativePoint, point, direction, lower, upper, angleMode, getWorker, fail, handleCancel]);
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-3 p-4">
@@ -210,6 +224,14 @@ export function CalculusMode() {
             className="w-16 rounded bg-paper-soft px-2 py-1 text-ink"
           />
           <span className="text-xs text-muted">(1-20)</span>
+        </label>
+      )}
+
+      {operation === "derivative" && (
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Evaluar en (real, opcional):
+          <input value={derivativePoint} onChange={e=>setDerivativePoint(e.target.value)}
+            className="w-24 rounded bg-paper-soft px-2 py-1 text-ink" placeholder="1/2" />
         </label>
       )}
 
