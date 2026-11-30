@@ -472,7 +472,9 @@ export function solveDirectTrigonometricEquation(
   // Direct sine/cosine of a degree-valued variable (parser emits (x)*pi/180).
   // Solve in radians using the existing exact oracle, then convert roots.
   const degreeFunction = (side: string) => ["sin","cos"].find(fn =>
-    [fn+"(("+variable+")*pi/180)",fn+"("+variable+"*pi/180)"].includes(side));
+    // The parser can preserve one or more grouping pairs around the variable.
+    // Accept only that degree conversion shape; transformed arguments remain out of scope.
+    new RegExp("^"+fn+"\\\\(\\\\(*"+variable+"\\\\)*\\\\*pi/180\\\\)$").test(side));
   const degreeLeft = degreeFunction(compactLeft), degreeRight = degreeFunction(compactRight);
   if (Boolean(degreeLeft) !== Boolean(degreeRight)) {
     const fn = degreeLeft ?? degreeRight!;
