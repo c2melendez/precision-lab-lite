@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 660,
+  "revision": 661,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-EC-L-AND-S25-1108",
+    "id": "LER-COMPOUND-AND-TERSER",
     "status": "IN_PROGRESS",
-    "action": "Verificar #85 S25/CI, integrar solo al aprobar, reconciliar #82 EV67 y #84 EC-L-01..03 (70 observaciones); revisar gates y artefacto, continuar EC-L-04..12 sin duplicar. Preservar TR324 REVIEW."
+    "action": "Validar e integrar #87, reconciliar e integrar #82/#84/#86 en orden con gates, verificar 73 observaciones LER. Continuar EC-L-06/07/09/10/11/12. TR324 y aceptación integral siguen REVIEW."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T20:09:01Z",
+  "updated_utc": "2026-12-01T20:56:28Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1272,22 +1272,23 @@
       "matrix": "LER",
       "integrated_pr": 80,
       "pr": 82,
-      "sha": "c9739cdfa9a9c907b708f57f46310b91317daa0a",
+      "sha": "a11e766d174f5f9379d5e611def0f78a0011b409",
       "status": "REVIEW_SECURITY_BLOCKED",
-      "ler_run_id": 46733127737,
-      "cumulative_run_id": 46733128783,
+      "ler_run_id": 46741903335,
+      "cumulative_run_id": 46741903026,
       "expected_rows": 540,
       "expected_ev": 67,
       "security": {
-        "integrated_pr": 83,
-        "integrated_sha": "57e6fd2af131404d5db78822b54f72e87272cae8",
-        "new_pr": 85,
-        "sha": "f516828b12478c43f6bc2e28ef18554f22afcb6f",
-        "run_id": 46734448688
+        "integrated_pr": 85,
+        "integrated_sha": "3c2f3f812764d5fc5de4bc7fde364112d83324d3",
+        "new_pr": 87,
+        "sha": "faab7a5630d020151a49d759a0ce2acfac2e5daf",
+        "run_id": 46742869197,
+        "ci_run_id": 46742868995
       },
       "equation_candidate": {
         "pr": 84,
-        "sha": "272f8ae97ec2f1dae1ea38c2682341d169df4169",
+        "sha": "ab96b24c91ea53c7be18c23cb63f1ffb7c3fb579",
         "checkout": "43ec6659a06db030d2f90aa6f7a34b562bd3afb7",
         "run_id": 46734368156,
         "artifact_id": 15535870578,
@@ -1298,7 +1299,24 @@
           "REVIEW_NO_MAPPED_TEST": 470
         },
         "certification_pass_count": 0,
-        "cumulative_run_id": 46734368102
+        "cumulative_run_id": 46734368102,
+        "reconciled_run_id": 46742027357
+      },
+      "compound_candidate": {
+        "pr": 86,
+        "sha": "71fa217d549d53d0db72dd79539ea3de6d639175",
+        "checkout": "a85542ab420f987ff1e3b3d26dc22df8c7ff95c7",
+        "run_id": 46742726554,
+        "artifact_id": 15537388481,
+        "artifact_sha256": "2a99c2a6ad56948c5448fb3a12a4bfaf1bc80b316570b73c406219d3ff40f0cd",
+        "junit_sha256": "43395bee475b6b7158878e96b911264f118ca310e7b0a33f67428a1273512b2a",
+        "counts": {
+          "REVIEW_TEST_OK": 73,
+          "REVIEW_NO_MAPPED_TEST": 467
+        },
+        "certification_pass_count": 0,
+        "cumulative_run_id": 46742726215,
+        "ci_run_id": 46742726241
       }
     }
   }
