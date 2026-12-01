@@ -51,6 +51,10 @@ describe("LER exponential equations: native real-root contracts",()=>{
    expect(parseExpression("e+pi","RAD").freeVariables).toEqual([]);
    expect(parseExpression("a*x=y","RAD").freeVariables).toEqual(["a","x","y"]);
  });
+ it("branch point recognizes equivalent exact fractions without approximating the double root",()=>{
+   expect(solveRealExponentialEquation("x*e^x","-(1)/(e)","x")?.solutionsAlgebrite).toEqual(["-1"]);
+   expect(solveRealExponentialEquation("x*e^x","-2/e","x")).toBeNull();
+ });
  it("does not intercept symbolic bases, non-affine exponents, or unrelated expressions",()=>{
    for(const [l,r] of [["a^x","5"],["2^(x^2)","4"],["x^2","9"],["x*e^x","-2"]])
       expect(solveRealExponentialEquation(l,r,"x")).toBeNull();

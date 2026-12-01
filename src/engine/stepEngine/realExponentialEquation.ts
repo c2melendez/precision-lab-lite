@@ -76,7 +76,7 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
     }
     // Positive Lambert W arguments and the exact branch point.
     if(a===v+"*e^"+v||a==="e^"+v+"*"+v){
-      if(b==="-1/e"||b==="-e^-1"||b==="-1/e^1"||b==="-e^(-1)")return done(["-1"],"La derivada e^x(1+x) cambia de signo en -1; el mínimo -1/e se alcanza allí como raíz doble.","f'("+v+")=e^"+v+"(1+"+v+")");
+      if(b.length<80 && b.includes("e") && /^[-+*/()^0-9e]+$/.test(b) && exact("("+b+")+1/exp(1)").trim()==="0")return done(["-1"],"La derivada e^x(1+x) cambia de signo en -1; el mínimo -1/e se alcanza allí como raíz doble.","f'("+v+")=e^"+v+"(1+"+v+")");
       if(/^\d{1,4}$/.test(b)&&Number(b)>0){const k=Number(b),f=(x:number)=>x*Math.exp(x)-k,x=bracket(f,0,Math.max(1,k));return done([x.toPrecision(15)],"Para un objetivo positivo, x>0 y x e^x es estrictamente creciente. La raíz única se aproxima por bisección.","f'("+v+")=e^"+v+"(1+"+v+")>0",true);}
     }
     if(a==="e^"+v){
