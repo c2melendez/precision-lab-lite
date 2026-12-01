@@ -39,7 +39,7 @@ describe("Trigonometry EV-D-12 tan(pi/2) undefined", () => {
     expect(row.toLowerCase()).toContain("error claro");
   });
 
-  it("tan(pi/2) raises a clear DOMAIN_ERROR (ASCII)", () => {
+  it("EV-D-12: tan(pi/2) raises a clear DOMAIN_ERROR (ASCII)", () => {
     const err = domainError("tan(pi/2)");
     expect(err.code).toBe(ErrorCode.DOMAIN_ERROR);
     expect(err.message ?? "").toMatch(/tangente.*no definida/i);

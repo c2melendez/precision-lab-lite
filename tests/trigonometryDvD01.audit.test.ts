@@ -10,7 +10,7 @@ describe('DV-D-01', () => {
     expect(row).toContain(String.raw`\frac{d}{dx}\sin x`);
     expect(row).toContain(String.raw`\cos x`);
   });
-  it('derives sine symbolically and agrees with finite differences', () => {
+  it('DV-D-01: derives sine symbolically and agrees with finite differences', () => {
     const result = calcDerivative('sin(x)', 'x', 1);
     expect(result.resultLatex.replace(/\s/g, '')).toMatch(/cos/);
     expect(result.confidence).toBe('SYMBOLIC');

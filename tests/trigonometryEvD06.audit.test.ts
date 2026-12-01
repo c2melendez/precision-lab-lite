@@ -21,7 +21,7 @@ describe("Trigonometry EV-D-06 cot(pi/4)", () => {
     expect(row).toMatch(/\|\s*`?1`?\s*\|/);
   });
 
-  it("evaluates ASCII cot(pi/4) to exact 1 through official parser pipeline", () => {
+  it("EV-D-06: evaluates ASCII cot(pi/4) to exact 1 through official parser pipeline", () => {
     const parsed = parseExpression(INPUT_ASCII, "RAD");
     const got = evaluate(parsed.algebrite).replace(/\s+/g, "");
     expect(got).toBe(EXPECTED);

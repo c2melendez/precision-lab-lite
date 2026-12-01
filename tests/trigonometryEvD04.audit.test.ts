@@ -20,7 +20,7 @@ describe("Trigonometry EV-D-04 csc(pi/6)", () => {
     expect(text).toMatch(/\|\s*EV-D-04\s*\|[^\n]*\|\s*`2`\s*\|/);
   });
 
-  it("evaluates ASCII csc(pi/6) to exact 2 through Algebrite", () => {
+  it("EV-D-04: evaluates ASCII csc(pi/6) to exact 2 through Algebrite", () => {
     const parsed = parseExpression(INPUT_ASCII, "RAD");
     const got = evaluate(parsed.algebrite).replace(/\s+/g, "");
     expect(got).toBe(EXPECTED);

@@ -50,7 +50,7 @@ describe("Trigonometry EV-I-09 arcsin(sin 2) principal range", () => {
     expect(row).toContain("1.141592654");
   });
 
-  it("evaluates the official LaTeX row to pi-2 (not 2)", () => {
+  it("EV-I-09: evaluates the official LaTeX row to pi-2 (not 2)", () => {
     const result = run("\\arcsin(\\sin 2)");
     expect(result).not.toBe("2");
     expect(equivalent(result, "pi-2")).toBe(true);
@@ -83,7 +83,7 @@ describe("Trigonometry EV-I-10 sin(arccos 3/5)", () => {
     expect(row).toContain("\\frac{4}{5}");
   });
 
-  it("evaluates the official LaTeX row to 4/5", () => {
+  it("EV-I-10: evaluates the official LaTeX row to 4/5", () => {
     expect(run("\\sin\\left(\\arccos\\frac{3}{5}\\right)")).toBe("4/5");
     expect(run("sin(arccos(3/5))")).toBe("4/5");
     expect(approx("\\sin\\left(\\arccos\\frac{3}{5}\\right)")).toBeCloseTo(0.8, 6);

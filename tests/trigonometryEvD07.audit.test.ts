@@ -27,7 +27,7 @@ describe("Trigonometry EV-D-07 sin(5pi/4)", () => {
     expect(row).toContain(EXPECTED_LATEX);
   });
 
-  it("evaluates ASCII sin(5*pi/4) to exact -sqrt(2)/2 through official parser pipeline", () => {
+  it("EV-D-07: evaluates ASCII sin(5*pi/4) to exact -sqrt(2)/2 through official parser pipeline", () => {
     const parsed = parseExpression(INPUT_ASCII, "RAD");
     const got = evaluate(parsed.algebrite).replace(/\s+/g, "");
     // Exactness guard: the value must be an exact radical, not a decimal approximation.

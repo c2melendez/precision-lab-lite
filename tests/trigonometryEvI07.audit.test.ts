@@ -34,7 +34,7 @@ describe("Trigonometry EV-I-07 arccot(-1) principal range", () => {
     expect(row).toContain("\\frac{3\\pi}{4}");
   });
 
-  it("evaluates arccot(-1) to 3pi/4 with the principal range (0, pi)", () => {
+  it("EV-I-07: evaluates arccot(-1) to 3pi/4 with the principal range (0, pi)", () => {
     expect(run("arccot(-1)")).toBe("3/4*pi");
     expect(run("\\operatorname{arccot}(-1)")).toBe("3/4*pi");
     expect(run("\\cot^{-1}\\left(-1\\right)")).toBe("3/4*pi");

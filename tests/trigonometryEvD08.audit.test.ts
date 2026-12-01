@@ -35,7 +35,7 @@ describe("Trigonometry EV-D-08 sin(1) approx 0.841470985", () => {
     expect(Number(Math.sin(1).toFixed(DOCUMENTED_DECIMALS))).toBe(DOCUMENTED);
   });
 
-  it("keeps exact symbolic sin(1) and matches the documented value numerically (ASCII)", () => {
+  it("EV-D-08: keeps exact symbolic sin(1) and matches the documented value numerically (ASCII)", () => {
     const parsed = parseExpression(INPUT_ASCII, "RAD");
     const got = evaluate(parsed.algebrite).replace(/\s+/g, "");
     // Approx rows still require an exact form: a decimal-only output does not certify.
