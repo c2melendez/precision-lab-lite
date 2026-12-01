@@ -19,7 +19,7 @@ describe("Trigonometry EC-I-02: arccos(x)=pi/3 on the real domain", () => {
     expect(source).toContain(String.raw`x=\frac{1}{2}`);
   });
 
-  it("returns exactly x=1/2, verified in the original arccos equation and inside [-1,1]", () => {
+  it("EC-I-02: returns exactly x=1/2, verified in the original arccos equation and inside [-1,1]", () => {
     const parsed = parseExpression("arccos(x)=pi/3", "RAD");
     expect(parsed.isEquation).toBe(true);
     // The parser also reports the constant `pi` among the free variables; the unknown is the only non-constant one.

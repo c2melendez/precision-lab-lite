@@ -19,7 +19,7 @@ describe("Trigonometry EC-I-07: arcsec(x)=pi/3 on the principal branch", () => {
     expect(source).toContain(String.raw`x=2`);
   });
 
-  it("returns exactly x=2, verified with sec(pi/3)=2", () => {
+  it("EC-I-07: returns exactly x=2, verified with sec(pi/3)=2", () => {
     const parsed = parseExpression("arcsec(x)=pi/3", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables.filter((v) => v !== "pi")).toEqual(["x"]);

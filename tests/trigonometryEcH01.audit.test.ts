@@ -18,7 +18,7 @@ describe("Trigonometry EC-H-01: sinh(x)=0 over the reals", () => {
     expect(source).toContain(String.raw`x=0`);
   });
 
-  it("returns exactly the real root x=0 through the algebra equation solver", () => {
+  it("EC-H-01: returns exactly the real root x=0 through the algebra equation solver", () => {
     const parsed = parseExpression("sinh(x)=0", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

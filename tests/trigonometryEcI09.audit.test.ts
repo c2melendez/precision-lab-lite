@@ -18,7 +18,7 @@ describe("Trigonometry EC-I-09: arcsin(x)=2 has no real solution", () => {
     expect(source.toLowerCase()).toContain("sin solución real");
   });
 
-  it("returns the empty real solution set and a contradiction verdict", () => {
+  it("EC-I-09: returns the empty real solution set and a contradiction verdict", () => {
     const parsed = parseExpression("arcsin(x)=2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

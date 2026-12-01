@@ -38,7 +38,7 @@ describe("Trigonometry EC-HI-05: arcoth x=ln 2 has the exact real root 5/3", () 
     expect(cells[2]).toBe(String.raw`x=\frac{5}{3}`);
   });
 
-  it("solves arcoth(x)=ln(2) to exactly 5/3 through the engine", () => {
+  it("EC-HI-05: solves arcoth(x)=ln(2) to exactly 5/3 through the engine", () => {
     expect(roots("arcoth(x)=ln(2)")).toEqual(["5/3"]);
   });
 

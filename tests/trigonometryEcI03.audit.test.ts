@@ -19,7 +19,7 @@ describe("Trigonometry EC-I-03: arctan(x)=pi/4 on the real domain", () => {
     expect(source).toContain("`x=1`");
   });
 
-  it("returns exactly x=1, verified in the original arctan equation", () => {
+  it("EC-I-03: returns exactly x=1, verified in the original arctan equation", () => {
     const parsed = parseExpression("arctan(x)=pi/4", "RAD");
     expect(parsed.isEquation).toBe(true);
     // The parser also reports the constant `pi` among the free variables; the unknown is the only non-constant one.

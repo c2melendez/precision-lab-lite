@@ -21,7 +21,7 @@ describe("Trigonometry EC-D-09: cot(x)=1 on [0,2*pi)", () => {
     expect(source).toContain(String.raw`\frac{5\pi}{4}`);
   });
 
-  it("returns exactly both cotangent roots in [0,2*pi), verified in the original equation", () => {
+  it("EC-D-09: returns exactly both cotangent roots in [0,2*pi), verified in the original equation", () => {
     const parsed = parseExpression("cot(x)=1", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

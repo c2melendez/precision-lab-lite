@@ -19,7 +19,7 @@ describe("Trigonometry EC-I-04: arcsin(x)=arccos(x) on the real domain", () => {
     expect(source).toContain(String.raw`x=\frac{\sqrt{2}}{2}`);
   });
 
-  it("returns exactly x=sqrt(2)/2, verified in the original equation", () => {
+  it("EC-I-04: returns exactly x=sqrt(2)/2, verified in the original equation", () => {
     const parsed = parseExpression("arcsin(x)=arccos(x)", "RAD");
     expect(parsed.isEquation).toBe(true);
     // The parser also reports the constant `pi` among the free variables; the unknown is the only non-constant one.

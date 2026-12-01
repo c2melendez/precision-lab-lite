@@ -22,7 +22,7 @@ describe("Trigonometry EC-H-05: tanh(x)=1/2 over the reals", () => {
     expect(cells[2]).toContain("x=\\frac{1}{2}\\ln 3");
   });
 
-  it("returns exactly the unique real logarithmic root and verifies the original equation", () => {
+  it("EC-H-05: returns exactly the unique real logarithmic root and verifies the original equation", () => {
     const parsed = parseExpression("tanh(x)=1/2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

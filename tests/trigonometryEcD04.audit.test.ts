@@ -22,7 +22,7 @@ describe("Trigonometry EC-D-04: 2*sin(x)^2-sin(x)-1=0 on [0,2*pi)", () => {
     expect(source).toContain("\\frac{11\\pi}{6}");
   });
 
-  it("returns exactly the three distinct roots in [0,2*pi), each verified in the original equation", () => {
+  it("EC-D-04: returns exactly the three distinct roots in [0,2*pi), each verified in the original equation", () => {
     const parsed = parseExpression("2*sin(x)^2-sin(x)-1=0", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

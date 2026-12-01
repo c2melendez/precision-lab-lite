@@ -23,7 +23,7 @@ describe("Trigonometry EC-D-06: sin(2*x)=cos(x) on [0,2*pi)", () => {
     expect(source).toContain(String.raw`\frac{3\pi}{2}`);
   });
 
-  it("returns exactly the four exact roots in [0,2*pi), each verified in the original equation", () => {
+  it("EC-D-06: returns exactly the four exact roots in [0,2*pi), each verified in the original equation", () => {
     const parsed = parseExpression("sin(2*x)=cos(x)", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);
