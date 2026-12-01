@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 659,
+  "revision": 660,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-EV67-OBSERVATIONS",
+    "id": "LER-EC-L-AND-S25-1108",
     "status": "IN_PROGRESS",
-    "action": "Verificar PR #82, run LER 46629272055 y acumulativo 46629271782; revisar artefacto 540 filas, mapeo EV67, integrar solo con gates; después ampliar familias restantes y canales. Mantener TR324 REVIEW y bloqueos."
+    "action": "Verificar #85 S25/CI, integrar solo al aprobar, reconciliar #82 EV67 y #84 EC-L-01..03 (70 observaciones); revisar gates y artefacto, continuar EC-L-04..12 sin duplicar. Preservar TR324 REVIEW."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T10:40:48Z",
+  "updated_utc": "2026-12-01T20:09:01Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1271,14 +1271,35 @@
     "next_family_candidate": {
       "matrix": "LER",
       "integrated_pr": 80,
-      "integrated_sha": "54225a4c8e1a1e0c9bd21aa4bb732aa9c7d1dcdb",
       "pr": 82,
-      "sha": "2331f2ff0ee0ffd44c22a4b69e034614f3c7cc9e",
-      "status": "VERIFYING_CI",
-      "ler_run_id": 46629272055,
-      "cumulative_run_id": 46629271782,
+      "sha": "c9739cdfa9a9c907b708f57f46310b91317daa0a",
+      "status": "REVIEW_SECURITY_BLOCKED",
+      "ler_run_id": 46733127737,
+      "cumulative_run_id": 46733128783,
       "expected_rows": 540,
-      "expected_ev": 67
+      "expected_ev": 67,
+      "security": {
+        "integrated_pr": 83,
+        "integrated_sha": "57e6fd2af131404d5db78822b54f72e87272cae8",
+        "new_pr": 85,
+        "sha": "f516828b12478c43f6bc2e28ef18554f22afcb6f",
+        "run_id": 46734448688
+      },
+      "equation_candidate": {
+        "pr": 84,
+        "sha": "272f8ae97ec2f1dae1ea38c2682341d169df4169",
+        "checkout": "43ec6659a06db030d2f90aa6f7a34b562bd3afb7",
+        "run_id": 46734368156,
+        "artifact_id": 15535870578,
+        "artifact_sha256": "cc10d03621d608f9d06d8e58d7d2d6bec9d5f6a43134028b04bdf42415b6721b",
+        "junit_sha256": "d38887b9a1686ba02a0b9f9ed5dca22f30aee710b373a106bdd1fb07d0ac740e",
+        "counts": {
+          "REVIEW_TEST_OK": 70,
+          "REVIEW_NO_MAPPED_TEST": 470
+        },
+        "certification_pass_count": 0,
+        "cumulative_run_id": 46734368102
+      }
     }
   }
 }
