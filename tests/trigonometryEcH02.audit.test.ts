@@ -19,7 +19,7 @@ describe("Trigonometry EC-H-02: cosh(x)=1 over the reals", () => {
     expect(row).toContain(String.fromCharCode(96) + "x=0" + String.fromCharCode(96));
   });
 
-  it("returns exactly the real root x=0 through the algebra equation solver", () => {
+  it("EC-H-02: returns exactly the real root x=0 through the algebra equation solver", () => {
     const parsed = parseExpression("cosh(x)=1", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

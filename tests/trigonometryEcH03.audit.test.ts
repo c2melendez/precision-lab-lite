@@ -22,7 +22,7 @@ describe("Trigonometry EC-H-03: sinh(x)=1 over the reals", () => {
     expect(cells[2]).toContain("x=\\ln\\left(1+\\sqrt{2}\\right)");
   });
 
-  it("returns exactly the real logarithmic root through the algebra equation solver", () => {
+  it("EC-H-03: returns exactly the real logarithmic root through the algebra equation solver", () => {
     const parsed = parseExpression("sinh(x)=1", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

@@ -22,7 +22,7 @@ describe("Trigonometry EC-H-07: sinh(2x)=sinh x over the reals", () => {
     expect(cells[2]).toContain("x=0");
   });
 
-  it("returns exactly the unique real root zero and verifies the original equation", () => {
+  it("EC-H-07: returns exactly the unique real root zero and verifies the original equation", () => {
     const parsed = parseExpression("sinh(2*x)=sinh(x)", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

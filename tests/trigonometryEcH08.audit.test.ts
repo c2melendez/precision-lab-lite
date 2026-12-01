@@ -22,7 +22,7 @@ describe("Trigonometry EC-H-08: sech x=1/2 over the reals", () => {
     expect(cells[2]).toContain("x=\\pm\\ln\\left(2+\\sqrt{3}\\right)");
   });
 
-  it("returns exactly the two real logarithmic roots and verifies sech in the original equation", () => {
+  it("EC-H-08: returns exactly the two real logarithmic roots and verifies sech in the original equation", () => {
     const parsed = parseExpression("sech(x)=1/2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

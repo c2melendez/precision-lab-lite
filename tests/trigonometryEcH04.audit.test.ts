@@ -22,7 +22,7 @@ describe("Trigonometry EC-H-04: cosh(x)=2 over the reals", () => {
     expect(cells[2]).toContain("x=\\pm\\ln\\left(2+\\sqrt{3}\\right)");
   });
 
-  it("returns exactly the two real logarithmic roots and verifies both substitutions", () => {
+  it("EC-H-04: returns exactly the two real logarithmic roots and verifies both substitutions", () => {
     const parsed = parseExpression("cosh(x)=2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

@@ -22,7 +22,7 @@ describe("Trigonometry EC-H-06: cosh(x)+sinh(x)=2 over the reals", () => {
     expect(cells[2]).toContain("x=\\ln 2");
   });
 
-  it("returns exactly the unique real logarithmic root and verifies the original equation", () => {
+  it("EC-H-06: returns exactly the unique real logarithmic root and verifies the original equation", () => {
     const parsed = parseExpression("cosh(x)+sinh(x)=2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);
