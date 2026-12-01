@@ -10,7 +10,7 @@ describe('LM-HI-01', () => {
     expect(row).toContain(String.raw`\lim_{x\to 0}\frac{\operatorname{arsinh} x}{x}`);
     expect(row).toContain('`1`');
   });
-  it('computes the exact limit from both sides', () => {
+  it('LM-HI-01: computes the exact limit from both sides', () => {
     for (const direction of ['both', 'left', 'right'] as const) {
       const result = calcLimit('asinh(x)/x', 'x', '0', 0, direction);
       expect(result.resultLatex).toBe('1');

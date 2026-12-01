@@ -10,7 +10,7 @@ describe('LM-HI-06', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\left(\operatorname{arcosh} x-\ln x\right)`);
     expect(row).toContain(String.raw`\ln 2`);
   });
-  it('returns the exact positive-infinity limit', () => {
+  it('LM-HI-06: returns the exact positive-infinity limit', () => {
     const result = calcLimit('acosh(x)-log(x)', 'x', 'oo', Infinity);
     expect(result.resultLatex).toBe(String.raw`\ln 2`);
     expect(result.confidence).toBe('SYMBOLIC');
