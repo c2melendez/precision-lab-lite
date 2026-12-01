@@ -1,12 +1,41 @@
 import tempfile
 import unittest
 from pathlib import Path
-from batch_v2 import observations,row_state,sources,fixture,ROOT,trig_fixture,trig_matches
+from batch_v2 import observations,row_state,sources,fixture,ROOT,trig_fixture,trig_matches,ler_fixture,report
 
 class BatchV2Tests(unittest.TestCase):
     def test_real_sources_and_fixture(self):
         self.assertEqual(len(sources(ROOT)),9)
         self.assertEqual(len(fixture(ROOT)[0]),153)
+
+    def test_ler_inventory_and_namespace(self):
+        rows,digest=ler_fixture(ROOT)
+        self.assertEqual(len(rows),540)
+        ids={r["id"] for r in rows}
+        ev={f"EV-{family}-{i:02d}" for family,n in
+            (("L",14),("E",14),("R",14),("M",13),("T",12)) for i in range(1,n+1)}
+        self.assertEqual({i for i in ids if i.startswith("EV-")},ev)
+        xml="""<testsuite>
+        <testcase classname="tests/trigonometryEvL01to14.audit.test.ts" name="group &gt; EV-L-01: evaluates"/>
+        <testcase classname="tests/logExpEvE01to14.audit.test.ts" name="group &gt; EV-E-01: evaluates"><failure/></testcase>
+        <testcase classname="tests/radicalsEvR01to14.audit.test.ts" name="group &gt; source row EV-R-01"/>
+        <testcase classname="tests/logExpEvM01to13.audit.test.ts" name="group &gt; EV-M-01..13"/>
+        <testcase classname="tests/trigonometryClGrBatch.audit.test.ts" name="group &gt; CL-01: evaluates"/>
+        <testcase classname="tests/logExpEvT01to12.audit.test.ts" name="group &gt; EV-T-01: evaluates"><skipped/></testcase>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"
+            path.write_text(xml)
+            result=report(ROOT,path,"lite","sha","run","1",1,"LER")
+        by_id={r["id"]:r for r in result["rows"]}
+        self.assertEqual(by_id["EV-L-01"]["observation"],"REVIEW_TEST_OK")
+        self.assertEqual(by_id["EV-E-01"]["observation"],"FAIL_OBSERVED")
+        self.assertEqual(by_id["EV-R-01"]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(by_id["EV-M-01"]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(by_id["CL-01"]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(by_id["EV-T-01"]["observation"],"REVIEW_SKIPPED")
+        self.assertEqual(result["certification_pass_count"],0)
+        self.assertEqual(len(result["rows"]),540)
 
     def test_trig_source_and_mapping(self):
         rows,digest=trig_fixture(ROOT)
