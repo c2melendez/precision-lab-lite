@@ -38,6 +38,9 @@ describe("LER affine logarithmic equations", () => {
   it("inverse operation also handles reversed sides and negative exponents", () => {
     const result = solveAffineLogEquation("-2", "(log(x+3)/log(2))", "x");
     expect(result?.solutionsAlgebrite).toEqual(["-11/4"]);
+    const natural = solveAffineLogEquation("ln(x)", "2", "x");
+    expect(natural?.solutionsAlgebrite).toHaveLength(1);
+    expect(evaluate("simplify((" + natural?.solutionsAlgebrite[0] + ")-exp(2))").trim()).toBe("0");
   });
   it("does not intercept invalid bases, symbolic exponents, nested or composite arguments", () => {
     for (const [left, right] of [

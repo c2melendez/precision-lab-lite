@@ -29,7 +29,7 @@ export function solveAffineLogEquation(
     const k = stripOuter(target);
     if (!/^[+-]?\d{1,2}$/.test(k) || Math.abs(Number(k)) > 32) return null;
     const term = stripOuter(side);
-    const pattern = new RegExp("^log\\((" + variable + "(?:[+-]\\d{1,6})?)\\)(?:/log\\((\\d{1,3})\\))?$");
+    const pattern = new RegExp("^(?:log|ln)\\((" + variable + "(?:[+-]\\d{1,6})?)\\)(?:/log\\((\\d{1,3})\\))?$");
     const m = pattern.exec(term);
     if (!m || (m[2] !== undefined && Number(m[2]) <= 1)) return null;
     const offset = m[1].slice(variable.length);
