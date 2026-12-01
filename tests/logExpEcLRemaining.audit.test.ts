@@ -49,6 +49,12 @@ describe("LER remaining logarithmic equation contracts",()=>{
     nums.forEach((x,i)=>{expect(x).toBeGreaterThan(0);expect(Math.abs(x-c.refs[i])).toBeLessThan(1e-9);expect(Math.abs(c.residual(x))).toBeLessThan(1e-12);});
     expect(result.steps.some(s=>s.id==="log-monotonicity")).toBe(true);
   });
+  it("nested change of base is recursive and preserves its numeric meaning",()=>{
+    const p=parseExpression("\\log_{2}\\left(\\log_{3}9\\right)","RAD");
+    expect(p.algebrite).not.toMatch(/log\([^()]*,/);
+    const actual=Number(evaluate("float("+p.algebrite+")").trim().replace(/\.\.\.$/,""));
+    expect(actual).toBeCloseTo(1,9);
+  });
   it("monotonic solver handles tangent and impossible targets without fabricating roots",()=>{
     expect(solveOtherRealLogEquations("log(x)","x-1","x")?.solutionsAlgebrite).toEqual(["1"]);
     expect(solveOtherRealLogEquations("log(x)","x","x")?.truth).toBe("contradiction");

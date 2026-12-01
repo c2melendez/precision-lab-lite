@@ -129,7 +129,7 @@ function rewriteCombinatorics(algebrite: string): string {
  * intacto (ver su rama de "forma malformada" arriba).
  */
 function rewriteLogBase(algebrite: string): string {
-  return rewriteBinaryFunction(algebrite, "log", (a, b) => `(log(${a})/log(${b}))`);
+  return rewriteBinaryFunction(algebrite, "log", (a, b) => `(log(${rewriteLogBase(a)})/log(${rewriteLogBase(b)}))`);
 }
 
 /** S16 REG-002: el macro visual \\log se normaliza a log10(...).
