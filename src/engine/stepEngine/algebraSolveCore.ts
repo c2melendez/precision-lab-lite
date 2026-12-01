@@ -3,6 +3,7 @@ import type { Step, AppError } from "../../types";
 import { solveRealAbsoluteCases } from "../absPiecewise";
 import { solveRealRadicalEquation } from "../radicalCases";
 import { solveAffineLogEquation } from "./affineLogEquation";
+import { solveCompoundAffineLogs } from "./compoundAffineLogs";
 import {
   solveCosecantEqualsTwoEquation,
   solveCotangentEqualsOneEquation,
@@ -103,6 +104,9 @@ export function solveAlgebra(
 
   const logarithm = solveAffineLogEquation(leftAlgebrite, rightAlgebrite, variable);
   if (logarithm !== null) return { ...logarithm, steps: [...steps, ...logarithm.steps] };
+
+  const compoundLogarithm = solveCompoundAffineLogs(leftAlgebrite, rightAlgebrite, variable);
+  if (compoundLogarithm !== null) return { ...compoundLogarithm, steps: [...steps, ...compoundLogarithm.steps] };
 
   let standardForm: string;
   try {
