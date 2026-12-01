@@ -21,7 +21,7 @@ describe("Trigonometry EC-D-05: sin(x)+cos(x)=1 on [0,2*pi)", () => {
     expect(source).toContain("\\frac{\\pi}{2}");
   });
 
-  it("returns exactly 0 and pi/2 in [0,2*pi), verified in the original equation", () => {
+  it("EC-D-05: returns exactly 0 and pi/2 in [0,2*pi), verified in the original equation", () => {
     const parsed = parseExpression("sin(x)+cos(x)=1", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

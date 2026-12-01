@@ -18,7 +18,7 @@ describe("Trigonometry EC-D-10: sin(x)=2 has no real solution", () => {
     expect(source.toLowerCase()).toContain("sin solución real");
   });
 
-  it("returns the empty real solution set and a contradiction verdict", () => {
+  it("EC-D-10: returns the empty real solution set and a contradiction verdict", () => {
     const parsed = parseExpression("sin(x)=2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

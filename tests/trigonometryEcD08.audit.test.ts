@@ -21,7 +21,7 @@ describe("Trigonometry EC-D-08: sec(x)=-2 on [0,2*pi)", () => {
     expect(source).toContain("\\frac{4\\pi}{3}");
   });
 
-  it("returns exactly both reciprocal-cosine roots in [0,2*pi), verified in the original equation", () => {
+  it("EC-D-08: returns exactly both reciprocal-cosine roots in [0,2*pi), verified in the original equation", () => {
     const parsed = parseExpression("sec(x)=-2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

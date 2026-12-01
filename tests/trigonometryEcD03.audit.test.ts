@@ -20,7 +20,7 @@ describe("Trigonometry EC-D-03: tan(x)=sqrt(3), general real solution", () => {
     expect(source).toContain("k\\in\\mathbb{Z}");
   });
 
-  it("returns one integer-parameter family, not a finite list from one period", () => {
+  it("EC-D-03: returns one integer-parameter family, not a finite list from one period", () => {
     const parsed = parseExpression("tan(x)=sqrt(3)", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

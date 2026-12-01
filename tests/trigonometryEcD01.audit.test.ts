@@ -21,7 +21,7 @@ describe("Trigonometry EC-D-01: sin(x) = 1/2 on [0, 2*pi)", () => {
     expect(source).toContain("\\frac{5\\pi}{6}");
   });
 
-  it("solves the official equation to both exact roots in the stated interval", () => {
+  it("EC-D-01: solves the official equation to both exact roots in the stated interval", () => {
     const parsed = parseExpression(INPUT_LATEX, "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

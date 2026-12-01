@@ -21,7 +21,7 @@ describe("Trigonometry EC-D-07: csc(x)=2 on [0,2*pi)", () => {
     expect(source).toContain(String.raw`\frac{5\pi}{6}`);
   });
 
-  it("returns exactly both reciprocal-sine roots in [0,2*pi), verified in the original equation", () => {
+  it("EC-D-07: returns exactly both reciprocal-sine roots in [0,2*pi), verified in the original equation", () => {
     const parsed = parseExpression("csc(x)=2", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);
