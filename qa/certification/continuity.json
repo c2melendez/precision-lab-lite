@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 658,
+  "revision": 659,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "TR324-REVIEW-AND-LER-V2-EVALUATION",
+    "id": "LER-EV67-OBSERVATIONS",
     "status": "IN_PROGRESS",
-    "action": "Revisar gates de TR324 post-merge; conservar dos capability negatives y canales pendientes. Validar PR #80 LER (540 filas esperadas, 14 EV-L); ampliar por familia con evidencia, no promover PASS. Coordinar Plus S19 y pila TR324."
+    "action": "Verificar PR #82, run LER 46629272055 y acumulativo 46629271782; revisar artefacto 540 filas, mapeo EV67, integrar solo con gates; después ampliar familias restantes y canales. Mantener TR324 REVIEW y bloqueos."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T10:13:46Z",
+  "updated_utc": "2026-12-01T10:40:48Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1270,10 +1270,15 @@
     },
     "next_family_candidate": {
       "matrix": "LER",
-      "pr": 80,
-      "sha": "bd672c5177a82efe41c75f3045d864d482330fd9",
+      "integrated_pr": 80,
+      "integrated_sha": "54225a4c8e1a1e0c9bd21aa4bb732aa9c7d1dcdb",
+      "pr": 82,
+      "sha": "2331f2ff0ee0ffd44c22a4b69e034614f3c7cc9e",
       "status": "VERIFYING_CI",
-      "cumulative_run_id": 46624421042
+      "ler_run_id": 46629272055,
+      "cumulative_run_id": 46629271782,
+      "expected_rows": 540,
+      "expected_ev": 67
     }
   }
 }
