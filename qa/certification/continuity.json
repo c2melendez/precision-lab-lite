@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 661,
+  "revision": 662,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-COMPOUND-AND-TERSER",
+    "id": "LER-EC-L-BILATERAL-EC-E-NEXT",
     "status": "IN_PROGRESS",
-    "action": "Validar e integrar #87, reconciliar e integrar #82/#84/#86 en orden con gates, verificar 73 observaciones LER. Continuar EC-L-06/07/09/10/11/12. TR324 y aceptación integral siguen REVIEW."
+    "action": "Verificar e integrar #88/#89 en orden, LER 79 observaciones/540 y EC-L12; verificar UI de dominio/NUMERIC_FALLBACK y forma W(1) no exacta en Lite. Continuar EC-E desde matriz congelada. Preservar TR324 y gates."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T20:56:28Z",
+  "updated_utc": "2026-12-01T22:04:35Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1279,12 +1279,8 @@
       "expected_rows": 540,
       "expected_ev": 67,
       "security": {
-        "integrated_pr": 85,
-        "integrated_sha": "3c2f3f812764d5fc5de4bc7fde364112d83324d3",
-        "new_pr": 87,
-        "sha": "faab7a5630d020151a49d759a0ce2acfac2e5daf",
-        "run_id": 46742869197,
-        "ci_run_id": 46742868995
+        "integrated_pr": 87,
+        "integrated_sha": "1891c4a0cde7b04dfef6bd2147240b852e4b1bc2"
       },
       "equation_candidate": {
         "pr": 84,
@@ -1317,6 +1313,38 @@
         "certification_pass_count": 0,
         "cumulative_run_id": 46742726215,
         "ci_run_id": 46742726241
+      },
+      "consolidated_candidate": {
+        "pr": 88,
+        "sha": "15763fb8f569d78cfe77053b96d72c51433d556a",
+        "run_id": 46754118601,
+        "artifact_id": 15543347335,
+        "checkout": "f457fc6ca3d76ea0745f7e09511941bace6ec7df",
+        "cumulative_run_id": 46754118482,
+        "ci_run_id": 46754118538,
+        "remaining_gate": 46754118565,
+        "status": "VERIFYING_CI",
+        "supersedes": [
+          82,
+          84,
+          86
+        ]
+      },
+      "ec_l_complete_candidate": {
+        "pr": 89,
+        "sha": "272fd42c3f90885950e077fe06f04d553bf895da",
+        "checkout": "849220adc1904be724608ef6db9f5d17d33567a8",
+        "run_id": 46755857938,
+        "artifact_id": 15543588777,
+        "artifact_sha256": "9ed2441fe2295b3aaf9fe9ab4bc872a60f874936350df16a21aee0d5aabe30c9",
+        "junit_sha256": "4ed002944f15ddca907819f992b69b0987a11f12e812b4dfbdf4c697563fd0e8",
+        "counts": {
+          "REVIEW_TEST_OK": 79,
+          "REVIEW_NO_MAPPED_TEST": 461
+        },
+        "certification_pass_count": 0,
+        "cumulative_run_id": 46755858024,
+        "ci_run_id": 46755858127
       }
     }
   }
