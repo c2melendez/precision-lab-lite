@@ -1,0 +1,71 @@
+name: Certification Batch v2 - LER
+on:
+  push:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - 'scripts/certification/batch_v2.py'
+      - 'scripts/certification/test_batch_v2.py'
+      - '.github/workflows/certification-ler-v2.yml'
+      - 'qa/certification/legacy_sources/MANIFEST.json'
+      - 'qa/certification/legacy_sources/*.gz'
+      - 'src/**'
+      - 'tests/logExpEvE01to14.audit.test.ts'
+      - 'tests/logExpEvM01to13.audit.test.ts'
+      - 'tests/logExpEvT01to12.audit.test.ts'
+      - 'tests/radicalsEvR01to14.audit.test.ts'
+      - 'tests/trigonometryEvL01to14.audit.test.ts'
+      - 'tests/support/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+  pull_request:
+    paths:
+      - '.github/workflows/certification-ler-v2.yml'
+      - 'scripts/certification/batch_v2.py'
+      - 'scripts/certification/test_batch_v2.py'
+      - 'tests/logExpEvE01to14.audit.test.ts'
+      - 'tests/logExpEvM01to13.audit.test.ts'
+      - 'tests/logExpEvT01to12.audit.test.ts'
+      - 'tests/radicalsEvR01to14.audit.test.ts'
+      - 'tests/trigonometryEvL01to14.audit.test.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  observations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate frozen sources and mapping
+        run: python3 -m unittest discover -s scripts/certification -p test_batch_v2.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Execute reviewed LER evaluation suites
+        id: batch
+        shell: bash
+        run: |
+          set +e
+          npx --no-install vitest run tests/logExpEvE01to14.audit.test.ts tests/logExpEvM01to13.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/radicalsEvR01to14.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts --reporter=junit --outputFile="$RUNNER_TEMP/ler.xml"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - name: Generate observations (not certification)
+        if: always() && steps.batch.outputs.code != ''
+        run: python3 scripts/certification/batch_v2.py --matrix LER --product lite --xml "$RUNNER_TEMP/ler.xml" --output "$RUNNER_TEMP/ler.json" --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "${{ steps.batch.outputs.code }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-lite-observations
+          path: |
+            ${{ runner.temp }}/ler.xml
+            ${{ runner.temp }}/ler.json
+          if-no-files-found: error
+          retention-days: 14

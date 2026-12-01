@@ -30,33 +30,33 @@ describe("Log/Exp/Rad matrix EV-R-01..14 (radicals)", () => {
     }
   });
 
-  it("keeps the documented exact integer roots, including real odd roots", () => {
-    const exact: Array<[string, string]> = [
-      ["\\sqrt{16}", "4"],
-      ["\\sqrt[3]{27}", "3"],
-      // La fila exige la raíz real de un radicando negativo con índice impar.
-      ["\\sqrt[3]{-8}", "-2"],
-      ["\\sqrt[4]{81}", "3"],
-      ["\\sqrt[5]{-32}", "-2"],
-      ["\\sqrt[3]{2}\\cdot\\sqrt[3]{4}", "2"],
-      ["16^{3/4}", "8"],
-    ];
-    for (const [input, expected] of exact) {
+  const exact: Array<[string, string, string]> = [
+    ["EV-R-01", "\\sqrt{16}", "4"],
+    ["EV-R-02", "\\sqrt[3]{27}", "3"],
+    // La fila exige la raíz real de un radicando negativo con índice impar.
+    ["EV-R-03", "\\sqrt[3]{-8}", "-2"],
+    ["EV-R-04", "\\sqrt[4]{81}", "3"],
+    ["EV-R-05", "\\sqrt[5]{-32}", "-2"],
+    ["EV-R-09", "\\sqrt[3]{2}\\cdot\\sqrt[3]{4}", "2"],
+    ["EV-R-10", "16^{3/4}", "8"],
+  ];
+  for (const [id, input, expected] of exact) {
+    it(`${id}: keeps the documented exact integer roots, including real odd roots`, () => {
       expect(equivalent(run(input), expected), `${input} != ${expected}`).toBe(true);
-    }
-  });
+    });
+  }
 
-  it("returns the exact radical forms the matrix requires", () => {
-    const exact: Array<[string, string]> = [
-      ["\\sqrt{12}", "2*sqrt(3)"],
-      ["\\sqrt{8}+\\sqrt{18}", "5*sqrt(2)"],
-      ["\\sqrt{3+2\\sqrt{2}}", "1+sqrt(2)"],
-      ["\\sqrt{5+2\\sqrt{6}}", "sqrt(2)+sqrt(3)"],
-    ];
-    for (const [input, expected] of exact) {
+  const radicalForms: Array<[string, string, string]> = [
+    ["EV-R-06", "\\sqrt{12}", "2*sqrt(3)"],
+    ["EV-R-07", "\\sqrt{8}+\\sqrt{18}", "5*sqrt(2)"],
+    ["EV-R-11", "\\sqrt{3+2\\sqrt{2}}", "1+sqrt(2)"],
+    ["EV-R-12", "\\sqrt{5+2\\sqrt{6}}", "sqrt(2)+sqrt(3)"],
+  ];
+  for (const [id, input, expected] of radicalForms) {
+    it(`${id}: returns the exact radical forms the matrix requires`, () => {
       expect(equivalent(run(input), expected), `${input} != ${expected}`).toBe(true);
-    }
-  });
+    });
+  }
 
   it("anchors every oracle to the frozen matrix row", () => {
     const frozen: Array<[string, string]> = [
