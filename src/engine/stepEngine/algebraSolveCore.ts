@@ -2,6 +2,7 @@ import { derivative, evaluate, solveEquation, substituteExact, ErrorCode } from 
 import type { Step, AppError } from "../../types";
 import { solveRealAbsoluteCases } from "../absPiecewise";
 import { solveRealRadicalEquation } from "../radicalCases";
+import { solveAffineLogEquation } from "./affineLogEquation";
 import {
   solveCosecantEqualsTwoEquation,
   solveCotangentEqualsOneEquation,
@@ -99,6 +100,9 @@ export function solveAlgebra(
     latex: `${leftAlgebrite} = ${rightAlgebrite}`,
     explanation: "Ecuación original.",
   });
+
+  const logarithm = solveAffineLogEquation(leftAlgebrite, rightAlgebrite, variable);
+  if (logarithm !== null) return { ...logarithm, steps: [...steps, ...logarithm.steps] };
 
   let standardForm: string;
   try {

@@ -14,6 +14,7 @@ on:
       - 'tests/logExpEvT01to12.audit.test.ts'
       - 'tests/radicalsEvR01to14.audit.test.ts'
       - 'tests/trigonometryEvL01to14.audit.test.ts'
+      - 'tests/logExpEcL01to03.audit.test.ts'
       - 'tests/support/**'
       - 'package.json'
       - 'package-lock.json'
@@ -29,6 +30,7 @@ on:
       - 'tests/logExpEvT01to12.audit.test.ts'
       - 'tests/radicalsEvR01to14.audit.test.ts'
       - 'tests/trigonometryEvL01to14.audit.test.ts'
+      - 'tests/logExpEcL01to03.audit.test.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,12 +50,12 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Execute reviewed LER evaluation suites
+      - name: Execute reviewed LER evaluation and equation suites
         id: batch
         shell: bash
         run: |
           set +e
-          npx --no-install vitest run tests/logExpEvE01to14.audit.test.ts tests/logExpEvM01to13.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/radicalsEvR01to14.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts --reporter=junit --outputFile="$RUNNER_TEMP/ler.xml"
+          npx --no-install vitest run tests/logExpEvE01to14.audit.test.ts tests/logExpEvM01to13.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/radicalsEvR01to14.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts tests/logExpEcL01to03.audit.test.ts --reporter=junit --outputFile="$RUNNER_TEMP/ler.xml"
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
