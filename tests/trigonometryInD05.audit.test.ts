@@ -17,7 +17,7 @@ describe("TRIG-IN-D-05: absolute sine inequality with four included endpoints", 
     ]);
   });
 
-  it.each(["abs(sin(x))>=sqrt(2)/2", String.raw`\lvert\sin x\rvert\ge\frac{\sqrt{2}}{2}`, "sqrt(2)/2<=abs(sin(x))"])("returns both exact closed periodic intervals: %s", input => {
+  it.each(["abs(sin(x))>=sqrt(2)/2", String.raw`\lvert\sin x\rvert\ge\frac{\sqrt{2}}{2}`, "sqrt(2)/2<=abs(sin(x))"])("IN-D-05: returns both exact closed periodic intervals: %s", input => {
     const p = parseExpression(input, "RAD");
     const result = solveInequality(p.algebrite, p.inequalityOperator!, "x");
     expect(result.resultText).toBe(EXPECTED);

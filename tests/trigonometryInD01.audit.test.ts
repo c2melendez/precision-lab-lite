@@ -15,7 +15,7 @@ describe("TRIG-IN-D-01: sin(x)>1/2 in [0,2*pi)", () => {
     ]);
   });
 
-  it("returns exact open endpoints and explicitly retains all periodic branches", () => {
+  it("IN-D-01: returns exact open endpoints and explicitly retains all periodic branches", () => {
     // The engine solves the inequality over R; the frozen row is its k=0 period.
     // Keep k in the product output so it cannot be read as a global bounded set.
     const parsed = parseExpression("sin(x)>1/2", "RAD");

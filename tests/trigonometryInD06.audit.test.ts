@@ -11,7 +11,7 @@ describe("TRIG-IN-D-06 sine cosine product", () => {
     const row = source.split(/\r?\n/).find(line => line.includes("| IN-D-06 |"));
     expect(row?.split("|").map(s => s.trim().replace(/^`|`$/g, "")).filter(Boolean)).toEqual(["IN-D-06", String.raw`\sin x\cos x>0,\quad x\in[0,2\pi)`, String.raw`\left(0,\frac{\pi}{2}\right)\cup\left(\pi,\frac{3\pi}{2}\right)`]);
   });
-  it.each(["sin(x)*cos(x)>0", "0<sin(x)*cos(x)", String.raw`\sin x\cos x>0`])("returns both periodic open intervals for %s", input => {
+  it.each(["sin(x)*cos(x)>0", "0<sin(x)*cos(x)", String.raw`\sin x\cos x>0`])("IN-D-06: returns both periodic open intervals for %s", input => {
     const p = parseExpression(input, "RAD");
     const result = solveInequality(p.algebrite, p.inequalityOperator!, "x");
     expect(result.resultText).toBe(EXPECTED);
