@@ -1,4 +1,4 @@
-"""MV153 and TR324 frozen-source checks and per-ID observations, never PASS."""
+"""MV153, TR324 and LER frozen-source checks and per-ID observations, never PASS."""
 import argparse
 import gzip
 import hashlib
@@ -60,6 +60,40 @@ def trig_fixture(root):
         raise ValueError(f"TR324 source inventory mismatch: {len(rows)} rows, {len({r['id'] for r in rows})} unique")
     return rows,sha(raw)
 
+# LER has its own namespace: identical short IDs in other matrices are
+# not interchangeable. Only reviewed LER suites are eligible for attribution.
+LER_SUITES = {
+    "trigonometryEvL01to14.audit.test.ts",
+    "logExpEvE01to14.audit.test.ts",
+    "logExpEvM01to13.audit.test.ts",
+    "logExpEvT01to12.audit.test.ts",
+    "radicalsEvR01to14.audit.test.ts",
+}
+LER_ROW = re.compile(r"^\s*\|\s*\x60?([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})\x60?\s*\|")
+LER_ID = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})(?![A-Za-z0-9])")
+
+def ler_fixture(root):
+    path = root / "qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz"
+    raw = gzip.decompress(path.read_bytes())
+    rows = []
+    for line in raw.decode("utf-8-sig").splitlines():
+        match = LER_ROW.match(line)
+        if match:
+            case = match.group(1)
+            rows.append({"id":case,"operacion":case.rsplit("-",1)[0],
+                         "source_row":line})
+    if len(rows)!=540 or len({r["id"] for r in rows})!=540:
+        raise ValueError(f"LER source inventory mismatch: {len(rows)} rows, {len({r['id'] for r in rows})} unique")
+    return rows,sha(raw)
+
+def ler_matches(case, leaf, ids):
+    classname = case.get("classname", "").replace("\\", "/")
+    if classname.rsplit("/", 1)[-1] not in LER_SUITES:
+        return set()
+    if re.search(r"\d{2,3}(?:_to_|_through_|\.{2}|–|—|\s+to\s+)\d{2,3}", leaf, re.I):
+        return set()
+    return {m.group(1) for m in LER_ID.finditer(leaf) if m.group(1) in ids}
+
 def trig_matches(name, ids):
     # Normalize only explicit IDs. Never expand ranges or infer from filenames.
     result=set()
@@ -108,10 +142,12 @@ def observations(xml, ids, matrix='MV153'):
         basis = "explicit_leaf"
         if matrix == "TR324":
             matches,basis = trig_context(case,leaf,mapped)
+        elif matrix == "LER":
+            matches = ler_matches(case,leaf,mapped)
         else:
             matches = {f"MV-{m[0].upper()}-{m[1]}" for m in ID_RE.findall(leaf)}
         # Presence-only checks are not execution of the mathematical case.
-        if matrix == "TR324" and re.search(r"matrix contains|source[_ ]row|source integrity|source.*present|anchors? .*?(?:row|matrix|oracle|equation)|^test_source(?:$|_row$)|^test_original_row$|source[_ ]anchor|official row documents|official .*? row exists", leaf, re.I):
+        if matrix in ("TR324", "LER") and re.search(r"matrix contains|source[_ ]row|source integrity|source.*present|anchors? .*?(?:row|matrix|oracle|equation)|^test_source(?:$|_row$)|^test_original_row$|source[_ ]anchor|official row documents|official .*? row exists", leaf, re.I):
             matches = set()
         status = ("FAIL_OBSERVED" if case.find("failure") is not None or case.find("error") is not None
                   else "SKIPPED_OBSERVED" if case.find("skipped") is not None
@@ -121,10 +157,10 @@ def observations(xml, ids, matrix='MV153'):
         role = ("capability_negative" if re.search(r"\[capability-negative\]|capability_unsupported", leaf, re.I)
                 else "contract_negative" if re.search(r"domain[_ ]error|out[_ -]of[_ -]domain|outside the real domain", leaf, re.I)
                 else "unclassified")
-        if matrix == "TR324" and role == "capability_negative" and status == "TEST_OK_OBSERVED":
+        if matrix in ("TR324", "LER") and role == "capability_negative" and status == "TEST_OK_OBSERVED":
             status = "CAPABILITY_NEGATIVE_OBSERVED"
         item = {"name":name,"classname":case.get("classname",""),"status":status,"seconds":case.get("time",""),"mapping_basis":basis}
-        if matrix == "TR324":
+        if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
         if len(matches)==1 and next(iter(matches)) in mapped:
             mapped[next(iter(matches))].append(item)
@@ -146,7 +182,7 @@ def row_state(items):
 
 def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
     verified = sources(root)
-    rows,digest = trig_fixture(root) if matrix == "TR324" else fixture(root)
+    rows,digest = {"TR324":trig_fixture,"LER":ler_fixture,"MV153":fixture}[matrix](root)
     mapped,unmapped = observations(xml,[r["id"] for r in rows],matrix)
     records = []
     for r in rows:
@@ -165,7 +201,7 @@ def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--matrix",choices=["MV153","TR324"],default="MV153")
+    p.add_argument("--matrix",choices=["MV153","TR324","LER"],default="MV153")
     p.add_argument("--product",choices=["lite","plus"],required=True)
     p.add_argument("--xml",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
