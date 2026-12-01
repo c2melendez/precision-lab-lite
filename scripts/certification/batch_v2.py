@@ -71,6 +71,7 @@ LER_SUITES = {
     "logExpEcL01to03.audit.test.ts",
     "logExpEcL04to08.audit.test.ts",
     "logExpEcLRemaining.audit.test.ts",
+    "logExpEcE01to15.audit.test.ts",
 }
 LER_ROW = re.compile(r"^\s*\|\s*\x60?([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})\x60?\s*\|")
 LER_ID = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})(?![A-Za-z0-9])")
