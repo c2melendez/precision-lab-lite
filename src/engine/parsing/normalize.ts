@@ -516,7 +516,8 @@ function findMatchingParen(source: string, open: number): number {
  * sus patrones a `$`, así que en `\log_{2}(3)\cdot\log_{3}(4)` la segunda
  * base sobrevivía como `_` y el parser fallaba.
  */
-function normalizeAllLogBases(source: string): string {
+function normalizeAllLogBases(source: string, depth = 0): string {
+  if (depth > 16) return source;
   const marker = "\\log";
   let out = "";
   let i = 0;
@@ -536,7 +537,8 @@ function normalizeAllLogBases(source: string): string {
     }
     j += head[0].length;
     let base = "";
-    if (source[j] === "{") {
+    const bracedBase = source[j] === "{";
+    if (bracedBase) {
       const close = source.indexOf("}", j);
       if (close < 0) {
         out += marker;
@@ -566,7 +568,7 @@ function normalizeAllLogBases(source: string): string {
         i = resume;
         continue;
       }
-      arg = source.slice(open, close);
+      arg = source.slice(open, close - "\\right".length);
       j = close + 1;
     } else if (source[j] === "(") {
       const close = findMatchingParen(source, j);
@@ -578,12 +580,21 @@ function normalizeAllLogBases(source: string): string {
       arg = source.slice(j + 1, close);
       j = close + 1;
     } else {
-      out += marker;
-      i = resume;
-      continue;
+      // Only consume an unambiguous bare atom when its braced base and
+      // argument boundary are known. Keep powers and unbraced bases on
+      // the existing path so their precedence is unchanged.
+      const atom = bracedBase ? /^(?:[0-9]+(?:\.[0-9]+)?|[A-Za-z])(?=\s*(?:[=+\-)]|\\right\b|$))/.exec(source.slice(j)) : null;
+      if (!atom) {
+        out += marker;
+        i = resume;
+        continue;
+      }
+      arg = atom[0];
+      j += arg.length;
     }
-    // Los argumentos con LaTeX pendiente (\frac, \sqrt...) siguen la ruta
-    // histórica de abajo, que los resuelve en el orden correcto.
+    // Resolve nested explicit base logs only; other LaTeX remains on
+    // the historical path (e.g. fractions and radicals).
+    if (arg.includes(marker)) arg = normalizeAllLogBases(arg, depth + 1);
     if (arg.includes("\\")) {
       out += marker;
       i = resume;
