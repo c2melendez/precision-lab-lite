@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 662,
+  "revision": 663,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-EC-L-BILATERAL-EC-E-NEXT",
+    "id": "LER-EC-E-BILATERAL-EC-M-NEXT",
     "status": "IN_PROGRESS",
-    "action": "Verificar e integrar #88/#89 en orden, LER 79 observaciones/540 y EC-L12; verificar UI de dominio/NUMERIC_FALLBACK y forma W(1) no exacta en Lite. Continuar EC-E desde matriz congelada. Preservar TR324 y gates."
+    "action": "Verificar e integrar #90 cuando todos sus gates aprueben; consolidar 94 observaciones, revisar Lambert W exacta y presentación de raíces mixtas EC-E-14. Abrir EC-M desde matriz congelada, mantener TR324/gates."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T22:04:35Z",
+  "updated_utc": "2026-12-01T23:07:41Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1323,12 +1323,13 @@
         "cumulative_run_id": 46754118482,
         "ci_run_id": 46754118538,
         "remaining_gate": 46754118565,
-        "status": "VERIFYING_CI",
+        "status": "INTEGRATED",
         "supersedes": [
           82,
           84,
           86
-        ]
+        ],
+        "integrated_sha": "c1589b68cca538843bdde21f516a97a138c40043"
       },
       "ec_l_complete_candidate": {
         "pr": 89,
@@ -1344,7 +1345,30 @@
         },
         "certification_pass_count": 0,
         "cumulative_run_id": 46755858024,
-        "ci_run_id": 46755858127
+        "ci_run_id": 46755858127,
+        "status": "INTEGRATED",
+        "integrated_sha": "7d5acb743abb213a7eeeaa2d962e65bf14057e5e"
+      },
+      "ec_e_candidate": {
+        "pr": 90,
+        "sha": "9033d205437a83eecc44503c1cb7fcd1efa132c6",
+        "checkout": "3bf590f0028f4f9280b05c3048b425d70a8a7996",
+        "run_id": 46766161352,
+        "artifact_id": 15550356514,
+        "artifact_sha256": "4dd9f20171c601e6eb699daecf9c5c46b1cb8d3ccbb79fdd37dbdf07317b6e7b",
+        "junit_sha256": "a30fb537db0d8413aad9c999d37e188deac071bbd9b2f59a1cf0b42d109e2d6a",
+        "counts": {
+          "REVIEW_TEST_OK": 94,
+          "REVIEW_NO_MAPPED_TEST": 446
+        },
+        "certification_pass_count": 0,
+        "cumulative_run_id": 46766161301,
+        "ci_run_id": 46766161265,
+        "s25_run_id": 46766161140,
+        "pending_runs": [
+          46766161216,
+          46766161220
+        ]
       }
     }
   }
