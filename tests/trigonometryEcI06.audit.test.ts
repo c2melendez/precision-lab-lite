@@ -19,7 +19,7 @@ describe("Trigonometry EC-I-06: arccot(x)=2*pi/3 on the principal branch", () =>
     expect(source).toContain(String.raw`x=-\frac{\sqrt{3}}{3}`);
   });
 
-  it("returns exactly x=-sqrt(3)/3, verified on the principal arccot branch", () => {
+  it("EC-I-06: returns exactly x=-sqrt(3)/3, verified on the principal arccot branch", () => {
     const parsed = parseExpression("arccot(x)=2*pi/3", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables.filter((v) => v !== "pi")).toEqual(["x"]);

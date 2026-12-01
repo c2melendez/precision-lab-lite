@@ -19,7 +19,7 @@ describe("Trigonometry EC-I-05: arctan(x)+arctan(2x)=pi/4 on the real domain", (
     expect(source).toContain(String.raw`x=\frac{\sqrt{17}-3}{4}`);
   });
 
-  it("returns exactly x=(sqrt(17)-3)/4, verified in the original equation and discarding the extraneous root", () => {
+  it("EC-I-05: returns exactly x=(sqrt(17)-3)/4, verified in the original equation and discarding the extraneous root", () => {
     const parsed = parseExpression("arctan(x)+arctan(2*x)=pi/4", "RAD");
     expect(parsed.isEquation).toBe(true);
     // The parser also reports the constant `pi` among the free variables; the unknown is the only non-constant one.
