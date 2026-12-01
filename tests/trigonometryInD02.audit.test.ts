@@ -14,7 +14,7 @@ describe("TRIG-IN-D-02: cos(x)<=0 on [0,2*pi)", () => {
     ]);
   });
 
-  it.each(["cos(x)<=0", String.raw`\cos x\le 0`])("returns exact closed periodic intervals for %s", input => {
+  it.each(["cos(x)<=0", String.raw`\cos x\le 0`])("IN-D-02: returns exact closed periodic intervals for %s", input => {
     const parsed = parseExpression(input, "RAD");
     expect(parsed.isInequality).toBe(true);
     const result = solveInequality(parsed.algebrite, parsed.inequalityOperator!, "x");

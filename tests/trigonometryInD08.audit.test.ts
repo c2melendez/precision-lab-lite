@@ -12,7 +12,7 @@ describe("TRIG-IN-D-08 inclusive cotangent branch", () => {
     expect(row?.split("|").map(s => s.trim().replace(/^`|`$/g, "")).filter(Boolean)).toEqual(["IN-D-08", String.raw`\cot x\ge 1,\quad x\in(0,\pi)`, String.raw`\left(0,\frac{\pi}{4}\right]`]);
   });
 
-  it.each(["cot(x)>=1", "1<=cot(x)", String.raw`\cot x\ge 1`])("returns the inclusive periodic branch for %s", input => {
+  it.each(["cot(x)>=1", "1<=cot(x)", String.raw`\cot x\ge 1`])("IN-D-08: returns the inclusive periodic branch for %s", input => {
     const parsed = parseExpression(input, "RAD");
     expect(parsed.isInequality).toBe(true);
     const result = solveInequality(parsed.algebrite, parsed.inequalityOperator!, "x");

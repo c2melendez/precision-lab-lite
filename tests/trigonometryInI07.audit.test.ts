@@ -10,7 +10,7 @@ describe('TRIG-IN-I-07 arcsin(2x-1) >= 0', () => {
     const row = source.split(/\r?\n/).find(line => line.includes('| IN-I-07 |'));
     expect(row?.split('|').map(s => s.trim().replace(/^`|`$/g, '')).filter(Boolean)).toEqual(['IN-I-07', String.raw`\arcsin(2x-1)\ge 0`, String.raw`\left[\frac{1}{2},1\right]`]);
   });
-  it.each(['asin(2*x-1)>=0', String.raw`\arcsin(2x-1)\ge 0`])('solves %s', input => {
+  it.each(['asin(2*x-1)>=0', String.raw`\arcsin(2x-1)\ge 0`])('IN-I-07: solves %s', input => {
     const parsed = parseExpression(input, 'RAD');
     const result = solveInequality(parsed.algebrite, parsed.inequalityOperator!, 'x');
     expect(result.resultText).toBe('1/2 <= x <= 1');

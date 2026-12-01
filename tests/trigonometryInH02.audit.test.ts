@@ -3,7 +3,7 @@ import { parseExpression } from '../src/engine/parsing';
 import { solveInequality } from '../src/engine/inequality';
 
 describe('IN-H-02 cosh(x)<2', () => {
-  it.each(['cosh(x)<2', String.raw`\cosh x<2`])('solves %s', input => {
+  it.each(['cosh(x)<2', String.raw`\cosh x<2`])('IN-H-02: solves %s', input => {
     const p=parseExpression(input,'RAD');
     const result=solveInequality(p.algebrite,p.inequalityOperator!,'x');
     expect(result.resultText).toBe('-log(2+sqrt(3)) < x < log(2+sqrt(3))');

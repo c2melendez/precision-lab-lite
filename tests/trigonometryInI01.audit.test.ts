@@ -10,7 +10,7 @@ describe("TRIG-IN-I-01 inverse sine", () => {
     const row = source.split(/\r?\n/).find(line => line.includes("| IN-I-01 |"));
     expect(row?.split("|").map(s=>s.trim().replace(/^`|`$/g, "")).filter(Boolean)).toEqual(["IN-I-01", String.raw`\arcsin x>\frac{\pi}{6}`, String.raw`\left(\frac{1}{2},1\right]`]);
   });
-  it.each(["arcsin(x)>pi/6", "pi/6<arcsin(x)", String.raw`\arcsin x>\frac{\pi}{6}`])("solves %s", input => {
+  it.each(["arcsin(x)>pi/6", "pi/6<arcsin(x)", String.raw`\arcsin x>\frac{\pi}{6}`])("IN-I-01: solves %s", input => {
     const p = parseExpression(input, "RAD");
     const result = solveInequality(p.algebrite,p.inequalityOperator!,"x");
     expect(result.resultText).toBe("1/2 < x <= 1");

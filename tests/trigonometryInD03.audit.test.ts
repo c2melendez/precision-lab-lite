@@ -14,7 +14,7 @@ describe("TRIG-IN-D-03: tan(x)<1 on (-pi/2,pi/2)", () => {
     ]);
   });
 
-  it.each(["tan(x)<1", String.raw`\tan x<1`, "1>tan(x)"])("returns exact open intervals with period pi: %s", input => {
+  it.each(["tan(x)<1", String.raw`\tan x<1`, "1>tan(x)"])("IN-D-03: returns exact open intervals with period pi: %s", input => {
     const parsed = parseExpression(input, "RAD");
     const result = solveInequality(parsed.algebrite, parsed.inequalityOperator!, "x");
     expect(result.resultText).toBe("-pi/2 + k*pi < x < pi/4 + k*pi, k entero");

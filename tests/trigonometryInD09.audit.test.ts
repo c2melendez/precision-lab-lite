@@ -10,7 +10,7 @@ describe("TRIG-IN-D-09 strict cosecant branch", () => {
     const row = source.split(/\r?\n/).find(line => line.includes("| IN-D-09 |"));
     expect(row?.split("|").map(s=>s.trim().replace(/^`|`$/g, "")).filter(Boolean)).toEqual(["IN-D-09", String.raw`\csc x<-2,\quad x\in[0,2\pi)`, String.raw`\left(\pi,\frac{7\pi}{6}\right)\cup\left(\frac{11\pi}{6},2\pi\right)`]);
   });
-  it.each(["csc(x)<-2", "-2>csc(x)", String.raw`\csc x<-2`])("solves %s", input => {
+  it.each(["csc(x)<-2", "-2>csc(x)", String.raw`\csc x<-2`])("IN-D-09: solves %s", input => {
     const p = parseExpression(input, "RAD");
     const result = solveInequality(p.algebrite, p.inequalityOperator!, "x");
     expect(result.resultText).toBe("(pi + 2*k*pi, 7*pi/6 + 2*k*pi) U (11*pi/6 + 2*k*pi, 2*pi + 2*k*pi), k entero");

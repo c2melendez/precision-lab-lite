@@ -17,7 +17,7 @@ describe("TRIG-IN-D-04: quadratic sine inequality on [0,2*pi)", () => {
     ]);
   });
 
-  it.each(["2*sin(x)^2-sin(x)-1<0", String.raw`2\sin^{2}x-\sin x-1<0`, "0>2*sin(x)^2-sin(x)-1"])("returns exact periodic intervals with the hole at pi/2: %s", input => {
+  it.each(["2*sin(x)^2-sin(x)-1<0", String.raw`2\sin^{2}x-\sin x-1<0`, "0>2*sin(x)^2-sin(x)-1"])("IN-D-04: returns exact periodic intervals with the hole at pi/2: %s", input => {
     const p = parseExpression(input, "RAD");
     const result = solveInequality(p.algebrite, p.inequalityOperator!, "x");
     expect(result.resultText).toBe(EXPECTED);

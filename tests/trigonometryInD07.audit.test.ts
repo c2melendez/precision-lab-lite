@@ -11,7 +11,7 @@ describe("TRIG-IN-D-07 strict secant branch", () => {
     const row = source.split(/\r?\n/).find(line => line.includes("| IN-D-07 |"));
     expect(row?.split("|").map(s=>s.trim().replace(/^`|`$/g, "")).filter(Boolean)).toEqual(["IN-D-07", String.raw`\sec x>2,\quad x\in\left(-\frac{\pi}{2},\frac{\pi}{2}\right)`, String.raw`\left(-\frac{\pi}{2},-\frac{\pi}{3}\right)\cup\left(\frac{\pi}{3},\frac{\pi}{2}\right)`]);
   });
-  it.each(["sec(x)>2", "2<sec(x)", String.raw`\sec x>2`])("returns both open intervals for %s", input => {
+  it.each(["sec(x)>2", "2<sec(x)", String.raw`\sec x>2`])("IN-D-07: returns both open intervals for %s", input => {
     const p = parseExpression(input, "RAD");
     const result = solveInequality(p.algebrite, p.inequalityOperator!, "x");
     expect(result.resultText).toBe(EXPECTED);

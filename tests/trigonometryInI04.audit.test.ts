@@ -10,7 +10,7 @@ describe("TRIG-IN-I-04 scaled inverse tangent", () => {
     const row = source.split(/\r?\n/).find(line => line.includes("| IN-I-04 |"));
     expect(row?.split("|").map(s=>s.trim().replace(/^`|`$/g, "")).filter(Boolean)).toEqual(["IN-I-04", String.raw`\arctan(2x)\ge\frac{\pi}{4}`, String.raw`\left[\frac{1}{2},\infty\right)`]);
   });
-  it.each(["arctan(2*x)>=pi/4", "pi/4<=arctan(2*x)", String.raw`\arctan(2x)\ge\frac{\pi}{4}`])("solves %s", input => {
+  it.each(["arctan(2*x)>=pi/4", "pi/4<=arctan(2*x)", String.raw`\arctan(2x)\ge\frac{\pi}{4}`])("IN-I-04: solves %s", input => {
     const p = parseExpression(input,"RAD");
     const result = solveInequality(p.algebrite,p.inequalityOperator!,"x");
     expect(result.resultText).toBe("x >= 1/2");

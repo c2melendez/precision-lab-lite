@@ -10,7 +10,7 @@ describe("TRIG-IN-I-05 inverse sine and cosine", () => {
     const row = source.split(/\r?\n/).find(line => line.includes("| IN-I-05 |"));
     expect(row?.split("|").map(s=>s.trim().replace(/^`|`$/g, "")).filter(Boolean)).toEqual(["IN-I-05", String.raw`\arcsin x<\arccos x`, String.raw`\left[-1,\frac{\sqrt{2}}{2}\right)`]);
   });
-  it.each(["arcsin(x)<arccos(x)", "arccos(x)>arcsin(x)", String.raw`\arcsin x<\arccos x`])("solves %s", input => {
+  it.each(["arcsin(x)<arccos(x)", "arccos(x)>arcsin(x)", String.raw`\arcsin x<\arccos x`])("IN-I-05: solves %s", input => {
     const p = parseExpression(input,"RAD");
     const result = solveInequality(p.algebrite,p.inequalityOperator!,"x");
     expect(result.resultText).toBe("-1 <= x < sqrt(2)/2");

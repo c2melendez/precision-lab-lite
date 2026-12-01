@@ -10,7 +10,7 @@ describe('TRIG-IN-I-06 principal arccot inequality', () => {
     const row = source.split(/\r?\n/).find(line => line.includes('| IN-I-06 |'));
     expect(row?.split('|').map(s => s.trim().replace(/^`|`$/g, '')).filter(Boolean)).toEqual(['IN-I-06', String.raw`\operatorname{arccot} x<\frac{\pi}{4}`, String.raw`(1,\infty)`]);
   });
-  it.each(['arccot(x)<pi/4', String.raw`\operatorname{arccot} x<\frac{\pi}{4}`])('solves %s', input => {
+  it.each(['arccot(x)<pi/4', String.raw`\operatorname{arccot} x<\frac{\pi}{4}`])('IN-I-06: solves %s', input => {
     const parsed = parseExpression(input, 'RAD');
     const result = solveInequality(parsed.algebrite, parsed.inequalityOperator!, 'x');
     expect(result.resultText).toBe('x > 1');

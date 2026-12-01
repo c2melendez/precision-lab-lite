@@ -8,7 +8,7 @@ describe('IN-H-03', () => {
     const source=gunzipSync(readFileSync(new URL('../qa/certification/legacy_sources/ejercicios_trigonometria.md.gz', import.meta.url))).toString();
     expect(source).toContain(String.raw`| IN-H-03 | `+'`'+String.raw`\tanh x\le\frac{1}{2}`+'`');
   });
-  it.each(['tanh(x)<=1/2', String.raw`\tanh x\le\frac{1}{2}`])('solves %s', input => {
+  it.each(['tanh(x)<=1/2', String.raw`\tanh x\le\frac{1}{2}`])('IN-H-03: solves %s', input => {
     const p=parseExpression(input,'RAD');
     const r=solveInequality(p.algebrite,p.inequalityOperator!,'x');
     expect(r.resultText).toBe('x <= log(3)/2');
