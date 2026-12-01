@@ -10,7 +10,7 @@ describe('LM-D-13', () => {
     expect(row).toContain(String.raw`\lim_{x\to\frac{\pi}{2}}\tan x`);
     expect(row).toContain('no existe');
   });
-  it('reports the two-sided limit does not exist', () => {
+  it('LM-D-13: reports the two-sided limit does not exist', () => {
     let caught: unknown;
     try { calcLimit('tan(x)', 'x', 'pi/2', Math.PI/2, 'both'); } catch (e) { caught = e; }
     expect(caught).toMatchObject({message: expect.stringMatching(/no existe.*laterales/i)});

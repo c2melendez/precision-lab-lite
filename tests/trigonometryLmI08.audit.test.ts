@@ -10,7 +10,7 @@ describe('LM-I-08', () => {
     expect(row).toContain(String.raw`\lim_{x\to 1^{-}}\arccos x`);
     expect(row).toContain('`0`');
   });
-  it('computes the left limit at the endpoint', () => {
+  it('LM-I-08: computes the left limit at the endpoint', () => {
     const result = calcLimit('arccos(x)', 'x', '1', 1, 'left');
     expect(result.resultLatex).toBe('0');
     expect(result.confidence).toBe('SYMBOLIC');

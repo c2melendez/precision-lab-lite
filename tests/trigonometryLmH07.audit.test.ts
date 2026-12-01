@@ -11,7 +11,7 @@ describe('LM-H-07', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\frac{\sinh x}{e^{x}}`);
     expect(row).toContain(String.raw`\frac{1}{2}`);
   });
-  it('computes the exact limit', () => {
+  it('LM-H-07: computes the exact limit', () => {
     const result = calcLimit('sinh(x)/exp(x)', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe(String.raw`\frac{1}{2}`);
     expect(result.confidence).toBe('SYMBOLIC');

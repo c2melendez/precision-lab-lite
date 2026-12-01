@@ -10,7 +10,7 @@ describe('LM-H-09', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\left(\cosh x-\sinh x\right)`);
     expect(row).toContain('`0`');
   });
-  it('computes the exact limit', () => {
+  it('LM-H-09: computes the exact limit', () => {
     const result = calcLimit('cosh(x)-sinh(x)', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe('0');
     expect(result.confidence).toBe('SYMBOLIC');

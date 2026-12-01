@@ -11,7 +11,7 @@ describe('LM-D-12', () => {
     expect(row).toContain(String.raw`\lim_{x\to 0}x\sin\frac{1}{x}`);
     expect(row).toContain('`0`');
   });
-  it('computes the exact limit from either side', () => {
+  it('LM-D-12: computes the exact limit from either side', () => {
     for (const direction of ['both', 'left', 'right'] as const) {
       const result = calcLimit('x*sin(1/x)', 'x', '0', 0, direction);
       expect(result.resultLatex).toBe('0');

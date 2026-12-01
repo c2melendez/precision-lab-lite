@@ -15,7 +15,7 @@ describe('LM-D-10', () => {
   it('parses the original expression', () => {
     expect(parseExpression(source, 'RAD').algebrite).toContain('limit(');
   });
-  it('returns negative infinity from the right', () => {
+  it('LM-D-10: returns negative infinity from the right', () => {
     const result = calcLimit('tan(x)', 'x', 'pi/2', Math.PI / 2, 'right');
     expect(result.resultLatex).toBe(String.raw`-\infty`);
     expect(result.confidence).toBe('SYMBOLIC');

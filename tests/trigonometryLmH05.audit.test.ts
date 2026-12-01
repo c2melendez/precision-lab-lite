@@ -10,7 +10,7 @@ describe('LM-H-05', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\tanh x`);
     expect(row).toContain('`1`');
   });
-  it('computes the exact limit', () => {
+  it('LM-H-05: computes the exact limit', () => {
     const result = calcLimit('tanh(x)', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe('1');
     expect(result.confidence).toBe('SYMBOLIC');

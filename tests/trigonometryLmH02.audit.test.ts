@@ -11,7 +11,7 @@ describe('LM-H-02', () => {
     expect(row).toContain(String.raw`\lim_{x\to 0}\frac{\cosh x-1}{x^{2}}`);
     expect(row).toContain(String.raw`\frac{1}{2}`);
   });
-  it('computes the exact limit from both sides', () => {
+  it('LM-H-02: computes the exact limit from both sides', () => {
     for (const direction of ['both', 'left', 'right'] as const) {
       const result = calcLimit('(cosh(x)-1)/x^2', 'x', '0', 0, direction);
       expect(result.resultLatex).toBe(String.raw`\frac{1}{2}`);

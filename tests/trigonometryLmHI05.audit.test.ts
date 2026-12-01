@@ -10,7 +10,7 @@ describe('LM-HI-05', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\left(\operatorname{arsinh} x-\ln x\right)`);
     expect(row).toContain(String.raw`\ln 2`);
   });
-  it('computes the limit at positive infinity', () => {
+  it('LM-HI-05: computes the limit at positive infinity', () => {
     const result = calcLimit('asinh(x)-log(x)', 'x', 'oo', Infinity);
     expect(result.resultLatex).toBe(String.raw`\ln 2`);
     expect(result.confidence).toBe('SYMBOLIC');

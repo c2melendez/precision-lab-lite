@@ -10,7 +10,7 @@ describe('LM-HI-08', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\operatorname{arcoth} x`);
     expect(row).toContain('`0`');
   });
-  it('computes the positive-infinity limit', () => {
+  it('LM-HI-08: computes the positive-infinity limit', () => {
     const result = calcLimit('acoth(x)', 'x', 'oo', Infinity);
     expect(result.resultLatex).toBe('0');
     expect(result.confidence).toBe('SYMBOLIC');

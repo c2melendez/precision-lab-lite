@@ -10,7 +10,7 @@ describe('LM-I-11', () => {
     expect(row).toContain(String.raw`\lim_{x\to-\infty}\operatorname{arccot} x`);
     expect(row).toContain(String.raw`\pi`);
   });
-  it('computes the principal-branch limit exactly', () => {
+  it('LM-I-11: computes the principal-branch limit exactly', () => {
     const result = calcLimit('arccot(x)', 'x', '-oo', -Infinity, 'both');
     expect(result.resultLatex).toBe(String.raw`\pi`);
     expect(result.confidence).toBe('SYMBOLIC');

@@ -10,7 +10,7 @@ describe('LM-H-10', () => {
     expect(row).toContain(String.raw`\lim_{x\to 0^{+}}\coth x`);
     expect(row).toContain(String.raw`+\infty`);
   });
-  it('computes the right-hand limit', () => {
+  it('LM-H-10: computes the right-hand limit', () => {
     const result = calcLimit('coth(x)', 'x', '0', 0, 'right');
     expect(result.resultLatex).toBe(String.raw`+\infty`);
     expect(result.confidence).toBe('SYMBOLIC');

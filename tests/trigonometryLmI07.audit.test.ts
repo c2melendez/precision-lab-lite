@@ -10,7 +10,7 @@ describe('LM-I-07', () => {
     expect(row).toContain(String.raw`\lim_{x\to-\infty}\arctan x`);
     expect(row).toContain(String.raw`-\frac{\pi}{2}`);
   });
-  it('computes the exact negative-infinity limit', () => {
+  it('LM-I-07: computes the exact negative-infinity limit', () => {
     const result = calcLimit('arctan(x)', 'x', '-oo', -Infinity, 'both');
     expect(result.resultLatex).toBe(String.raw`-\frac{\pi}{2}`);
     expect(result.confidence).toBe('SYMBOLIC');
