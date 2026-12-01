@@ -21,7 +21,7 @@ describe("TRIG-IN-H-06", () => {
     ["cosh(2*x)<=3", "x"],
     [String.raw`\cosh(2x)\le 3`, "x"],
     ["3>=cosh(2*t)", "t"],
-  ])("solves %s with both endpoints included", (input, variable) => {
+  ])("IN-H-06: solves %s with both endpoints included", (input, variable) => {
     const parsed = parseExpression(input, "RAD");
     const result = solveInequality(parsed.algebrite, parsed.inequalityOperator!, variable);
     expect(result.resultText).toBe(`-log(1+sqrt(2)) <= ${variable} <= log(1+sqrt(2))`);

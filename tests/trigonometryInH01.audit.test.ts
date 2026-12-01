@@ -17,7 +17,7 @@ describe("TRIG-IN-H-01", () => {
     ["sinh(x)>0", "x"],
     [String.raw`\sinh x>0`, "x"],
     ["0<sinh(t)", "t"],
-  ])("solves %s with a strict lower boundary", (input, variable) => {
+  ])("IN-H-01: solves %s with a strict lower boundary", (input, variable) => {
     const parsed = parseExpression(input, "RAD");
     const result = solveInequality(parsed.algebrite, parsed.inequalityOperator!, variable);
     expect(result.resultText).toBe(`${variable} > 0`);
