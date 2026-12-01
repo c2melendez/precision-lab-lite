@@ -48,37 +48,51 @@ describe("EV-L-01..14 logarithms in the frozen matrix", () => {
     }
   });
 
-  it("exact values (L01, L02, L03, L04, L06, L07, L10)", () => {
+  it("EV-L-01: natural logarithm of exp(3)", () => {
     expect(run("\\ln\\left(e^{3}\\right)")).toBe("3");
-    expect(run("\\log_{2}(8)")).toBe("3");
-    expect(run("\\log_{10}(0.001)")).toBe("-3");
-    expect(run("\\log_{3}\\left(\\frac{1}{27}\\right)")).toBe("-3");
-    expect(run("\\log_{4}(8)")).toBe("3/2");
-    expect(run("\\log_{8}(2)")).toBe("1/3");
-    expect(run("\\ln\\left(\\sqrt{e}\\right)")).toBe("1/2");
   });
-
-  it("approximations (L05, L08, L11) keep the exact form and match numerically", () => {
+  it("EV-L-02: base two", () => {
+    expect(run("\\log_{2}(8)")).toBe("3");
+  });
+  it("EV-L-03: negative decimal exponent", () => {
+    expect(run("\\log_{10}(0.001)")).toBe("-3");
+  });
+  it("EV-L-04: reciprocal power", () => {
+    expect(run("\\log_{3}\\left(\\frac{1}{27}\\right)")).toBe("-3");
+  });
+  it("EV-L-05: numerical reference", () => {
     expect(approx("\\ln 2")).toBeCloseTo(0.693147181, 6);
+  });
+  it("EV-L-06: fractional exponent", () => {
+    expect(run("\\log_{4}(8)")).toBe("3/2");
+  });
+  it("EV-L-07: fractional exponent", () => {
+    expect(run("\\log_{8}(2)")).toBe("1/3");
+  });
+  it("EV-L-08: exact form and numerical reference", () => {
     expect(run("\\log_{2}(3)")).toBe("log(3)/log(2)");
     expect(approx("\\log_{2}(3)")).toBeCloseTo(1.584962501, 6);
-    expect(run("\\ln\\left(10^{50}\\right)")).toBe("50*log(10)");
-    expect(approx("\\ln\\left(10^{50}\\right)")).toBeCloseTo(115.12925465, 6);
   });
-
-  it("product of two base-b logarithms (L09) is 2", () => {
+  it("EV-L-09: product of two base-b logarithms", () => {
     expect(run("\\log_{2}(3)\\cdot\\log_{3}(4)")).toBe("2");
     expect(run("\\log_{2}(3)\\cdot \\log_{3}(4)")).toBe("2");
   });
-
-  it("undefined and complex values (L12, L13)", () => {
+  it("EV-L-10: natural logarithm of sqrt(e)", () => {
+    expect(run("\\ln\\left(\\sqrt{e}\\right)")).toBe("1/2");
+  });
+  it("EV-L-11: large power preserves exact form", () => {
+    expect(run("\\ln\\left(10^{50}\\right)")).toBe("50*log(10)");
+    expect(approx("\\ln\\left(10^{50}\\right)")).toBeCloseTo(115.12925465, 6);
+  });
+  it("EV-L-12: undefined logarithm raises DOMAIN_ERROR", () => {
     const zero = domainError("\\ln(0)");
     expect(zero.code).toBe(ErrorCode.DOMAIN_ERROR);
     expect(zero.message ?? "").toMatch(/logaritmo.*no definido/i);
+  });
+  it("EV-L-13: complex value", () => {
     expect(run("\\ln(-1)")).toBe("i*pi");
   });
-
-  it("invalid base (L14) reports a clear DOMAIN_ERROR", () => {
+  it("EV-L-14: invalid base reports a clear DOMAIN_ERROR", () => {
     for (const input of ["\\log_{1}(5)", "\\log_{0}(5)", "\\log_{-2}(5)"]) {
       const err = domainError(input);
       expect(err.code).toBe(ErrorCode.DOMAIN_ERROR);
