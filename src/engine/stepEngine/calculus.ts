@@ -13,6 +13,7 @@
 
 import {
   derivative as symbolicDerivative,
+  substituteExact,
   indefiniteIntegral,
   symbolicLimit,
   evaluate,
@@ -84,11 +85,25 @@ function resolveLiteralBound(text: string): number {
 // TODO el pipeline (evaluate/derivada/integral/límite) las resuelva por
 // igual, no solo la derivada — se importa desde ahí en vez de duplicar
 // la lógica acá.
-export function calcDerivative(exprAlgebrite: string, variable: string, order: number): CalculusResult {
+export function calcDerivative(exprAlgebrite: string, variable: string, order: number, realPoint?: string): CalculusResult {
   const operand = operandOf(exprAlgebrite, ["d", "derivative"]);
   assertNoBareFunction(operand, variable);
   const result = symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
-  const resultLatex = toLatex(result);
+  let resultLatex = toLatex(result);
+  if (realPoint !== undefined) {
+    // Explicit real-valued derivative-at-point channel. Symbolic and complex
+    // algebra remain unchanged. A numeric check must succeed for both f and f'.
+    const point = compileNumeric(realPoint,"__no_var__")(0);
+    if (!Number.isFinite(point)) {
+      throw { code: ErrorCode.DOMAIN_ERROR, message: "El punto debe ser real y finito." } as AppError;
+    }
+    const originalValue = compileNumeric(rewriteReciprocalFunctions(operand),variable)(point);
+    const slope = compileNumeric(result,variable)(point);
+    if (!Number.isFinite(originalValue) || !Number.isFinite(slope)) {
+      throw { code: ErrorCode.DOMAIN_ERROR, message: "La derivada no está definida en este punto del dominio real." } as AppError;
+    }
+    resultLatex = toLatex(substituteExact(result,variable,realPoint));
+  }
   return {
     resultLatex,
     confidence: "SYMBOLIC",
@@ -131,6 +146,22 @@ export function calcLimit(
   }
   const isInfinite = pointAlgebrite === "oo" || pointAlgebrite === "-oo";
   const limitLatex = `\\lim_{${variable}\\to ${pointAlgebrite}${direction === "right" ? "^+" : direction === "left" ? "^-" : ""}} ${exprAlgebrite}`;
+
+  // CL-04/05: an unbounded phase of a direct sine/cosine has distinct
+  // subsequential limits +/-1. Never turn the last numeric sample into a limit.
+  // Match only these shapes; damped oscillations and other compositions
+  // retain the normal symbolic/numeric route.
+  const compactOscillation = exprAlgebrite.replace(/\s+/g, "");
+  if (/^[A-Za-z]$/.test(variable) && (
+    (isInfinite && [ "sin", "cos" ].some(fn => compactOscillation === fn + "(" + variable + ")")) ||
+    (pointAlgebrite === "0" && [ "sin", "cos" ].some(fn =>
+      [fn + "(1/" + variable + ")", fn + "(1/(" + variable + "))"].includes(compactOscillation)))
+  )) {
+    throw {
+      code: ErrorCode.UNSUPPORTED_OPERATION,
+      message: "El límite no existe: oscilación persistente entre valores distintos.",
+    } as AppError;
+  }
 
   // LM-HI-04: artanh(x) = log((1+x)/(1-x))/2 on (-1, 1).
   if (/^[A-Za-z]$/.test(variable) && pointAlgebrite === "1" && direction === "left" && exprAlgebrite.replace(/\s/g, "") === `atanh(${variable})`) {

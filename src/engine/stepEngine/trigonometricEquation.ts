@@ -358,6 +358,20 @@ export function solveCotangentEqualsOneEquation(
   const normalizedLeft = stripOuterParens(left);
   const normalizedRight = stripOuterParens(right);
   const quotient = "cos(" + variable + ")/sin(" + variable + ")";
+  // CL-12: cot(x)=0 is cos(x)=0 with sin(x) nonzero, not tan(x)=1/0.
+  const isZero = (normalizedLeft === quotient && normalizedRight === "0") ||
+    (normalizedRight === quotient && normalizedLeft === "0");
+  if (isZero) {
+    return {
+      solutions: ["pi/2", "3*pi/2"],
+      step: {
+        id: "trigonometric-cotangent-zero",
+        latex: variable + "=\\frac{\\pi}{2},\\frac{3\\pi}{2}",
+        explanation: "En [0,2π], cos(x)=0 exactamente en π/2 y 3π/2; sen(x) no es cero en ninguno. La familia se repite cada π.",
+      },
+      contradiction: false,
+    };
+  }
   const isTarget = normalizedLeft === quotient && normalizedRight === "1";
   const isReversed = normalizedRight === quotient && normalizedLeft === "1";
   if (!isTarget && !isReversed) return null;
@@ -455,6 +469,29 @@ export function solveDirectTrigonometricEquation(
 ): TrigonometricEquationResult | null {
   const compactLeft = left.replace(/\s+/g, "");
   const compactRight = right.replace(/\s+/g, "");
+  // Direct sine/cosine of a degree-valued variable (parser emits (x)*pi/180).
+  // Solve in radians using the existing exact oracle, then convert roots.
+  const degreeFunction = (side: string) => ["sin","cos"].find(fn =>
+    // The parser can preserve one or more grouping pairs around the variable.
+    // Accept only that degree conversion shape; transformed arguments remain out of scope.
+    new RegExp("^"+fn+"\\(\\(*"+variable+"\\)*\\*pi/180\\)$").test(side));
+  const degreeLeft = degreeFunction(compactLeft), degreeRight = degreeFunction(compactRight);
+  if (Boolean(degreeLeft) !== Boolean(degreeRight)) {
+    const fn = degreeLeft ?? degreeRight!;
+    const constant = degreeLeft ? right : left;
+    const rad = solveDirectTrigonometricEquation(fn+"("+variable+")",constant,variable);
+    if (rad === null || rad.contradiction) return rad;
+    const solutions = rad.solutions.map(root=>simplify("("+root+")*180/pi"));
+    if (!solutions.every(root=>equivalent(fn+"(("+root+")*pi/180)",constant))) return null;
+    return {
+      solutions, contradiction: false,
+      step: {
+        id: "trigonometric-degree-period",
+        latex: variable+"\\in[0,360^{\\circ}):\\quad "+variable+"="+solutions.map(root=>toLatex(root)+"^{\\circ}").join(",\\quad "),
+        explanation: "Se resuelve el ángulo en radianes y se convierte cada raíz exacta a grados. Se conserva un período completo.",
+      },
+    };
+  }
   const directPattern = new RegExp("^(sin|cos|tan)\\(" + variable + "\\)$");
   const leftMatch = compactLeft.match(directPattern);
   const rightMatch = compactRight.match(directPattern);

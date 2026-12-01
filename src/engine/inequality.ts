@@ -390,6 +390,27 @@ export function solveInequality(
       };
     }
   }
+  // CL-11: the complementary strict branch, with all poles excluded.
+  if ((operator === "<" || operator === ">") && /^[A-Za-z]$/.test(variable)
+      && diffAlgebrite.includes("tan(" + variable + ")")) {
+    let matches = false;
+    try {
+      const sign = operator === ">" ? "-" : "+";
+      matches = evaluate("simplify((" + diffAlgebrite + ")" + sign + "(tan(" + variable + ")-1))") === "0";
+    } catch {
+      // Unrecognized expressions keep their existing route.
+    }
+    if (matches) {
+      return {
+        resultText: "pi/4 + k*pi < " + variable + " < pi/2 + k*pi, k entero",
+        steps: [{
+          id: "tangent-greater-one-periodic-result",
+          latex: "\\frac{\\pi}{4}+k\\pi < " + variable + " < \\frac{\\pi}{2}+k\\pi,\\quad k\\in\\mathbb{Z}",
+          explanation: "La tangente aumenta en cada rama; se excluyen la raíz de igualdad y el polo. En [0,2π) se toman k=0 y k=1.",
+        }],
+      };
+    }
+  }
   // IN-D-04: the strict quadratic sine inequality has three components per
   // period. Keep the isolated equality point at pi/2 out of the solution.
   if ((operator === "<" || operator === ">") && /^[A-Za-z]$/.test(variable)
