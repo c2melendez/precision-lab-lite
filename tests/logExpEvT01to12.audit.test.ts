@@ -66,25 +66,28 @@ describe("Log/Exp matrix EV-T-01..12 (trigonométricas, hiperbólicas e inversas
     expect(rowOf("EV-T-12")).toContain("\\sqrt{\\cos\\pi}");
   });
 
-  it("keeps the documented exact values", () => {
-    const exact: Array<[string, string, string]> = [
-      ["EV-T-01", "\\ln\\left(\\sin\\frac{\\pi}{2}\\right)", "0"],
-      ["EV-T-03", "\\sqrt{1+\\tan^{2}\\frac{\\pi}{3}}", "2"],
-      ["EV-T-04", "\\ln\\left(\\tan\\frac{\\pi}{4}\\right)", "0"],
-      ["EV-T-06", "\\arctan\\left(e^{0}\\right)", "pi/4"],
-      ["EV-T-09", "\\operatorname{arsinh}\\left(\\frac{e-e^{-1}}{2}\\right)", "1"],
-      ["EV-T-10", "\\exp\\left(\\operatorname{artanh}\\frac{1}{2}\\right)", "sqrt(3)"],
-    ];
-    for (const [id, input, expected] of exact) {
+  const exact: Array<[string, string, string]> = [
+    ["EV-T-01", "\\ln\\left(\\sin\\frac{\\pi}{2}\\right)", "0"],
+    ["EV-T-03", "\\sqrt{1+\\tan^{2}\\frac{\\pi}{3}}", "2"],
+    ["EV-T-04", "\\ln\\left(\\tan\\frac{\\pi}{4}\\right)", "0"],
+    ["EV-T-06", "\\arctan\\left(e^{0}\\right)", "pi/4"],
+    ["EV-T-09", "\\operatorname{arsinh}\\left(\\frac{e-e^{-1}}{2}\\right)", "1"],
+    ["EV-T-10", "\\exp\\left(\\operatorname{artanh}\\frac{1}{2}\\right)", "sqrt(3)"],
+  ];
+  for (const [id, input, expected] of exact) {
+    it(`${id}: keeps the documented exact values`, () => {
       expect(rowOf(id), `${id} row present`).not.toBe("");
       expect(equivalent(run(input), expected), `${input} != ${expected}`).toBe(true);
-    }
-  });
+    });
+  }
 
-  it("preserves the exact form of EV-T-02 and EV-T-10 (no decimal-only output)", () => {
+  it("EV-T-02: preserves exact form (no decimal-only output)", () => {
     // EV-T-02: el oráculo es \sqrt{e}; exp(1/2) es la forma exacta equivalente.
     expect(run("e^{\\sin(\\pi/6)}")).toBe("exp(1/2)");
     expect(equivalent(run("e^{\\sin(\\pi/6)}"), "sqrt(e)")).toBe(true);
+  });
+
+  it("EV-T-10: preserves exact form (no decimal-only output)", () => {
     // EV-T-10: el oráculo es \sqrt{3}; 3^(1/2) es la forma exacta equivalente
     // (identidad exp(atanh(1/2)) = sqrt(3)). Nunca un decimal aproximado.
     expect(run("\\exp\\left(\\operatorname{artanh}\\frac{1}{2}\\right)")).toBe("3^(1/2)");
@@ -97,9 +100,15 @@ describe("Log/Exp matrix EV-T-01..12 (trigonométricas, hiperbólicas e inversas
     expect(Math.abs(approx("\\sin\\left(10^{22}\\right)") - -0.85220085)).toBeLessThanOrEqual(1e-6);
   });
 
-  it("EV-T-08 and EV-T-12 take the documented complex branch i", () => {
+  it("EV-T-08: documented complex branch i", () => {
     expect(run("e^{i\\pi/2}")).toBe("i");
+  });
+
+  it("EV-T-12: documented complex branch i", () => {
     expect(run("\\sqrt{\\cos\\pi}")).toBe("i");
+  });
+
+  it("complex branch companion control", () => {
     // Control del canal complejo: ln(-1) = i*pi, ln(0) es dominio.
     expect(run("\\ln(-1)")).toBe("i*pi");
   });
