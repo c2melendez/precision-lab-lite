@@ -38,12 +38,13 @@ describe("Suite exhaustiva original — Módulo 1: Trigonometría", () => {
     });
   }
 
-  for (const [expression, expected] of [
-    ["sin(30)", 0.5],
-    ["cos(60)", 0.5],
-    ["tan(45)", 1],
-  ] as Array<[string, number]>) {
-    it(`${expression} en grados`, () => {
+  // Same witnesses, now explicitly mapped to the frozen TR324 source IDs.
+  for (const [id, expression, expected] of [
+    ["GR-01", "sin(30)", 0.5],
+    ["GR-02", "cos(60)", 0.5],
+    ["GR-03", "tan(45)", 1],
+  ] as Array<[string, string, number]>) {
+    it(`${id}: ${expression} en grados`, () => {
       expect(numeric(expression, "GRAD")).toBeCloseTo(expected, 10);
     });
   }
