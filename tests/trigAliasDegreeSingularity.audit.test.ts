@@ -63,6 +63,9 @@ describe("AUD-SING-02 degree-mode reciprocal trigonometry", () => {
   it("sec/csc/cot convert their angle in GRAD mode", () => {
     expect(numericOf("cot(45)", "GRAD")).toBeCloseTo(1, 9);
     expect(numericOf("csc(30)", "GRAD")).toBeCloseTo(2, 9);
+  });
+
+  it("GR-04: sec(60) en grados", () => {
     expect(numericOf("sec(60)", "GRAD")).toBeCloseTo(2, 9);
   });
 
