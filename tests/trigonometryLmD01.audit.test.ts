@@ -31,7 +31,7 @@ describe("Trigonometry LM-D-01 lim x->0 sin(x)/x", () => {
     expect(parsed).toMatch(/,x,0\)?$/);
   });
 
-  it("computes the frozen limit through Lite's calculus engine", () => {
+  it("LM-D-01: computes the frozen limit through Lite's calculus engine", () => {
     const result = calcLimit("sin(x)/x", "x", "0", 0, "both");
     expect(result.confidence).toBe("NUMERIC_FALLBACK");
     expect(Number(result.resultLatex)).toBeCloseTo(1, 6);

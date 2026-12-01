@@ -10,7 +10,7 @@ describe('LM-D-09', () => {
     expect(row).toContain(String.raw`\lim_{x\to\frac{\pi}{2}^{-}}\tan x`);
     expect(row).toContain(String.raw`+\infty`);
   });
-  it('distinguishes both sides of the tangent pole', () => {
+  it('LM-D-09: distinguishes both sides of the tangent pole', () => {
     const left = calcLimit('tan(x)', 'x', 'pi/2', Math.PI / 2, 'left');
     const right = calcLimit('tan(x)', 'x', 'pi/2', Math.PI / 2, 'right');
     expect(left.resultLatex).toMatch(/^\+?\\infty$/);

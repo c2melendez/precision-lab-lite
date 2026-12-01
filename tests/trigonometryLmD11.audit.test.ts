@@ -11,7 +11,7 @@ describe('LM-D-11', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\frac{\sin x}{x}`);
     expect(row).toContain('`0`');
   });
-  it('solves exactly using the squeeze bound', () => {
+  it('LM-D-11: solves exactly using the squeeze bound', () => {
     const result = calcLimit('sin(x)/x', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe('0');
     expect(result.confidence).toBe('SYMBOLIC');
