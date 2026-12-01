@@ -10,7 +10,7 @@ describe('LM-H-11', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\cosh x`);
     expect(row).toContain(String.raw`+\infty`);
   });
-  it('computes the limit at positive infinity', () => {
+  it('LM-H-11: computes the limit at positive infinity', () => {
     const result = calcLimit('cosh(x)', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe(String.raw`+\infty`);
     expect(result.confidence).toBe('SYMBOLIC');

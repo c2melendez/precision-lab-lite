@@ -11,7 +11,7 @@ describe('LM-H-03', () => {
     expect(row).toContain(String.raw`\lim_{x\to 0}\frac{\tanh x}{x}`);
     expect(row).toContain('`1`');
   });
-  it('computes the exact limit from both sides', () => {
+  it('LM-H-03: computes the exact limit from both sides', () => {
     for (const direction of ['both', 'left', 'right'] as const) {
       const result = calcLimit('tanh(x)/x', 'x', '0', 0, direction);
       expect(result.resultLatex).toBe('1');

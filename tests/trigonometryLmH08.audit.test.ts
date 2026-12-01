@@ -11,7 +11,7 @@ describe('LM-H-08', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\frac{\cosh x}{\sinh x}`);
     expect(row).toContain('`1`');
   });
-  it('computes the exact limit', () => {
+  it('LM-H-08: computes the exact limit', () => {
     const result = calcLimit('cosh(x)/sinh(x)', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe('1');
     expect(result.confidence).toBe('SYMBOLIC');

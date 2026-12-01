@@ -11,7 +11,7 @@ describe('LM-H-04', () => {
     expect(row).toContain(String.raw`\lim_{x\to 0}\frac{\sinh x-x}{x^{3}}`);
     expect(row).toContain(String.raw`\frac{1}{6}`);
   });
-  it('computes the exact limit from both sides', () => {
+  it('LM-H-04: computes the exact limit from both sides', () => {
     for (const direction of ['both', 'left', 'right'] as const) {
       const result = calcLimit('(sinh(x)-x)/x^3', 'x', '0', 0, direction);
       expect(result.resultLatex).toBe(String.raw`\frac{1}{6}`);

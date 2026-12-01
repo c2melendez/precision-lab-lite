@@ -10,7 +10,7 @@ describe('LM-H-06', () => {
     expect(row).toContain(String.raw`\lim_{x\to-\infty}\tanh x`);
     expect(row).toContain('`-1`');
   });
-  it('computes the exact negative-infinity limit', () => {
+  it('LM-H-06: computes the exact negative-infinity limit', () => {
     const result = calcLimit('tanh(x)', 'x', '-oo', -Infinity, 'both');
     expect(result.resultLatex).toBe('-1');
     expect(result.confidence).toBe('SYMBOLIC');
