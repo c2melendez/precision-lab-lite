@@ -59,7 +59,7 @@ export function solveCompoundAffineLogs(left: string,right: string,variable: str
   let root: string, transformation: string, explanation:string;
   if (op==="+") {
     // x > max(-a,-b). Product strictly increases there from 0 to infinity.
-    root=evaluate("simplify((-("+a+"+"+b+")+sqrt(("+a+"-("+b+"))^2+4*("+power+")))/2)");
+    root=evaluate("simplify(("+(-(a+b))+"+sqrt("+((a-b)**2)+"+4*("+power+")))/2)");
     transformation="("+A.arg+")("+B.arg+")="+power;
     explanation="En el dominio común, el producto de los dos factores positivos es estrictamente creciente desde cero. Solo la raíz con el signo positivo de la fórmula cuadrática pertenece a ese dominio.";
   } else {
