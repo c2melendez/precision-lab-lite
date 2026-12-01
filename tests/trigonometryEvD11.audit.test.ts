@@ -23,7 +23,7 @@ describe("Trigonometry EV-D-11 sin^2+cos^2 identity = 1", () => {
     expect(row).toMatch(/\|\s*`?1`?\s*\|/);
   });
 
-  it("ASCII identity is exactly equivalent to 1 (simplify difference = 0)", () => {
+  it("EV-D-11: ASCII identity is exactly equivalent to 1 (simplify difference = 0)", () => {
     const parsed = parseExpression(INPUT_ASCII, "RAD");
     const got = evaluate(parsed.algebrite).replace(/\s+/g, "");
     // Algebrite keeps the Pythagorean identity in exact form; equivalence is

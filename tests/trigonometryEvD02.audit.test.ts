@@ -21,7 +21,7 @@ describe("Trigonometry EV-D-02 cos(pi/3)", () => {
     expect(text).toContain("\\frac{1}{2}");
   });
 
-  it("evaluates cos(pi/3) to exact 1/2 via algebrite path", () => {
+  it("EV-D-02: evaluates cos(pi/3) to exact 1/2 via algebrite path", () => {
     const fromAscii = evaluate(INPUT_ASCII).replace(/\s+/g, "");
     expect(fromAscii).toBe(EXPECTED);
     expect(evaluate(`(${fromAscii})-1/2`).trim()).toBe("0");

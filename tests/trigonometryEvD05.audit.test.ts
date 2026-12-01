@@ -21,7 +21,7 @@ describe("Trigonometry EV-D-05 sec(pi/3)", () => {
     expect(row).toMatch(/\\|\\s*2\\s*\\|/);
   });
 
-  it("evaluates ASCII sec(pi/3) to exact 2 through official parser pipeline", () => {
+  it("EV-D-05: evaluates ASCII sec(pi/3) to exact 2 through official parser pipeline", () => {
     const parsed = parseExpression(INPUT_ASCII, "RAD");
     const got = evaluate(parsed.algebrite).replace(/\\s+/g, "");
     expect(got).toBe(EXPECTED);

@@ -21,7 +21,7 @@ describe("Trigonometry EV-D-03 tan(pi/4)", () => {
     expect(text).toMatch(/\|\s*EV-D-03\s*\|[^\n]*\|\s*`1`\s*\|/);
   });
 
-  it("evaluates tan(pi/4) to exact 1 via algebrite path", () => {
+  it("EV-D-03: evaluates tan(pi/4) to exact 1 via algebrite path", () => {
     const fromAscii = evaluate(INPUT_ASCII).replace(/\s+/g, "");
     expect(fromAscii).toBe(EXPECTED);
     expect(evaluate(`(${fromAscii})-1`).trim()).toBe("0");

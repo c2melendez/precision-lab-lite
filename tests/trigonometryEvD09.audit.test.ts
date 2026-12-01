@@ -35,7 +35,7 @@ describe("Trigonometry EV-D-09 cos(2) approx -0.416146837", () => {
     expect(Number(Math.cos(2).toFixed(DOCUMENTED_DECIMALS))).toBe(DOCUMENTED);
   });
 
-  it("keeps exact symbolic cos(2) and matches the documented value numerically (ASCII)", () => {
+  it("EV-D-09: keeps exact symbolic cos(2) and matches the documented value numerically (ASCII)", () => {
     const parsed = parseExpression(INPUT_ASCII, "RAD");
     const got = evaluate(parsed.algebrite).replace(/\s+/g, "");
     // Approx rows still require an exact form: a decimal-only output does not certify.

@@ -38,7 +38,7 @@ describe("Trigonometry EV-I-12 arcsin(2) outside the real domain", () => {
     expect(row.toLowerCase()).toContain("error claro");
   });
 
-  it("arcsin(2) and arccos(2) raise DOMAIN_ERROR instead of echoing the call", () => {
+  it("EV-I-12: arcsin(2) and arccos(2) raise DOMAIN_ERROR instead of echoing the call", () => {
     for (const input of ["arcsin(2)", "arccos(2)", "arcsin(-2)", "arccos(-1.5)"]) {
       const err = domainError(input);
       expect(err.code).toBe(ErrorCode.DOMAIN_ERROR);
