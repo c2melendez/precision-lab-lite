@@ -30,7 +30,7 @@ describe("Trigonometry EC-HI-01: arsinh x=1 has the exact real root sinh 1", () 
     expect(cells[2]).toBe(String.raw`x=\sinh 1\approx 1.175201194`);
   });
 
-  it("solves asinh(x)=1 to exactly sinh(1) through the engine", () => {
+  it("EC-HI-01: solves asinh(x)=1 to exactly sinh(1) through the engine", () => {
     const parsed = parseExpression("asinh(x)=1", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

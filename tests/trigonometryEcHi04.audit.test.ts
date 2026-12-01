@@ -38,7 +38,7 @@ describe("Trigonometry EC-HI-04: arcosh x=ln 2 has the exact real root 5/4", () 
     expect(cells[2]).toBe(String.raw`x=\frac{5}{4}`);
   });
 
-  it("solves arcosh(x)=ln(2) to exactly 5/4 through the engine", () => {
+  it("EC-HI-04: solves arcosh(x)=ln(2) to exactly 5/4 through the engine", () => {
     expect(roots("arcosh(x)=ln(2)")).toEqual(["5/4"]);
   });
 

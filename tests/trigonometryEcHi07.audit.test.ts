@@ -36,7 +36,7 @@ describe("Trigonometry EC-HI-07: arcosh x=arsinh x has no real solution", () => 
     expect(cells[2].toLowerCase()).toContain("sin soluci");
   });
 
-  it("reports a contradiction with an empty real solution set", () => {
+  it("EC-HI-07: reports a contradiction with an empty real solution set", () => {
     const frozen = solve("arcosh(x)=arsinh(x)");
     expect(frozen.solutionsAlgebrite).toEqual([]);
     expect(frozen.truth).toBe("contradiction");

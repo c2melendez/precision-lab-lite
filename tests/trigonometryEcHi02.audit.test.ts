@@ -29,7 +29,7 @@ describe("Trigonometry EC-HI-02: arcosh x=0 has the exact real root 1", () => {
     expect(cells[2]).toBe(String.raw`x=1`);
   });
 
-  it("solves acosh(x)=0 to exactly 1 through the engine", () => {
+  it("EC-HI-02: solves acosh(x)=0 to exactly 1 through the engine", () => {
     const parsed = parseExpression("acosh(x)=0", "RAD");
     expect(parsed.isEquation).toBe(true);
     expect(parsed.freeVariables).toEqual(["x"]);

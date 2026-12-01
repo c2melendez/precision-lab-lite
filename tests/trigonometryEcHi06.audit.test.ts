@@ -38,7 +38,7 @@ describe("Trigonometry EC-HI-06: artanh x=arsinh x has the exact real root 0", (
     expect(cells[2]).toBe(String.raw`x=0`);
   });
 
-  it("solves artanh(x)=arsinh(x) to exactly 0 through the engine", () => {
+  it("EC-HI-06: solves artanh(x)=arsinh(x) to exactly 0 through the engine", () => {
     expect(roots("artanh(x)=arsinh(x)")).toEqual(["0"]);
   });
 

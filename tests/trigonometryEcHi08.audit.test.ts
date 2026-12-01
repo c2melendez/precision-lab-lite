@@ -39,7 +39,7 @@ describe("Trigonometry EC-HI-08: artanh x=2 has the exact real root tanh 2", () 
     expect(cells[2]).toContain("0.964027580");
   });
 
-  it("solves artanh(x)=2 to exactly tanh 2 through the engine", () => {
+  it("EC-HI-08: solves artanh(x)=2 to exactly tanh 2 through the engine", () => {
     expect(roots("artanh(x)=2")).toEqual(["tanh(2)"]);
   });
 
