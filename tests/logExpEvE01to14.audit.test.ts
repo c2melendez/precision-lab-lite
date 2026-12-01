@@ -38,32 +38,30 @@ describe("Log/Exp matrix EV-E-01..14 (exponentials)", () => {
     }
   });
 
-  it("keeps the documented exact values", () => {
-    const exact: Array<[string, string]> = [
-      ["e^{0}", "1"],
-      ["2^{10}", "1024"],
-      ["2^{-3}", "1/8"],
-      ["8^{2/3}", "4"],
-      ["27^{-1/3}", "1/3"],
-      ["e^{\\ln 2+\\ln 3}", "6"],
-      ["e^{i\\pi}", "-1"],
-    ];
-    for (const [input, expected] of exact) {
+  const exact: Array<[string, string, string]> = [
+    ["EV-E-01", "e^{0}", "1"],
+    ["EV-E-03", "2^{10}", "1024"],
+    ["EV-E-04", "2^{-3}", "1/8"],
+    ["EV-E-05", "8^{2/3}", "4"],
+    ["EV-E-06", "27^{-1/3}", "1/3"],
+    ["EV-E-10", "e^{\\ln 2+\\ln 3}", "6"],
+    ["EV-E-13", "e^{i\\pi}", "-1"],
+  ];
+  for (const [id, input, expected] of exact) {
+    it(`${id}: keeps the documented exact values`, () => {
       expect(equivalent(run(input), expected), `${input} != ${expected}`).toBe(true);
-    }
-  });
+    });
+  }
 
-  it("matches the nine-decimal references on the approximation channel", () => {
-    // [id, entrada, referencia congelada, valor] — el oráculo del test debe
-    // aparecer literalmente en la fila congelada de la matriz.
-    const expected: Array<[string, string, string, number]> = [
-      ["EV-E-02", "e^{-1}", "0.367879441", 0.367879441],
-      ["EV-E-07", "2^{\\sqrt{2}}", "2.665144143", 2.665144143],
-      ["EV-E-08", "\\pi^{e}", "22.459157718", 22.459157718],
-      ["EV-E-09", "e^{\\pi}-\\pi", "19.999099979", 19.999099979],
-      ["EV-E-12", "\\left(1+\\frac{1}{1000}\\right)^{1000}", "2.716923932", 2.716923932],
-    ];
-    for (const [id, input, frozen, reference] of expected) {
+  const expected: Array<[string, string, string, number]> = [
+    ["EV-E-02", "e^{-1}", "0.367879441", 0.367879441],
+    ["EV-E-07", "2^{\\sqrt{2}}", "2.665144143", 2.665144143],
+    ["EV-E-08", "\\pi^{e}", "22.459157718", 22.459157718],
+    ["EV-E-09", "e^{\\pi}-\\pi", "19.999099979", 19.999099979],
+    ["EV-E-12", "\\left(1+\\frac{1}{1000}\\right)^{1000}", "2.716923932", 2.716923932],
+  ];
+  for (const [id, input, frozen, reference] of expected) {
+    it(`${id}: matches the nine-decimal references on the approximation channel`, () => {
       expect(rowOf(id), `${id} frozen reference`).toContain(frozen);
       const text = run(input);
       // Protocolo, regla 2: una salida que solo imprima el decimal no
@@ -72,7 +70,10 @@ describe("Log/Exp matrix EV-E-01..14 (exponentials)", () => {
         /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/,
       );
       expect(Math.abs(approx(input) - reference), `${input} approx`).toBeLessThanOrEqual(1e-6);
-    }
+    });
+  }
+  it("EV-E-11: large exponential reference", () => {
+
     // EV-E-11 conserva la forma exacta exp(100); la referencia es relativa.
     expect(rowOf("EV-E-11")).toContain("2.688117142");
     expect(run("e^{100}")).toContain("exp(");

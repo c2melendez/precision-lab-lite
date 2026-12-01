@@ -1300,7 +1300,7 @@ export function preprocessLatex(latex: string): string {
     expr = normalizeAllLogBases(expr);
     // SY-F-18: the following top-level additive tail is outside the log.
     expr = expr.replace(
-      /\\log\s*_\s*\{([^{}]+)\}\s*([A-Za-z])(?=\s*[+-])/g,
+      /\\log\s*_\s*\{([^{}]+)\}\s*([A-Za-z])(?=\s*[+=-])/g,
       (_whole, base: string, arg: string) => "log(" + arg + "," + base + ")",
     );
     const logBasePatterns = [
