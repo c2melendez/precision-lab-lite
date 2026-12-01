@@ -731,7 +731,8 @@ export function BasicScientificMode() {
         resultViewLabel: "Resultado",
       });
     };
-    dispatchWorker(worker, { type: "evaluate", requestId, expressionAlgebrite: parsed.algebrite });
+    dispatchWorker(worker, { type: "evaluate", requestId, expressionAlgebrite: parsed.algebrite,
+      ...(angleMode==="GRAD" && parsed.freeVariables.length===0 ? {degreeSource:currentLatex} : {}) });
   }, [latex, mathField, angleMode, getWorker, fail, onSuccess, runSystem, dispatchWorker, handleCancelComputation, equationChoice, partialFractionsMode]);
 
   // El dock del teclado vive en un store compartido y puede conservar un

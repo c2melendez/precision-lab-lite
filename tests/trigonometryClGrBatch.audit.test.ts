@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { parseExpression } from "../src/engine/parsing";
 import { evaluate } from "../src/engine/algebriteClient";
 import { compileNumeric } from "../src/engine/numericFallback";
+import { degreePresentation } from "../src/engine/degreePresentation";
 import { calcDefiniteIntegral, calcLimit, calcDerivative } from "../src/engine/stepEngine/calculus";
 import { solveInequality } from "../src/engine/inequality";
 import { solveAlgebra } from "../src/engine/stepEngine/algebra";
@@ -168,4 +169,22 @@ it("CL-10 evaluated real arcsec derivative rejects x=1/2", () => {
   }
   expect(calcDerivative("x^2","x",1,"3").resultLatex).toBe("6");
   expect(calcDerivative(expression,"x",1).confidence).toBe("SYMBOLIC");
+});
+
+
+describe("GR-05..07 degree presentation, distinct from native radians",()=>{
+  for (const [id,literal,expected,expr,value] of degrees.filter(row=>row[0]!=="GR-09")) {
+    it(id+" displays degrees from the parsed angle",()=>{
+      anchor(id,literal,expected);
+      const parsed=parseExpression(expr,"GRAD").algebrite;
+      expect(degreePresentation(expr,parsed,true)).toBe(value+"°");
+      expect(degreePresentation(expr,parsed,false)).toBeUndefined();
+      expect(compileNumeric(parsed,"__no_var__")(0)).toBeCloseTo(value*Math.PI/180,12);
+    });
+  }
+  it("does not mark hyperbolic functions, direct trig, sums or undefined angles",()=>{
+    for(const expr of ["sinh(1)","sin(30)","asin(1/2)+1","asin(2)","pi/2-arctan(-1)"]){
+      expect(degreePresentation(expr,parseExpression(expr,"GRAD").algebrite,true)).toBeUndefined();
+    }
+  });
 });

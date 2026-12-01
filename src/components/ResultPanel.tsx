@@ -110,6 +110,9 @@ export function ResultPanel({ result }: { result: MathResult | null }) {
           <StaticMath latex={latex} className="a11y-scale-result-3xl ml-auto font-mono text-ink" />
         )}
       </div>
+      {result.degreeDisplay && symbolicView === "result" && (
+        <p className="mt-1 text-right text-sm text-muted" aria-label="Ángulo en grados">Ángulo en grados: ≈ {result.degreeDisplay}</p>
+      )}
       {format === "frac" && result.fraction?.mixedLatex !== null && result.fraction && (
         <div className="mt-1 flex justify-end">
           <button

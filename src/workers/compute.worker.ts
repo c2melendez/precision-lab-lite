@@ -13,6 +13,7 @@ import { realAbsolutePiecewise } from "../engine/absPiecewise";
 import { toFractionResult, fractionToLatex } from "../engine/fractions";
 import { reciprocalPoleLimit, reciprocalLimitAtInfinity } from "../engine/reciprocalLimit";
 import { compileNumeric, numericLimit, numericLimitAtInfinity } from "../engine/numericFallback";
+import { degreePresentation } from "../engine/degreePresentation";
 import { tryStatFunction, splitTopLevelArgs } from "../engine/statFunctions";
 import { tryComplexFunction, parseComplex } from "../engine/complexFunctions";
 import { residueAtRational, singularitiesOfRational } from "../engine/complexAnalysis";
@@ -69,7 +70,7 @@ import { extractDomainConditions, mergeDomainConditions, withRealDomainSummary }
 import { conventionDeclarations, realOddRootValue } from "../engine/conventionNotes";
 
 export type ComputeRequest =
-  | { type: "evaluate"; requestId: string; expressionAlgebrite: string }
+  | { type: "evaluate"; requestId: string; expressionAlgebrite: string; degreeSource?: string }
   | {
       type: "solveAlgebra";
       requestId: string;
@@ -230,8 +231,12 @@ self.onmessage = (event: MessageEvent<ComputeRequest>) => {
 
 function handle(msg: ComputeRequest): MathResult {
   switch (msg.type) {
-    case "evaluate":
-      return handleEvaluate(msg.expressionAlgebrite, msg.requestId);
+    case "evaluate": {
+      const result = handleEvaluate(msg.expressionAlgebrite,msg.requestId);
+      const display = result.success && msg.degreeSource
+        ? degreePresentation(msg.degreeSource,msg.expressionAlgebrite,true) : undefined;
+      return display ? {...result,degreeDisplay:display} : result;
+    }
     case "solveAlgebra":
       return handleSolveAlgebra(msg.leftAlgebrite, msg.rightAlgebrite, msg.variable, msg.requestId);
     case "constrainedEquation":

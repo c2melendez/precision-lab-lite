@@ -69,6 +69,8 @@ export interface MathResult {
    * y por eso no tiene `fraction` — ej. sin(pi/4). Solo la llena
    * handleEvaluate() en compute.worker.ts por ahora. */
   decimalApprox?: string;
+  /** Additional presentation only; native result stays in radians. */
+  degreeDisplay?: string;
   steps: Step[];
   hasDetailedSteps: boolean;
   confidence: ResultConfidence;
