@@ -10,7 +10,7 @@ describe("TRIG-IN-I-03 inverse tangent", () => {
     const row = source.split(/\r?\n/).find(line => line.includes("| IN-I-03 |"));
     expect(row?.split("|").map(s=>s.trim()).filter(Boolean)).toEqual(["IN-I-03", "`\\arctan x<1`", "`\\left(-\\infty,\\tan 1\\right)` con `\\tan 1\\approx 1.557407725`"]);
   });
-  it.each(["arctan(x)<1", "1>arctan(x)", String.raw`\arctan x<1`])("solves %s", input => {
+  it.each(["arctan(x)<1", "1>arctan(x)", String.raw`\arctan x<1`])("IN-I-03: solves %s", input => {
     const p = parseExpression(input,"RAD");
     const result = solveInequality(p.algebrite,p.inequalityOperator!,"x");
     expect(result.resultText).toBe("x < tan(1)");
