@@ -4,6 +4,7 @@ import { solveRealAbsoluteCases } from "../absPiecewise";
 import { solveRealRadicalEquation } from "../radicalCases";
 import { solveAffineLogEquation } from "./affineLogEquation";
 import { solveCompoundAffineLogs } from "./compoundAffineLogs";
+import { solveOtherRealLogEquations } from "./otherRealLogEquations";
 import {
   solveCosecantEqualsTwoEquation,
   solveCotangentEqualsOneEquation,
@@ -55,6 +56,8 @@ export interface AlgebraSolveResult {
   steps: Step[];
   solutionsAlgebrite: string[];
   truth?: "identity" | "contradiction";
+  positiveDomainIdentity?: boolean;
+  approximate?: boolean;
 }
 
 /** Recognizes parser-normalized sec(x)=c contradictions over the reals.
@@ -107,6 +110,9 @@ export function solveAlgebra(
 
   const compoundLogarithm = solveCompoundAffineLogs(leftAlgebrite, rightAlgebrite, variable);
   if (compoundLogarithm !== null) return { ...compoundLogarithm, steps: [...steps, ...compoundLogarithm.steps] };
+
+  const otherLogarithm = solveOtherRealLogEquations(leftAlgebrite, rightAlgebrite, variable);
+  if (otherLogarithm !== null) return { ...otherLogarithm, steps: [...steps, ...otherLogarithm.steps] };
 
   let standardForm: string;
   try {

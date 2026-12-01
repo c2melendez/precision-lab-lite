@@ -375,11 +375,11 @@ function handleSolveAlgebra(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: positiveDomainIdentity ? `${variable}\\in(0,\\infty)` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
@@ -392,14 +392,14 @@ function handleSolveAlgebra(
     // Fase E: mismo fix de handleEvaluate — cada solución se convierte a
     // LaTeX real antes de unirlas, en vez de concatenar sintaxis nativa
     // de Algebrite con un "=" de por medio.
-    const resultLatex = solutionsAlgebrite.map((s) => `${variable} = ${toLatex(s)}`).join(",\\ ");
+    const resultLatex = solutionsAlgebrite.map((s) => `${variable}${approximate ? " \\approx " : " = "}${toLatex(s)}`).join(",\\ ");
     return {
       success: true,
       resultLatex,
-      fraction: allNumeric && solutionsAlgebrite.length === 1 ? toFractionResult(solutionsAlgebrite[0]) : undefined,
+      fraction: !approximate && allNumeric && solutionsAlgebrite.length === 1 ? toFractionResult(solutionsAlgebrite[0]) : undefined,
       steps,
       hasDetailedSteps: false, // ver stepEngine/algebra.ts: pasos de alto nivel, no aislamiento término a término
-      confidence: "SYMBOLIC",
+      confidence: approximate ? "NUMERIC_FALLBACK" : "SYMBOLIC",
       domainConditions: mergeDomainConditions(
         extractDomainConditions(leftAlgebrite),
         extractDomainConditions(rightAlgebrite),
@@ -425,11 +425,11 @@ function handleConstrainedEquation(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: positiveDomainIdentity ? `${variable}>0,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
@@ -451,11 +451,11 @@ function handleConstrainedEquation(
     return {
       success: true,
       resultLatex: filtered.length
-        ? filtered.map((s) => `${variable} = ${toLatex(s)}`).join(",\\ ")
+        ? filtered.map((s) => `${variable}${approximate ? " \\approx " : " = "}${toLatex(s)}`).join(",\\ ")
         : "\\text{Sin solución bajo la restricción}",
       steps,
       hasDetailedSteps: false,
-      confidence: "SYMBOLIC",
+      confidence: approximate ? "NUMERIC_FALLBACK" : "SYMBOLIC",
       requestId,
     };
   } catch (err) {

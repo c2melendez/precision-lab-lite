@@ -1,0 +1,84 @@
+import { evaluate } from "../algebriteClient";
+import type { Step } from "../../types";
+
+type Result = {steps: Step[]; solutionsAlgebrite: string[]; truth?: "identity" | "contradiction"; positiveDomainIdentity?: boolean; approximate?: boolean};
+
+function compact(value:string):string {
+  let text=value.replace(/\s+/g,"").replace(/\bln\(/g,"log(");
+  let previous="";
+  while(previous!==text){
+    previous=text;
+    text=text.replace(/\(([+-]?\d+|[A-Za-z][A-Za-z0-9_]*)\)/g,"($1)")
+      .replace(/\^\((\d+)\)/g,"^$1")
+      .replace(/\((log\([^()]+\))\)/g,"$1");
+    if(text.startsWith("(")&&text.endsWith(")")){
+      let depth=0,whole=true;
+      for(let i=0;i<text.length;i++){if(text[i]==="(")depth++;if(text[i]===")")depth--;if(depth===0&&i<text.length-1){whole=false;break;}}
+      if(whole&&depth===0)text=text.slice(1,-1);
+    }
+  }
+  return text;
+}
+function exact(expr:string):string{return evaluate("simplify("+expr+")");}
+function bisect(f:(x:number)=>number,lo:number,hi:number):number{
+  let a=f(lo),b=f(hi);
+  if(a===0)return lo;if(b===0)return hi;
+  if(!Number.isFinite(a)||!Number.isFinite(b)||Math.sign(a)===Math.sign(b))throw Error("Invalid root bracket");
+  for(let i=0;i<100;i++){const mid=lo+(hi-lo)/2,v=f(mid);if(v===0||mid===lo||mid===hi)return mid;if(Math.sign(v)===Math.sign(a)){lo=mid;a=v;}else{hi=mid;b=v;}}
+  return lo+(hi-lo)/2;
+}
+
+/** Bounded equation families; no general nonlinear or complex solver claim.
+ * Original positive arguments/base restrictions and root count are retained.
+ */
+export function solveOtherRealLogEquations(left:string,right:string,variable:string):Result|null{
+  if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(variable))return null;
+  const v=variable, l=compact(left),r=compact(right);
+  const log="log("+v+")";
+  const escaped=log.replace(/[()]/g,"\\$&");
+  const domain=(latex:string,detail:string):Step=>({id:"log-domain",latex,explanation:detail});
+  const done=(roots:string[],steps:Step[],approximate=false):Result=>({solutionsAlgebrite:roots,steps:[...steps,{id:"solutions",latex:roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "),explanation:approximate?"Aproximaciones numéricas mediante intervalos monótonos; no son expresiones exactas.":"Conjunto de soluciones exactas en el dominio real."}],...(approximate?{approximate:true}:{})});
+  for(const [a,b] of [[l,r],[r,l]]){
+    // log(x)^2 + B log(x) + C = 0; integer roots only, exact factoring.
+    const q=new RegExp("^"+escaped+"\\^2([+-]\\d{1,3})\\*?"+escaped+"([+-]\\d{1,4})$").exec(a);
+    if(q&&b==="0"){
+      const B=Number(q[1]),C=Number(q[2]),d=B*B-4*C,t=Math.sqrt(d);
+      if(d>=0&&Number.isInteger(t)&&Number.isInteger((-B+t)/2)&&Number.isInteger((-B-t)/2)){
+        const ys=[...new Set([(-B-t)/2,(-B+t)/2])];
+        return done(ys.map(y=>exact("exp("+y+")")),[domain(v+">0","El logaritmo natural exige argumento positivo."),{id:"log-substitution",latex:"u=\\ln("+v+")",explanation:"Se resuelve la cuadrática en u y se aplica la exponencial, que es biyectiva de los reales a los positivos."}]);
+      }
+    }
+    // log(n)/log(x)=k, n integer >1, k positive integer.
+    const vb=new RegExp("^log\\((\\d{1,6})\\)/"+escaped+"$").exec(a);
+    if(vb&&/^\d{1,2}$/.test(b)&&Number(vb[1])>1&&Number(b)>0&&Number(b)<=16){
+      return done([exact("("+Number(vb[1])+")^(1/("+Number(b)+"))")],[domain(v+">0,\\quad "+v+"\\ne1","La base real de un logaritmo debe ser positiva y distinta de uno."),{id:"log-variable-base",latex:v+"^{"+b+"}="+vb[1],explanation:"La potencia es estrictamente creciente en el dominio positivo; la raíz única es mayor que uno."}]);
+    }
+    // log_b(log_c(x)) = k, positive integer bases >1.
+    const nested=new RegExp("^log\\(\\(?"+escaped+"/log\\((\\d{1,2})\\)\\)?\\)/log\\((\\d{1,2})\\)$").exec(a);
+    if(nested&&Number(nested[1])>1&&Number(nested[2])>1&&/^\d{1,2}$/.test(b)&&Number(b)<=4){
+      const k=Number(nested[2])**Number(b);
+      if(k<=128)return done([exact(Number(nested[1])+"^("+k+")")],[domain(v+">1","El logaritmo interno debe ser estrictamente positivo para aplicar el externo."),{id:"log-nested-inversion",latex:"\\log_{"+nested[1]+"}("+v+")="+k,explanation:"Se invierten sucesivamente ambos logaritmos; la solución es única."}]);
+    }
+    // log(x^2)=2 log(x) is an identity only for x>0.
+    if(a==="log("+v+"^2)"&&(b==="2*"+log||b==="2"+log)){
+      return {truth:"identity",positiveDomainIdentity:true,solutionsAlgebrite:[],steps:[domain(v+">0","La parte derecha excluye cero y negativos."),{id:"log-identity-domain",latex:v+"\\in(0,\\infty)",explanation:"La regla de la potencia vale en todo el dominio común, no en todos los reales."}]};
+    }
+    // ln x = -x+c or x+c, with |c|<=8. The derivative establishes
+    // monotonic intervals and therefore complete root counts.
+    if(a===log){
+      const linear=new RegExp("^(-?)"+v+"([+-]\\d{1,2})?$").exec(b);
+      if(linear){
+        const sign=linear[1]?-1:1,c=Number(linear[2]||"0");
+        if(Math.abs(c)>8)continue;
+        const f=(x:number)=>Math.log(x)-sign*x-c;
+        const steps=[domain(v+">0","Se restringe el argumento al dominio positivo."),{id:"log-monotonicity",latex:"f'("+v+")=1/"+v+(sign===1?"-1":"+1"),explanation:sign===-1?"La función es estrictamente creciente, con límites de signos opuestos.":"La función crece hasta x=1 y decrece después; su máximo determina el número de raíces."}];
+        if(sign===1&&c>-1)return {truth:"contradiction",solutionsAlgebrite:[],steps};
+        if(sign===1&&c===-1)return done(["1"],steps);
+        const roots=sign===-1?[bisect(f,1e-12,64)]:[bisect(f,1e-12,1),bisect(f,1,64)];
+        if(roots.some(x=>!Number.isFinite(x)||x<=0||Math.abs(f(x))>1e-12))throw Error("Root residual outside tolerance");
+        return done(roots.map(x=>x.toPrecision(15)),steps,true);
+      }
+    }
+  }
+  return null;
+}
