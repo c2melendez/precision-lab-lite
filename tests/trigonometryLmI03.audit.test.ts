@@ -11,7 +11,7 @@ describe('LM-I-03', () => {
     expect(row).toContain(String.raw`\lim_{x\to 0}\frac{\arcsin 3x}{\arctan 2x}`);
     expect(row).toContain(String.raw`\frac{3}{2}`);
   });
-  it('computes the exact limit from both sides', () => {
+  it('LM-I-03: computes the exact limit from both sides', () => {
     for (const direction of ['both', 'left', 'right'] as const) {
       const result = calcLimit('arcsin(3*x)/arctan(2*x)', 'x', '0', 0, direction);
       expect(result.resultLatex).toBe(String.raw`\frac{3}{2}`);

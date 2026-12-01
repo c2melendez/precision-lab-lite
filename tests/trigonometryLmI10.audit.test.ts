@@ -10,7 +10,7 @@ describe('LM-I-10', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\operatorname{arccot} x`);
     expect(row).toContain('`0`');
   });
-  it('computes the exact limit', () => {
+  it('LM-I-10: computes the exact limit', () => {
     const result = calcLimit('arccot(x)', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe('0');
     expect(result.confidence).toBe('SYMBOLIC');

@@ -10,7 +10,7 @@ describe('LM-I-06', () => {
     expect(row).toContain(String.raw`\lim_{x\to\infty}\arctan x`);
     expect(row).toContain(String.raw`\frac{\pi}{2}`);
   });
-  it('computes the symbolic limit', () => {
+  it('LM-I-06: computes the symbolic limit', () => {
     const result = calcLimit('arctan(x)', 'x', 'oo', Infinity, 'both');
     expect(result.resultLatex).toBe(String.raw`\frac{\pi}{2}`);
     expect(result.confidence).toBe('SYMBOLIC');
