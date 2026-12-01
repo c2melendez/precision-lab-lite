@@ -45,6 +45,12 @@ describe("LER exponential equations: native real-root contracts",()=>{
    actual.forEach((x,i)=>expect(Math.abs(x-refs[i])).toBeLessThan(1e-5));
    expect(result.steps.some(s=>s.id==="exp-real-domain")).toBe(true);
  });
+ it("reserved numeric constants are excluded from free variables without losing genuine unknowns",()=>{
+   expect(parseExpression("e^{x}=5","RAD").freeVariables).toEqual(["x"]);
+   expect(parseExpression("pi*x+i+tau+phi","RAD").freeVariables).toEqual(["x"]);
+   expect(parseExpression("e+pi","RAD").freeVariables).toEqual([]);
+   expect(parseExpression("a*x=y","RAD").freeVariables).toEqual(["a","x","y"]);
+ });
  it("does not intercept symbolic bases, non-affine exponents, or unrelated expressions",()=>{
    for(const [l,r] of [["a^x","5"],["2^(x^2)","4"],["x^2","9"],["x*e^x","-2"]])
       expect(solveRealExponentialEquation(l,r,"x")).toBeNull();
