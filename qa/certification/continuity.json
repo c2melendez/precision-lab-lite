@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 667,
+  "revision": 668,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-EC-T-INTERVAL-NATIVE",
+    "id": "LER-EC-T-INTERVAL-VERIFY",
     "status": "IN_PROGRESS",
-    "action": "Verificar gates #96 (128/540 candidato observado), integrar con evidencia de árbol exacto; implementar EC-T-01..05,10,12 con contrato de intervalo completo sin perder extremos."
+    "action": "Revisar reintento smoke #96; verificar LER/CI/gates #97, reparar siete intervalos según JUnit, integrar solo árbol probado. 123/540 observaciones integradas, 128/540 candidato previo."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-02T11:00:49Z",
+  "updated_utc": "2026-12-02T18:15:28Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1021,22 +1021,74 @@
       "preflight_artifact_id": 15466839189,
       "run_id": 46866414169,
       "head_sha": "25999517b6eb28bed6715e57a520e57f329b6130",
-      "pending_indices": [
-        14,
+      "verified_indices": [
         15,
         84,
-        85,
-        106,
         107
       ],
-      "processed": 6360,
+      "artifact_ids": [
+        15595179399,
+        15597996402,
+        15599965458
+      ],
+      "pending_indices": [
+        14,
+        85,
+        106
+      ],
+      "processed": 6363,
       "universe": 6366,
       "killed": 3597,
-      "survived": 2741,
+      "survived": 2743,
       "no_tests": 14,
-      "timeout": 8,
-      "pending": 6,
+      "timeout": 9,
+      "pending": 3,
       "certification_pass": false
+    },
+    "ler_ec_t_lite_intervals": {
+      "product": "lite",
+      "pr": 97,
+      "head_sha": "056d14db67e17840b07aeb95978e8140ebdd0fee",
+      "merge_candidate_sha": "24868a4f51d746e6830792761134fe734b8d8eab",
+      "status": "CANDIDATE_UNEXECUTED",
+      "new_test_ids": [
+        "EC-T-01",
+        "EC-T-02",
+        "EC-T-03",
+        "EC-T-04",
+        "EC-T-05",
+        "EC-T-10",
+        "EC-T-12"
+      ],
+      "certification_pass_count": 0
+    },
+    "plus_regression_repair": {
+      "product": "plus",
+      "pr": 65,
+      "failed_head": "1f39b26766e9bf06dc03597fb983c95a3dbfe370",
+      "ci_run": 46866957304,
+      "cumulative_run": 46866957369,
+      "passed": 3789,
+      "failed": 3,
+      "skipped": 1,
+      "xfailed": 11,
+      "repair_sha": "46e20a8ee00219e9b7ba67a467101f530442d39c",
+      "status": "AWAIT_NATIVE_RUN",
+      "certification_pass_count": 0
+    },
+    "ler_ec_t_plus_candidate": {
+      "product": "plus",
+      "head_sha": "e16d1587400589551effdf2047cc58e0325198c3",
+      "branch": "sci/ler-ec-t-native-20261202",
+      "status": "CANDIDATE_UNEXECUTED",
+      "new_test_ids": [
+        "EC-T-06",
+        "EC-T-07",
+        "EC-T-08",
+        "EC-T-09",
+        "EC-T-11"
+      ],
+      "certification_pass_count": 0
     }
   },
   "pending_tr324_v2": {
