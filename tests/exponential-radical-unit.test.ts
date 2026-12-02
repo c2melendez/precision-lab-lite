@@ -9,3 +9,8 @@ it("keeps the zero-target principal radical root exact",()=>{
  const result=solveAlgebra("sqrt(e^x-1)","0","x");
  expect(result.solutionsAlgebrite).toEqual(["0"]);
 });
+
+it("solves an affine exponent without dropping the principal-root condition",()=>{
+ const result=solveAlgebra("sqrt(e^(x+1)-1)","1","x");
+ expect(result.solutionsAlgebrite).toEqual(["log(2)-1"]);
+});
