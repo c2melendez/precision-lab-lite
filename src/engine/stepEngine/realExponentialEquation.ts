@@ -66,7 +66,7 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
     if (!exponent || target < 0) continue;
     const value = target * target - offset;
     if (value <= 0) return done([],"La raíz principal exige un radicando no negativo y el valor exponencial resultante debe ser positivo.","e^{kx+c}>0");
-    const logarithm = "log(" + value + ")";
+    const logarithm = value === 1 ? "0" : "log(" + value + ")";
     const solution = exponent.c === 0 && exponent.k === 1 ? logarithm : "(" + logarithm + "-(" + exponent.c + "))/(" + exponent.k + ")";
     return done([solution],"Se conserva la raíz principal, se eleva al cuadrado y se invierte la exponencial positiva.","\\sqrt{e^{kx+c}-d}=" + target);
   }
