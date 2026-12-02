@@ -59,10 +59,10 @@ export function evaluate(expressionLatex: string): string {
       const value=Number(literalFloat[1]);
       if (Number.isFinite(value)) return String(value);
     }
-    const knownFloat=/^float\(([+-]?)\(?(e|log\((\d+)\))\)?\)$/i.exec(expressionLatex.replace(/\s+/g,""));
+    const knownFloat=/^float\(([+-]?)\(?(e|log\(([+-]?(?:\d+\.?\d*|\.\d+))\))\)?\)$/i.exec(expressionLatex.replace(/\s+/g,""));
     if (knownFloat) {
       const magnitude=knownFloat[2].toLowerCase()==="e"?Math.E:Math.log(Number(knownFloat[3]));
-      return String(knownFloat[1]==="-"?-magnitude:magnitude);
+      if (Number.isFinite(magnitude)) return String(knownFloat[1]==="-"?-magnitude:magnitude);
     }
     // EV-I-09/EV-I-10: Algebrite cancela arcsin(sin(x)) = x sin respetar el
     // rango principal (arcsin(sin 2) = π − 2, no 2) y deja sin evaluar
