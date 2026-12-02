@@ -53,6 +53,7 @@ describe("LER mixed real equations, scalar source EC-M",()=>{
   });
   it("keeps finite decimal logarithms precise when rendering a numeric root",()=>{
     expect(Number(evaluate("float(log(2.5))"))).toBeCloseTo(Math.log(2.5),14);
+    expect(Number(evaluate("float(sqrt(2.5))"))).toBeCloseTo(Math.sqrt(2.5),14);
   });
   it("EC-M-12: inverse log identity only on x>0",()=>{
     const result=run("EC-M-12","e^{\\ln x}=x");
