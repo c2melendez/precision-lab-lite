@@ -46,6 +46,18 @@ export function solveOtherRealLogEquations(left:string,right:string,variable:str
   const escaped=log.replace(/[()]/g,"\\$&");
   const domain=(latex:string,detail:string):Step=>({id:"log-domain",latex,explanation:detail});
   const done=(roots:string[],steps:Step[],approximate=false):Result=>({solutionsAlgebrite:roots,steps:[...steps,{id:"solutions",latex:roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "),explanation:approximate?"Aproximaciones numéricas mediante intervalos monótonos; no son expresiones exactas.":"Conjunto de soluciones exactas en el dominio real."}],...(approximate?{approximate:true}:{})});
+  // x²=e^x has one real root. On (-∞,0], x²-e^x is strictly decreasing
+  // and changes sign, while e^x exceeds x² for x≥0.
+  if ((l===v+"^2"&&(r==="e^"+v||r==="exp("+v+")"))||(r===v+"^2"&&(l==="e^"+v||l==="exp("+v+")"))) {
+    const f=(x:number)=>x*x-Math.exp(x);
+    const root=bisect(f,-2,0);
+    return done([root.toPrecision(15)],[{id:"quadratic-exponential-root",latex:v+"^2=e^"+v,explanation:"En los negativos la diferencia cambia de signo una sola vez. En los no negativos, la exponencial permanece por encima del cuadrado."}],true);
+  }
+  // sqrt(x)=ln(x) has no real solution. With t=sqrt(x)>0, its minimum
+  // difference t-2ln(t) occurs at t=2 and remains strictly positive.
+  if ((l==="sqrt("+v+")"&&r===log)||(r==="sqrt("+v+")"&&l===log)) {
+    return {truth:"contradiction",solutionsAlgebrite:[],steps:[domain(v+">0","Ambos miembros requieren un argumento estrictamente positivo."),{id:"sqrt-log-minimum",latex:"\sqrt{"+v+"}-\ln("+v+")\ge 2-\ln(4)>0",explanation:"La diferencia alcanza su mínimo en x=4 y ese mínimo es positivo. Por ello no existe intersección real."}]};
+  }
   // sqrt(x)(x-c) ln(x)=0. The square root and logarithm together require
   // x>0, so x=1 and the positive linear root are the complete candidates.
   for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
