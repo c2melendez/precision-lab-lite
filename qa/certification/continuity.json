@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 664,
+  "revision": 665,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-EC-M-SCALAR-VERIFY-SYSTEMS",
+    "id": "LER-EC-M-SYSTEMS-INTEGRATE-NEXT",
     "status": "IN_PROGRESS",
-    "action": "Verificar gates de #93 79f4cfeb; LER 46809419392 108/540 observado (EC-M 14/14). Integrar solo con gates y árbol exacto; abrir sistemas EC-M-15..18 y mantener coordinación Plus y macro."
+    "action": "Integrar #94 solo tras Playwright/UI y demás gates; 112/540 candidato observado, 108/540 integrado. Abrir siguiente familia elegible desde fuente congelada y mantener coordinación."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-02T04:24:00Z",
+  "updated_utc": "2026-12-02T04:50:22Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -837,6 +837,69 @@
       "no_tests": 13,
       "timeout": 7,
       "certification_pass": false
+    },
+    "ler_ec_m_integrated_scalar": {
+      "product": "lite",
+      "pr": 93,
+      "sha": "9ef1efaa1217258d13af66e173421d4972d7f90a",
+      "review_test_ok": 108,
+      "certification_pass_count": 0
+    },
+    "ler_ec_m_systems_candidate": {
+      "product": "lite",
+      "pr": 94,
+      "head_sha": "d71d3a4cb79e0affdedf356f100bdf45dd080819",
+      "checkout_sha": "27107a0d6afd6a592e48b3639ea63ef70bdd35f4",
+      "run_id": 46812270233,
+      "artifact_id": 15571902640,
+      "junit_sha256": "ad8137864edc3a17fb2d641e6097f4c85050f712776a0cc1692735960e030e57",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 112,
+        "REVIEW_NO_MAPPED_TEST": 428
+      },
+      "certification_pass_count": 0
+    },
+    "ler_ec_m_plus_native": {
+      "product": "plus",
+      "head_sha": "07432299a311ce130e3df5d8e919353b7bfb9e93",
+      "run_id": 46812584033,
+      "job_id": 143226253253,
+      "artifact_id": 15572126767,
+      "junit_sha256": "1964fb38d857060dc1981bf5f5c7b32688cf305e54cd9d965aa80dbf06d40c71",
+      "artifact_verified": true,
+      "tests": 48,
+      "ec_m_observed": 18,
+      "certification_pass_count": 0
+    },
+    "s19_recovery_final40": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "run_id": 46812056055,
+      "verified_indices": [
+        5,
+        6
+      ],
+      "artifact_ids": [
+        15571097628,
+        15571222507
+      ],
+      "processed": 6330,
+      "universe": 6366,
+      "killed": 3578,
+      "survived": 2731,
+      "no_tests": 14,
+      "timeout": 7,
+      "pending": 36,
+      "certification_pass": false
+    },
+    "stem08_latest": {
+      "decision": "MEASURE",
+      "pace_blob": "db64066301cec60c86ee3c2f7491994e821357d7",
+      "coordinator_sha": "abd9c8fd7a4c6133e97fd07df0f45ebee42d7e1b",
+      "windows": 0,
+      "result_sha256": "bb47a559aa0abca95a077677139d2ed89624e7471c26116ed5022ba939881b3f"
     }
   },
   "pending_tr324_v2": {
