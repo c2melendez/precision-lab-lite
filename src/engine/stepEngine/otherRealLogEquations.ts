@@ -46,6 +46,15 @@ export function solveOtherRealLogEquations(left:string,right:string,variable:str
   const escaped=log.replace(/[()]/g,"\\$&");
   const domain=(latex:string,detail:string):Step=>({id:"log-domain",latex,explanation:detail});
   const done=(roots:string[],steps:Step[],approximate=false):Result=>({solutionsAlgebrite:roots,steps:[...steps,{id:"solutions",latex:roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "),explanation:approximate?"Aproximaciones numéricas mediante intervalos monótonos; no son expresiones exactas.":"Conjunto de soluciones exactas en el dominio real."}],...(approximate?{approximate:true}:{})});
+  // sqrt(x)(x-c) ln(x)=0. The square root and logarithm together require
+  // x>0, so x=1 and the positive linear root are the complete candidates.
+  for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
+    const product = new RegExp("^sqrt\\(" + v + "\\)\\*\\(" + v + "-([1-9]\\d{0,3})\\)\\*(?:ln|log)\\(" + v + "\\)$").exec(a);
+    if (product && b === "0") {
+      const root=Number(product[1]);
+      return done([...new Set(["1",String(root)])].sort((x,y)=>Number(x)-Number(y)),[domain(v+">0","La raíz y el logaritmo exigen un argumento estrictamente positivo."),{id:"sqrt-log-product-zero",latex:"\\sqrt{"+v+"}("+v+"-"+root+")\\ln("+v+")=0",explanation:"El producto se anula por el factor lineal o por el logaritmo. El cero se excluye porque ln(0) no existe."}]);
+    }
+  }
   // (x²-c) ln(x)=0. The logarithm restricts x to positives, so only
   // the positive quadratic root and x=1 remain.
   for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
