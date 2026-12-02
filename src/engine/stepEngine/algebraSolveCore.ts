@@ -6,6 +6,7 @@ import { solveAffineLogEquation } from "./affineLogEquation";
 import { solveCompoundAffineLogs } from "./compoundAffineLogs";
 import { solveOtherRealLogEquations } from "./otherRealLogEquations";
 import { solveRealExponentialEquation } from "./realExponentialEquation";
+import { solveMixedRealEquation } from "./mixedRealEquation";
 import {
   solveCosecantEqualsTwoEquation,
   solveCotangentEqualsOneEquation,
@@ -117,6 +118,9 @@ export function solveAlgebra(
 
   const exponential = solveRealExponentialEquation(leftAlgebrite, rightAlgebrite, variable);
   if (exponential !== null) return { ...exponential, steps: [...steps, ...exponential.steps] };
+
+  const mixed = solveMixedRealEquation(leftAlgebrite, rightAlgebrite, variable);
+  if (mixed !== null) return { ...mixed, steps: [...steps, ...mixed.steps] };
 
   let standardForm: string;
   try {
