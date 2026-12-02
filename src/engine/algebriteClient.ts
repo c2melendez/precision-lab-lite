@@ -59,9 +59,11 @@ export function evaluate(expressionLatex: string): string {
       const value=Number(literalFloat[1]);
       if (Number.isFinite(value)) return String(value);
     }
-    const knownFloat=/^float\(([+-]?)\(?(e|log\(([+-]?(?:\d+\.?\d*|\.\d+))\))\)?\)$/i.exec(expressionLatex.replace(/\s+/g,""));
+    const knownFloat=/^float\(([+-]?)\(?(e|(?:log|sqrt)\(([+-]?(?:\d+\.?\d*|\.\d+))\))\)?\)$/i.exec(expressionLatex.replace(/\s+/g,""));
     if (knownFloat) {
-      const magnitude=knownFloat[2].toLowerCase()==="e"?Math.E:Math.log(Number(knownFloat[3]));
+      const decimal=Number(knownFloat[3]);
+      const operation=knownFloat[2].toLowerCase();
+      const magnitude=operation==="e"?Math.E:operation.startsWith("log(")?Math.log(decimal):Math.sqrt(decimal);
       if (Number.isFinite(magnitude)) return String(knownFloat[1]==="-"?-magnitude:magnitude);
     }
     // EV-I-09/EV-I-10: Algebrite cancela arcsin(sin(x)) = x sin respetar el
