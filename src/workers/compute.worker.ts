@@ -36,6 +36,7 @@ import {
 } from "../engine/stepEngine/calculus";
 import { solveLinearSystem } from "../engine/stepEngine/linearSystem";
 import { tryQuadraticSystem } from "../engine/stepEngine/quadraticSystem";
+import { solveMixedRealSystem } from "../engine/stepEngine/mixedRealEquation";
 import {
   toFractionMatrix,
   addMatrices,
@@ -1044,6 +1045,20 @@ function runCalculus(
 
 function handlePolynomialSystem(equations: string[], variables: string[], requestId: string): MathResult {
   try {
+    const mixed = solveMixedRealSystem(equations, variables);
+    if (mixed !== null) {
+      return {
+        success: true,
+        resultLatex: mixed.pairs.length
+          ? mixed.pairs.map(pair => variables.map((v,i) => v + (mixed.approximate ? "\\approx " : "=") + toLatex(pair[i])).join(",\\ ")).join("\\quad\\text{o}\\quad ")
+          : "\\varnothing",
+        resultViewLabel: "Soluciones reales",
+        steps: mixed.steps,
+        hasDetailedSteps: true,
+        confidence: mixed.approximate ? "NUMERIC_FALLBACK" : "SYMBOLIC",
+        requestId,
+      };
+    }
     const roots = tryQuadraticSystem(equations, variables);
     if (roots === null) return handleLinearSystem(equations, variables, requestId);
     return {
