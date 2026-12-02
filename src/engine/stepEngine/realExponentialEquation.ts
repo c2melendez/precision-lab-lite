@@ -63,7 +63,7 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
     const target = Number(b);
     const exponent = parsePowerExponent(radical[1] ?? radical[2], v);
     const offset = Number(radical[3] || "0");
-    if (!exponent || target < 0) continue;
+    if (!exponent || target < 0 || !Number.isSafeInteger(target)) continue;
     const value = target * target - offset;
     if (value <= 0) return done([],"La raíz principal exige un radicando no negativo y el valor exponencial resultante debe ser positivo.","e^{kx+c}>0");
     // The squared equation has one exponential value, so its real inverse is unique.
