@@ -17,6 +17,13 @@ function bracket(f:(x:number)=>number,a:number,b:number):number{
   for(let i=0;i<100;i++){const m=a+(b-a)/2,fm=f(m);if(fm===0||m===a||m===b)return m;if(Math.sign(fm)===Math.sign(fa)){a=m;fa=fm;}else b=m;}
   return a+(b-a)/2;
 }
+function parsePowerExponent(expression:string,v:string):{k:number;c:number}|null{
+  const m=new RegExp("^([+-]?\\d{0,3})\\*?"+v+"([+-]\\d{1,3})?$").exec(expression);
+  if(!m)return null;
+  const k=m[1]===""||m[1]==="+"?1:m[1]==="-"?-1:Number(m[1]);
+  if(!k)return null;
+  return {k,c:Number(m[2]||"0")};
+}
 /** Bounded real exponential families, never a general complex solver.
  * Inversion and positive substitutions are exact; numerical roots are labeled.
  */
@@ -47,6 +54,21 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
       const roots = [...new Set([(-coefficient - square) / 2, (-coefficient + square) / 2])].sort((x,y)=>x-y).map(String);
       return done(roots,"La exponencial nunca es cero, por lo que se resuelve únicamente el factor cuadrático.","e^{kx+c}>0");
     }
+  }
+  // sqrt(e^(kx+c)-d)=t with t>=0. Squaring is valid only after
+  // preserving the principal-root constraint, then exponential inversion stays exact.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    const radical = new RegExp("^sqrt\\(e\\^(?:\\(([^()]+)\\)|([+-]?\\d*\\*?"+v+"))([+-]\\d{1,4})?\\)$").exec(a);
+    if (!radical || !/^[0-9]{1,4}$/.test(b)) continue;
+    const target = Number(b);
+    const exponent = parsePowerExponent(radical[1] ?? radical[2], v);
+    const offset = Number(radical[3] || "0");
+    if (!exponent || target < 0) continue;
+    const value = target * target - offset;
+    if (value <= 0) return done([],"La raíz principal exige un radicando no negativo y el valor exponencial resultante debe ser positivo.","e^{kx+c}>0");
+    const logarithm = "log(" + value + ")";
+    const solution = exponent.c === 0 && exponent.k === 1 ? logarithm : "(" + logarithm + "-(" + exponent.c + "))/(" + exponent.k + ")";
+    return done([solution],"Se conserva la raíz principal, se eleva al cuadrado y se invierte la exponencial positiva.","\\sqrt{e^{kx+c}-d}=" + target);
   }
   // b^sqrt(x)=t with b,t>0. The principal root requires x≥0 and
   // determines a single nonnegative solution after logarithmic inversion.
