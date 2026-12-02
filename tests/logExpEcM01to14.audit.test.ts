@@ -122,3 +122,41 @@ describe("LER mixed real systems",()=>{
    expect(run("x^2+y^2=4","x+y=1")).toBeNull();
  });
 });
+
+
+// Frozen EC-R: principal square roots, odd real roots, rational powers,
+// exact cardinality, and rejection of extraneous roots after squaring.
+const radicalEquations=[
+ {id:"EC-R-01",input:"\\sqrt{x}=3",expected:[9],domain:(x:number)=>x>=0,residual:(x:number)=>Math.sqrt(x)-3},
+ {id:"EC-R-02",input:"\\sqrt[3]{x+1}=2",expected:[7],domain:(x:number)=>true,residual:(x:number)=>Math.cbrt(x+1)-2},
+ {id:"EC-R-03",input:"\\sqrt{x+1}=x-1",expected:[3],domain:(x:number)=>x>=1,residual:(x:number)=>Math.sqrt(x+1)-(x-1)},
+ {id:"EC-R-04",input:"\\sqrt{x^{2}-4}=\\sqrt{3x}",expected:[4],domain:(x:number)=>x>=2,residual:(x:number)=>Math.sqrt(x*x-4)-Math.sqrt(3*x)},
+ {id:"EC-R-05",input:"\\sqrt{x+5}-\\sqrt{x}=1",expected:[4],domain:(x:number)=>x>=0,residual:(x:number)=>Math.sqrt(x+5)-Math.sqrt(x)-1},
+ {id:"EC-R-06",input:"\\sqrt{2x+3}+\\sqrt{x-2}=4",expected:[3],domain:(x:number)=>x>=2,residual:(x:number)=>Math.sqrt(2*x+3)+Math.sqrt(x-2)-4},
+ {id:"EC-R-07",input:"\\sqrt[3]{x}=x",expected:[-1,0,1],domain:(x:number)=>true,residual:(x:number)=>Math.cbrt(x)-x},
+ {id:"EC-R-08",input:"\\sqrt{x}+\\sqrt[3]{x}=2",expected:[1],domain:(x:number)=>x>=0,residual:(x:number)=>Math.sqrt(x)+Math.cbrt(x)-2},
+ {id:"EC-R-09",input:"x^{2/3}=4",expected:[-8,8],domain:(x:number)=>true,residual:(x:number)=>Math.cbrt(x)**2-4},
+ {id:"EC-R-10",input:"\\left\\lvert\\sqrt{x}-2\\right\\rvert=1",expected:[1,9],domain:(x:number)=>x>=0,residual:(x:number)=>Math.abs(Math.sqrt(x)-2)-1}
+];
+describe("LER radical equations EC-R, exact source domain and complete real roots",()=>{
+ for(const c of radicalEquations)it(c.id+": exact roots, original domain, residual and cardinality",()=>{
+   const r=run(c.id,c.input);
+   expect(r.truth).toBeUndefined();
+   expect(r.approximate).toBeUndefined();
+   expect(r.solutionsAlgebrite).toHaveLength(c.expected.length);
+   const roots=r.solutionsAlgebrite.map(s=>{
+     const matches=c.expected.filter(x=>evaluate("simplify(("+s+")-("+x+"))").trim()==="0");
+     expect(matches,"native root "+s).toHaveLength(1);
+     const x=matches[0];
+     expect(c.domain(x)).toBe(true);
+     expect(Math.abs(c.residual(x))).toBeLessThan(1e-9);
+     return x;
+   }).sort((a,b)=>a-b);
+   expect(roots).toEqual(c.expected);
+ });
+ it("EC-R-11: negative target outside principal square root range",()=>{
+   const r=run("EC-R-11","\\sqrt{x}=-2");
+   expect(r.truth).toBe("contradiction");
+   expect(r.solutionsAlgebrite).toEqual([]);
+ });
+});
