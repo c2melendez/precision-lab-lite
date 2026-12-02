@@ -82,11 +82,15 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
     }
     if(b==="0"){
       // e^(2x)+B*e^x+C=0 or b^(2x)+B*b^x+C=0.
-      const q=new RegExp("^("+p+")\\^\\(2\\*?"+v+"\\)([+-]\\d{1,3})\\*?\\1\\^"+v+"([+-]\\d{1,4})$").exec(a);
+      const q=new RegExp("^("+p+")\\^\\(2\\*?"+v+"\\)([+-](?:\\d{1,3})?)\\*?\\1\\^"+v+"([+-]\\d{1,4})$").exec(a);
       // Integer square base, e.g. 4^x and 2^x.
       const q2=new RegExp("^(\\d{1,4})\\^"+v+"([+-]\\d{1,3})\\*?(\\d{1,2})\\^"+v+"([+-]\\d{1,4})$").exec(a);
       let base:string|undefined,coef=0,c=0;
-      if(q){base=q[1];coef=Number(q[2]);c=Number(q[3]);}
+      if(q){
+        base=q[1];
+        coef=q[2]==="+"?1:q[2]==="-"?-1:Number(q[2]);
+        c=Number(q[3]);
+      }
       else if(q2&&Number(q2[3])>1&&Number(q2[1])===Number(q2[3])**2){base=q2[3];coef=Number(q2[2]);c=Number(q2[4]);}
       if(base){const d=coef*coef-4*c,t=Math.sqrt(d);
         if(d<0)return done([],"El discriminante negativo excluye raíces reales en la sustitución positiva.","u="+base+"^"+v+">0");
