@@ -33,7 +33,15 @@ function bisect(f:(x:number)=>number,lo:number,hi:number):number{
  */
 export function solveOtherRealLogEquations(left:string,right:string,variable:string):Result|null{
   if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(variable))return null;
-  const v=variable, l=compact(left),r=compact(right);
+  const v=variable;
+  const rawLeft=left.replace(/\s+/g, "");
+  const rawRight=right.replace(/\s+/g, "");
+  // Preserve the original logarithm domain before a symbolic simplifier can
+  // reduce exp(ln(x)) - x to zero.
+  if ((rawLeft === `e^(ln(${v}))` && rawRight === v) || (rawRight === `e^(ln(${v}))` && rawLeft === v)) {
+    return {truth:"identity",positiveDomainIdentity:true,solutionsAlgebrite:[],steps:[{id:"log-domain",latex:v+">0",explanation:"El logaritmo natural exige argumento positivo."},{id:"exp-log-identity-domain",latex:v+"\\in(0,\\infty)",explanation:"La exponencial y el logaritmo se cancelan únicamente dentro del dominio positivo del logaritmo."}]};
+  }
+  const l=compact(left),r=compact(right);
   const log="log("+v+")";
   const escaped=log.replace(/[()]/g,"\\$&");
   const domain=(latex:string,detail:string):Step=>({id:"log-domain",latex,explanation:detail});
