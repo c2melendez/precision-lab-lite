@@ -15,7 +15,7 @@ import { detectODE } from "../../engine/parsing/odeDetect";
 import { detectComplexAnalysisIntent } from "../../engine/parsing/complexAnalysisIntent";
 import { detectChainedInequality } from "../../engine/parsing/chainedInequality";
 import { detectRelationIntent } from "../../engine/parsing/relationIntent";
-import { detectConstrainedEquationIntent } from "../../engine/parsing/constrainedEquationIntent";
+import { detectConstrainedEquationIntent, detectIntervalEquationIntent } from "../../engine/parsing/constrainedEquationIntent";
 import { detectMatrixIntent } from "../../engine/parsing/matrixIntent";
 import { addHistoryEntry } from "../../store/historyDb";
 import { useKeyboardPanelStore } from "../../store/useKeyboardPanelStore";
@@ -480,6 +480,27 @@ export function BasicScientificMode() {
       return;
     }
 
+    const intervalIntent=detectIntervalEquationIntent(currentLatex);
+    if(intervalIntent){
+      const requestId=makeRequestId();
+      try{
+        if(angleMode!=="RAD"){
+          fail(ErrorCode.PARSE_ERROR,"Los intervalos simbólicos de esta ruta requieren RAD.",requestId);return;
+        }
+        const p=parseExpression(intervalIntent.equationLatex,angleMode);
+        if(!p.isEquation||p.freeVariables.length!==1||p.freeVariables[0]!==intervalIntent.variable){
+          fail(ErrorCode.PARSE_ERROR,"La ecuación y el intervalo deben usar una sola variable común.",requestId);return;
+        }
+        const worker=getWorker();
+        worker.onmessage=(e:MessageEvent<MathResult>)=>onSuccess("Científica (ecuación en intervalo)",currentLatex,
+          {...e.data,interpretedLatex:currentLatex,resultViewLabel:"Solución en intervalo"});
+        dispatchWorker(worker,{type:"intervalEquation",requestId,leftAlgebrite:p.leftAlgebrite,rightAlgebrite:p.rightAlgebrite,variable:intervalIntent.variable,interval:intervalIntent});
+      }catch(err){
+        const appErr=err as {code?:ErrorCode;message?:string};
+        fail(appErr.code??ErrorCode.PARSE_ERROR,appErr.message??"Intervalo inválido.",requestId);
+      }
+      return;
+    }
     const constrainedIntent = detectConstrainedEquationIntent(currentLatex);
     if (constrainedIntent) {
       const requestId = makeRequestId();

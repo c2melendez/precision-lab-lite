@@ -36,7 +36,7 @@ import {
 } from "../engine/stepEngine/calculus";
 import { solveLinearSystem } from "../engine/stepEngine/linearSystem";
 import { tryQuadraticSystem } from "../engine/stepEngine/quadraticSystem";
-import { solveMixedRealSystem } from "../engine/stepEngine/mixedRealEquation";
+import { solveMixedRealSystem, solveMixedRealInterval } from "../engine/stepEngine/mixedRealEquation";
 import {
   toFractionMatrix,
   addMatrices,
@@ -79,6 +79,7 @@ export type ComputeRequest =
       rightAlgebrite: string;
       variable: string;
     }
+  | { type: "intervalEquation"; requestId: string; leftAlgebrite:string; rightAlgebrite:string; variable:string; interval:import("../engine/parsing/constrainedEquationIntent").IntervalEquationIntent }
   | {
       type: "constrainedEquation";
       requestId: string;
@@ -240,6 +241,18 @@ function handle(msg: ComputeRequest): MathResult {
     }
     case "solveAlgebra":
       return handleSolveAlgebra(msg.leftAlgebrite, msg.rightAlgebrite, msg.variable, msg.requestId);
+    case "intervalEquation": {
+      try {
+        const result=solveMixedRealInterval(msg.leftAlgebrite,msg.rightAlgebrite,msg.variable,msg.interval);
+        if(result===null)return errorResult(ClientErrorCode.UNSUPPORTED_OPERATION,"Ecuación de intervalo fuera del alcance exacto soportado.",msg.requestId);
+        return {success:true,resultLatex:result.solutionsAlgebrite.length?
+          result.solutionsAlgebrite.map(root=>msg.variable+"="+toLatex(root)).join(",\\quad "):"\\varnothing",
+          steps:result.steps,hasDetailedSteps:true,confidence:"SYMBOLIC",requestId:msg.requestId};
+      }catch(err){
+        const appErr=err as AppError;
+        return errorResult(appErr.code??ClientErrorCode.UNSUPPORTED_OPERATION,appErr.message??String(err),msg.requestId);
+      }
+    }
     case "constrainedEquation":
       return handleConstrainedEquation(
         msg.leftAlgebrite,

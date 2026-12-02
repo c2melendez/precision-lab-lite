@@ -5,8 +5,9 @@ import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {parseExpression} from "../src/engine/parsing";
 import {evaluate} from "../src/engine/algebriteClient";
+import {detectIntervalEquationIntent} from "../src/engine/parsing/constrainedEquationIntent";
 import {solveAlgebra} from "../src/engine/stepEngine/algebra";
-import {solveMixedRealEquation,solveMixedRealSystem} from "../src/engine/stepEngine/mixedRealEquation";
+import {solveMixedRealEquation,solveMixedRealSystem,solveMixedRealInterval} from "../src/engine/stepEngine/mixedRealEquation";
 
 const raw=gunzipSync(readFileSync(join(process.cwd(),"qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz")));
 const source=raw.toString("utf8");
@@ -212,5 +213,38 @@ describe("LER EC-T scalar mixed trigonometric/exponential equations",()=>{
    expect(r.truth).toBe("identity");
    expect(r.positiveDomainIdentity).not.toBe(true);
    expect(r.solutionsAlgebrite).toEqual([]);
+ });
+});
+
+
+describe("LER EC-T explicit interval contracts",()=>{
+ const cases=[
+ {id:"EC-T-01",input:"\\ln(\\sin x)=0,\\quad x\\in(0,\\pi)",expected:["pi/2"]},
+ {id:"EC-T-02",input:"e^{\\sin x}=1,\\quad x\\in[0,2\\pi]",expected:["0","pi","2*pi"]},
+ {id:"EC-T-03",input:"\\sqrt{\\sin x}=\\frac{1}{2},\\quad x\\in[0,\\pi]",expected:["arcsin(1/4)","pi-arcsin(1/4)"]},
+ {id:"EC-T-04",input:"\\ln(\\tan x)=0,\\quad x\\in\\left(0,\\frac{\\pi}{2}\\right)",expected:["pi/4"]},
+ {id:"EC-T-05",input:"4^{\\sin^{2}x}+4^{\\cos^{2}x}=5,\\quad x\\in[0,2\\pi)",expected:["0","pi/2","pi","3*pi/2"]},
+ {id:"EC-T-10",input:"\\sin\\left(\\ln x\\right)=0,\\quad x\\in\\left[1,e^{2\\pi}\\right]",expected:["1","exp(pi)","exp(2*pi)"]},
+ {id:"EC-T-12",input:"\\sqrt{\\cos x}=\\cos x,\\quad x\\in[0,2\\pi)",expected:["0","pi/2","3*pi/2"]},
+ ];
+ const solve=(input:string)=>{
+   const i=detectIntervalEquationIntent(input);expect(i).not.toBeNull();
+   const p=parseExpression(i!.equationLatex,"RAD");
+   expect(p.isEquation).toBe(true);expect(p.freeVariables).toEqual(["x"]);
+   return solveMixedRealInterval(p.leftAlgebrite,p.rightAlgebrite,"x",i!);
+ };
+ for(const c of cases)it(c.id+": frozen literal interval and complete exact root set",()=>{
+   expect(source.split("\n").find(l=>l.includes("| "+c.id+" |"))).toContain(c.input);
+   const r=solve(c.input);expect(r).not.toBeNull();
+   expect(r!.solutionsAlgebrite).toHaveLength(c.expected.length);
+   const equal=(a:string,b:string)=>evaluate("simplify(("+a+")-("+b+"))").replace(/\s/g,"")==="0";
+   expect(r!.solutionsAlgebrite.every((a,i)=>equal(a,c.expected[i]))).toBe(true);
+ });
+ it("preserves open/closed endpoints and period shifts",()=>{
+   const r=solve("e^{\\sin x}=1, x\\in(0,2\\pi)");
+   expect(r?.solutionsAlgebrite).toEqual(["pi"]);
+   const s=solve("e^{\\sin x}=1, x\\in[-\\pi,0]");
+   expect(s?.solutionsAlgebrite).toHaveLength(2);
+   expect(detectIntervalEquationIntent("e^x=1,x\\in[foo,2\\pi]")).toBeNull();
  });
 });
