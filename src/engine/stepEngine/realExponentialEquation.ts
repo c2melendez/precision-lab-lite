@@ -48,6 +48,18 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
       return done(roots,"La exponencial nunca es cero, por lo que se resuelve únicamente el factor cuadrático.","e^{kx+c}>0");
     }
   }
+  // b^sqrt(x)=t with b,t>0. The principal root requires x≥0 and
+  // determines a single nonnegative solution after logarithmic inversion.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    const rootPower = new RegExp("^([2-9]|[1-9][0-9]{1,3})\\^(?:sqrt\\(" + v + "\\)|\\(sqrt\\(" + v + "\\)\\))$").exec(a);
+    if (!rootPower || !/^[1-9]\d{0,5}$/.test(b)) continue;
+    const base = Number(rootPower[1]);
+    const target = Number(b);
+    const exponent = Math.log(target) / Math.log(base);
+    if (exponent < 0) return done([],"La raíz principal es no negativa, por lo que una potencia de base mayor que uno no puede producir un objetivo menor que uno.",v+"≥0");
+    const solution = exact("(log(" + target + ")/log(" + base + "))^2");
+    return done([solution],"Se aplica logaritmo y se eleva al cuadrado la raíz principal no negativa.","\sqrt{"+v+"}=\log_"+base+"("+target+")");
+  }
   const parsePower=(s:string)=>{
     const m=new RegExp("^("+p+")\\^(?:\\(([^()]+)\\)|([^()]+))$").exec(s);
     if(!m)return null;
