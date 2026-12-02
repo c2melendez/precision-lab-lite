@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {parseExpression} from "../src/engine/parsing";
 import {evaluate} from "../src/engine/algebriteClient";
 import {solveAlgebra} from "../src/engine/stepEngine/algebra";
-import {solveMixedRealEquation} from "../src/engine/stepEngine/mixedRealEquation";
+import {solveMixedRealEquation,solveMixedRealSystem} from "../src/engine/stepEngine/mixedRealEquation";
 
 const raw=gunzipSync(readFileSync(join(process.cwd(),"qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz")));
 const source=raw.toString("utf8");
@@ -87,4 +87,38 @@ describe("mixed real structure controls",()=>{
     expect(solveMixedRealEquation("x+1*log(x)","0","x")).toBeNull();
     expect(solveMixedRealEquation("x-1*sqrt(x)","0","x")).toBeNull();
   });
+});
+
+
+const systems=[
+ {id:"EC-M-15",inputs:["\\ln x+\\ln y=\\ln 6","x+y=5"],expected:[[2,3],[3,2]],residual:(x:number,y:number)=>[Math.log(x)+Math.log(y)-Math.log(6),x+y-5],domain:(x:number,y:number)=>x>0&&y>0,approx:false},
+ {id:"EC-M-16",inputs:["e^{x}e^{y}=e^{5}","x-y=1"],expected:[[3,2]],residual:(x:number,y:number)=>[x+y-5,x-y-1],domain:(x:number,y:number)=>true,approx:false},
+ {id:"EC-M-17",inputs:["\\sqrt{x}+\\sqrt{y}=5","x-y=5"],expected:[[9,4]],residual:(x:number,y:number)=>[Math.sqrt(x)+Math.sqrt(y)-5,x-y-5],domain:(x:number,y:number)=>x>=0&&y>=0,approx:false},
+ {id:"EC-M-18",inputs:["y=e^{x}","y=x+2"],expected:[[-1.84140566043696,0.15859433956304],[1.14619322062058,3.14619322062058]],residual:(x:number,y:number)=>[y-Math.exp(x),y-x-2],domain:(x:number,y:number)=>y>0,approx:true},
+];
+describe("LER mixed real systems",()=>{
+ for(const c of systems)it(c.id+": complete source-anchored real pairs",()=>{
+   const row=source.split("\n").find(l=>l.includes("| "+c.id+" |"));
+   for(const input of c.inputs)expect(row).toContain(input);
+   const parsed=c.inputs.map(input=>parseExpression(input,"RAD"));
+   expect(parsed.every(p=>p.isEquation)).toBe(true);
+   const result=solveMixedRealSystem(parsed.map(p=>p.algebrite),["x","y"]);
+   expect(result).not.toBeNull();
+   expect(result!.approximate).toBe(c.approx);
+   const pairs=result!.pairs.map(pair=>pair.map(Number)).sort((a,b)=>a[0]-b[0]);
+   expect(pairs).toHaveLength(c.expected.length);
+   pairs.forEach(([x,y],i)=>{
+      expect(c.domain(x,y)).toBe(true);
+      expect(Math.max(...c.residual(x,y).map(Math.abs))).toBeLessThan(1e-9);
+      if(c.approx)expect(Math.max(Math.abs(x-c.expected[i][0]),Math.abs(y-c.expected[i][1]))).toBeLessThan(1e-8);
+      else expect([x,y]).toEqual(c.expected[i]);
+   });
+ });
+ it("rejects unsupported shapes and proves impossible positive/radical systems",()=>{
+   const run=(a:string,b:string)=>solveMixedRealSystem([a,b].map(v=>parseExpression(v,"RAD").algebrite),["x","y"]);
+   expect(run("\\ln x+\\ln y=\\ln 6","x+y=1")?.pairs).toEqual([]);
+   expect(run("\\sqrt{x}+\\sqrt{y}=2","x-y=5")?.pairs).toEqual([]);
+   expect(run("y=e^{x}","y=x")?.pairs).toEqual([]);
+   expect(run("x^2+y^2=4","x+y=1")).toBeNull();
+ });
 });
