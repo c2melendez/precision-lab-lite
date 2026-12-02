@@ -5,6 +5,7 @@ import { solveRealRadicalEquation } from "../radicalCases";
 import { solveAffineLogEquation } from "./affineLogEquation";
 import { solveCompoundAffineLogs } from "./compoundAffineLogs";
 import { solveOtherRealLogEquations } from "./otherRealLogEquations";
+import { solveRealExponentialEquation } from "./realExponentialEquation";
 import {
   solveCosecantEqualsTwoEquation,
   solveCotangentEqualsOneEquation,
@@ -113,6 +114,9 @@ export function solveAlgebra(
 
   const otherLogarithm = solveOtherRealLogEquations(leftAlgebrite, rightAlgebrite, variable);
   if (otherLogarithm !== null) return { ...otherLogarithm, steps: [...steps, ...otherLogarithm.steps] };
+
+  const exponential = solveRealExponentialEquation(leftAlgebrite, rightAlgebrite, variable);
+  if (exponential !== null) return { ...exponential, steps: [...steps, ...exponential.steps] };
 
   let standardForm: string;
   try {
