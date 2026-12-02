@@ -44,7 +44,13 @@ describe("LER mixed real equations, scalar source EC-M",()=>{
     else expect(result.approximate).toBeUndefined();
     const actual=result.solutionsAlgebrite.map(root=>{
       if(c.exact!==null)expect(c.exact.some(e=>evaluate("simplify(("+root+")-("+e+"))").trim()==="0")).toBe(true);
-      const x=Number(evaluate("float("+root+")").trim().replace(/\.\.\.$/,""));
+      // Read the returned numeric literal directly; the CAS float printer
+      // rounds exact constants and decimal roots to six places.
+      // Independent JS evaluation of the small exact grammar in this fixture.
+      const rawRoot=root.replace(/\s+/g,"");
+      const constants:Record<string,number>={"e":Math.E,"-e":-Math.E,"exp(1)":Math.E,"-exp(1)":-Math.E,"log(2)":Math.log(2),"ln(2)":Math.log(2)};
+      const x=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(rawRoot)?Number(rawRoot):constants[rawRoot];
+      expect(x, "native root: "+root).toBeDefined();
       expect(Number.isFinite(x)).toBe(true);
       expect(c.domain(x)).toBe(true);
       expect(Math.abs(c.residual(x))).toBeLessThan(1e-6);
@@ -78,5 +84,7 @@ describe("mixed real structure controls",()=>{
     expect(solveMixedRealEquation("(x^2-2)*log(x)","0","x")).toBeNull();
     expect(solveMixedRealEquation("x^2","4","x")).toBeNull();
     expect(solveMixedRealEquation("log(x)+sqrt(x)","2","x")).toBeNull();
+    expect(solveMixedRealEquation("x+1*log(x)","0","x")).toBeNull();
+    expect(solveMixedRealEquation("x-1*sqrt(x)","0","x")).toBeNull();
   });
 });
