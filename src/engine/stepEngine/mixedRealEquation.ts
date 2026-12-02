@@ -73,9 +73,115 @@ function exact(s:string):string{return evaluate("simplify("+s+")");}
 
 /** Mixed real equations: exact inversions and complete bounded factorization.
  * No numeric scan, no arbitrary symbolic fallback, no partial solution set. */
+
+// Recognize the parser's parenthesized real rational exponent without
+// evaluating it in the complex principal-power CAS.
+function rationalPower(s:string):{base:string,p:number,q:number}|null{
+  s=unwrap(s);let depth=0;
+  for(let i=0;i<s.length;i++){
+    if(s[i]==="(")depth++;else if(s[i]===")")depth--;
+    else if(s[i]==="^"&&depth===0){
+      const exponent=unwrap(s.slice(i+1));
+      const m=/^\(?([12])\)?\/\(?([23])\)?$/.exec(exponent);
+      if(!m)return null;
+      return {base:unwrap(s.slice(0,i)),p:Number(m[1]),q:Number(m[2])};
+    }
+  }
+  return null;
+}
+function signedTerms(s:string):string[]{
+  let depth=0,start=0;const terms:string[]=[];
+  for(let i=0;i<s.length;i++){
+    if(s[i]==="(")depth++;else if(s[i]===")")depth--;
+    else if(depth===0&&i>start&&(s[i]==="+"||s[i]==="-")){terms.push(s.slice(start,i));start=i;}
+  }
+  terms.push(s.slice(start));return terms;
+}
+function solveBoundedRadicalEquation(l:string,r:string,v:string):Result|null{
+  const done=(rs:number[],reason:string,domain:string):Result=>{
+    const ordered=[...new Set(rs)].sort((a,b)=>a-b);
+    return {solutionsAlgebrite:ordered.map(String),steps:[
+      {id:"radical-real-domain",latex:domain,explanation:reason},
+      {id:"solutions",latex:ordered.length?ordered.map(x=>v+"="+x).join(",\\quad "):"\\varnothing",
+       explanation:"Conjunto completo de soluciones reales de la ecuación original."}],
+      ...(ordered.length?{}:{truth:"contradiction" as const})};
+  };
+  const constant=(s:string)=>/^[+-]?\d{1,2}$/.test(s)?Number(s):null;
+  const radical=(s:string)=>{
+    const a=argument(s,"sqrt");if(a!==null)return {base:a,p:1,q:2};
+    const b=argument(s,"cbrt");if(b!==null)return {base:b,p:1,q:3};
+    return rationalPower(s);
+  };
+  for(const [a,b] of [[l,r],[r,l]]){
+    const A=radical(a),B=radical(b),k=constant(b);
+    if(A&&B&&A.p===1&&A.q===2&&B.p===1&&B.q===2){
+      const P=poly(A.base,v),Q=poly(B.base,v);if(!P||!Q)continue;
+      const D=Array.from({length:Math.max(P.length,Q.length)},(_,i)=>(P[i]??0)-(Q[i]??0));
+      const rs=roots(D);if(rs===null)continue;
+      return done(rs.filter(x=>value(P,x)>=0&&value(Q,x)>=0),
+        "Las raíces cuadradas principales son inyectivas en radicandos no negativos. Se igualan los radicandos y se excluyen candidatos fuera del dominio común.",
+        A.base+"\\ge0,\\quad "+B.base+"\\ge0");
+    }
+    if(A&&A.q===3&&A.p===1){
+      const P=poly(A.base,v);if(!P)continue;
+      if(k!==null){
+        const D=[...P];D[0]-=k**3;const rs=roots(D);if(rs!==null)
+          return done(rs,"La raíz cúbica real es biyectiva: elevar al cubo conserva exactamente las soluciones.",v+"\\in\\mathbb R");
+      }
+      if(b===v){
+        const D=Array.from({length:Math.max(P.length,4)},(_,i)=>(P[i]??0)-(i===3?1:0));
+        const rs=roots(D);if(rs!==null)return done(rs,
+          "La raíz cúbica real es inversa del cubo; se resuelve P(x)=x³ sin descartar números negativos válidos.",v+"\\in\\mathbb R");
+      }
+    }
+    if(A&&A.q===3&&A.p===2&&A.base===v&&k!==null){
+      if(k<0)return done([],"El cuadrado de la raíz cúbica real nunca es negativo.",v+"\\in\\mathbb R");
+      // The two real branches of (cbrt(x))²=k. Keep non-integer
+      // targets on the existing symbolic path rather than inventing roots.
+      const t=Math.sqrt(k);
+      if(Number.isInteger(t))return done([-(t**3),t**3],
+        "La potencia racional de denominador impar es (raíz cúbica real)². Se toman ambas raíces de u²=k y se eleva al cubo.",v+"\\in\\mathbb R");
+    }
+    if(k!==null){
+      const terms=signedTerms(a);
+      if(terms.length===2&&terms[1].startsWith("+")){
+        const first=radical(unwrap(terms[0])),second=radical(unwrap(terms[1].slice(1)));
+        if(first&&second&&first.base===v&&second.base===v&&first.p===1&&second.p===1&&
+            ((first.q===2&&second.q===3)||(first.q===3&&second.q===2))){
+          if(k<0)return done([],"En x≥0 ambas raíces son no negativas.",v+"\\ge0");
+          for(let t=0;t<=Math.max(1,k);t++)if(t*t+t*t*t===k)
+            return done([t**6],"Con t=x^(1/6)≥0, la ecuación se convierte en t³+t²=k, estrictamente creciente para t≥0. El candidato exacto es la única solución.",v+"\\ge0");
+          // Completeness is proved, but this bounded exact path cannot
+          // represent an arbitrary noninteger algebraic root.
+          return null;
+        }
+      }
+      const inside=argument(a,"abs");
+      if(inside!==null){
+        const terms=signedTerms(inside);
+        if(terms.length===2){
+          const A=radical(unwrap(terms[0])),shift=constant(terms[1]);
+          if(A&&A.p===1&&A.q===2&&shift!==null){
+            if(k<0)return done([],"El valor absoluto es no negativo.",A.base+"\\ge0");
+            const P=poly(A.base,v);if(!P)continue;
+            const targets=[-shift+k,-shift-k].filter(t=>t>=0),rs:number[]=[];
+            let complete=true;
+            for(const t of targets){const D=[...P];D[0]-=t*t;const candidates=roots(D);
+              if(candidates===null){complete=false;break;}rs.push(...candidates);}
+            if(complete)return done(rs,"El valor absoluto da dos ramas; se conservan solo objetivos no negativos para la raíz cuadrada principal y se invierte cada rama.",A.base+"\\ge0");
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
 export function solveMixedRealEquation(left:string,right:string,v:string):Result|null{
   if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(v))return null;
   const l=normalize(left),r=normalize(right);
+  const radical=solveBoundedRadicalEquation(l,r,v);
+  if(radical!==null)return radical;
   const done=(rs:string[],rule:string,domain:string,approximate=false):Result=>({
     solutionsAlgebrite:rs,
     steps:[{id:"mixed-real-domain",latex:domain,explanation:rule},

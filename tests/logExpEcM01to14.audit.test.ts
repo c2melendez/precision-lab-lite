@@ -160,3 +160,19 @@ describe("LER radical equations EC-R, exact source domain and complete real root
    expect(r.solutionsAlgebrite).toEqual([]);
  });
 });
+
+describe("radical structural controls",()=>{
+ const r=(left:string,right:string)=>solveMixedRealEquation(left,right,"x");
+ it("generalizes rather than memorizing frozen rows",()=>{
+   expect(r("((x+2)^(1/(3)))","3")?.solutionsAlgebrite).toEqual(["25"]);
+   expect(r("9","x^(2/3)")?.solutionsAlgebrite).toEqual(["-27","27"]);
+   expect(r("sqrt(x^2-12)","sqrt(4*x)")?.solutionsAlgebrite).toEqual(["6"]);
+   expect(r("abs(sqrt(x)-3)","2")?.solutionsAlgebrite).toEqual(["1","25"]);
+   expect(r("sqrt(x)+((x)^(1/(3)))","12")?.solutionsAlgebrite).toEqual(["64"]);
+ });
+ it("does not conflate real odd roots with complex polynomial equations",()=>{
+   expect(r("x^2","-1")).toBeNull();
+   expect(r("x^(2/3)","-1")?.truth).toBe("contradiction");
+   expect(r("abs(sqrt(x)-3)","-1")?.truth).toBe("contradiction");
+ });
+});
