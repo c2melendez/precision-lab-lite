@@ -406,7 +406,8 @@ export function solveMixedRealInterval(left:string,right:string,v:string,
     const first=Math.floor((lo-base.n)/period)-1,last=Math.ceil((hi-base.n)/period)+1;
     if(last-first>140)return null;
     for(let k=first;k<=last;k++){
-      const n=base.n+k*period,expr=k===0?base.s:exact("("+base.s+")+"+(periodCoefficient*k)+"*pi");
+      const shift=periodCoefficient*k;
+      const n=base.n+k*period,expr=shift===0?base.s:exact("("+base.s+")"+(shift<0?"-":"+")+Math.abs(shift)+"*pi");
       const root=logMap?{s:exact("exp("+expr+")"),n:Math.exp(n)}:{s:expr,n};
       const inside=(end:typeof lower,closed:boolean,side:number)=>{
         const difference=side*(root.n-end.value);
