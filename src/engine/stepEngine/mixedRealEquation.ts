@@ -18,7 +18,7 @@ function normalize(s:string):string{
   return unwrap(s.replace(/\bln\(/g,"log(").replace(/\bexp\(([A-Za-z][A-Za-z0-9_]*)\)/g,"e^$1")
     .replace(/\^\(([A-Za-z][A-Za-z0-9_]*)\)/g,"^$1"));
 }
-function trim(p:Poly):Poly{while(p.length>1&&p.at(-1)===0)p.pop();return p;}
+function trim(p:Poly):Poly{while(p.length>1&&p[p.length-1]===0)p.pop();return p;}
 function poly(s:string,v:string):Poly|null{
   s=unwrap(s);
   const terms=s.match(/[+-]?[^+-]+/g);
@@ -38,14 +38,14 @@ function value(p:Poly,x:number):number{return p.reduceRight((a,b)=>a*x+b,0);}
 // if the residual polynomial can still have noninteger real roots.
 function roots(p:Poly):number[]|null{
   p=trim([...p]);if(p.length===1)return p[0]===0?null:[];
-  const lead=Math.abs(p.at(-1)!);
+  const lead=Math.abs(p[p.length-1]);
   const bound=Math.ceil(1+Math.max(...p.slice(0,-1).map(c=>Math.abs(c)/lead)));
   if(bound>128)return null;
   const result=new Set<number>();
   for(let n=-bound;n<=bound&&p.length>1;n++){
     while(p.length>1&&value(p,n)===0){
       result.add(n);const q=Array(p.length-1).fill(0);
-      q[q.length-1]=p.at(-1)!;
+      q[q.length-1]=p[p.length-1];
       for(let j=q.length-2;j>=0;j--)q[j]=p[j+1]+n*q[j+1];
       if(!q.every(Number.isSafeInteger))return null;
       p=trim(q);
@@ -58,6 +58,7 @@ function factors(s:string):string[]{
   const out:string[]=[];let depth=0,start=0;
   for(let i=0;i<s.length;i++){
     if(s[i]==="(")depth++;else if(s[i]===")")depth--;
+    else if(depth===0&&i>0&&(s[i]==="+"||s[i]==="-"))return [s];
     else if(depth===0&&s[i]==="*"){out.push(s.slice(start,i));start=i+1;}
   }
   return [...out,s.slice(start)].map(unwrap);
