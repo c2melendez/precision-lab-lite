@@ -59,6 +59,11 @@ export function evaluate(expressionLatex: string): string {
       const value=Number(literalFloat[1]);
       if (Number.isFinite(value)) return String(value);
     }
+    const knownFloat=/^float\(([+-]?)\(?(e|log\((\d+)\))\)?\)$/i.exec(expressionLatex.replace(/\s+/g,""));
+    if (knownFloat) {
+      const magnitude=knownFloat[2].toLowerCase()==="e"?Math.E:Math.log(Number(knownFloat[3]));
+      return String(knownFloat[1]==="-"?-magnitude:magnitude);
+    }
     // EV-I-09/EV-I-10: Algebrite cancela arcsin(sin(x)) = x sin respetar el
     // rango principal (arcsin(sin 2) = π − 2, no 2) y deja sin evaluar
     // sin(arccos(3/5)) = 4/5. La reescritura es exacta y solo actúa sobre una
