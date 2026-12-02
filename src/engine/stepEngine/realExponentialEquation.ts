@@ -31,6 +31,23 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
   };
   const l=norm(left),r=norm(right),p="(?:e|[2-9]|[1-9][0-9])";
   const done=(roots:string[],rule:string,latex:string,approximate=false):Result=>({solutionsAlgebrite:roots,steps:[{id:"exp-real-domain",latex,explanation:rule},{id:"solutions",latex:roots.length?roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "):"\\varnothing",explanation:roots.length?"Conjunto solución en el dominio real indicado.":"No existe solución real."}],...(roots.length?{}:{truth:"contradiction" as const}),...(approximate?{approximate:true}:{})});
+  // e^(kx+c) is strictly positive, so an exponential times a monic
+  // quadratic is zero exactly when the quadratic factor is zero.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    if (b !== "0") continue;
+    const exponent = "(?:\\([+-]?\\d*\\*?" + v + "(?:[+-]\\d{1,3})?\\)|[+-]?\\d*\\*?" + v + "(?:[+-]\\d{1,3})?)";
+    const product = new RegExp("^e\\^" + exponent + "\\*\\(" + v + "\\^2([+-]\\d{1,3})\\*?" + v + "([+-]\\d{1,4})\\)$").exec(a);
+    if (!product) continue;
+    const coefficient = Number(product[1]);
+    const constant = Number(product[2]);
+    const discriminant = coefficient * coefficient - 4 * constant;
+    const square = Math.sqrt(discriminant);
+    if (discriminant < 0) return done([],"La exponencial es positiva y el discriminante negativo impide raíces reales del factor cuadrático.","e^{kx+c}>0");
+    if (Number.isInteger(square) && Number.isInteger((-coefficient - square) / 2) && Number.isInteger((-coefficient + square) / 2)) {
+      const roots = [...new Set([(-coefficient - square) / 2, (-coefficient + square) / 2])].sort((x,y)=>x-y).map(String);
+      return done(roots,"La exponencial nunca es cero, por lo que se resuelve únicamente el factor cuadrático.","e^{kx+c}>0");
+    }
+  }
   const parsePower=(s:string)=>{
     const m=new RegExp("^("+p+")\\^(?:\\(([^()]+)\\)|([^()]+))$").exec(s);
     if(!m)return null;
