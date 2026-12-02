@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 663,
+  "revision": 664,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-EC-E-BILATERAL-EC-M-NEXT",
+    "id": "LER-EC-M-SCALAR-VERIFY-SYSTEMS",
     "status": "IN_PROGRESS",
-    "action": "Verificar e integrar #90 cuando todos sus gates aprueben; consolidar 94 observaciones, revisar Lambert W exacta y presentación de raíces mixtas EC-E-14. Abrir EC-M desde matriz congelada, mantener TR324/gates."
+    "action": "Verificar gates de #93 79f4cfeb; LER 46809419392 108/540 observado (EC-M 14/14). Integrar solo con gates y árbol exacto; abrir sistemas EC-M-15..18 y mantener coordinación Plus y macro."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T23:07:41Z",
+  "updated_utc": "2026-12-02T04:24:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -775,6 +775,68 @@
       },
       "scope": "numeric observation only",
       "certification_pass_count": 0
+    },
+    "ler_ec_m_candidate": {
+      "product": "lite",
+      "pr": 93,
+      "head_sha": "79f4cfebd0b1908ae928c9fb150ba165ff4acc50",
+      "checkout_sha": "f8050596c88e45aa5f87b201a923b13846df352a",
+      "run_id": 46809419392,
+      "job_id": 143215562843,
+      "artifact_id": 15570640392,
+      "junit_sha256": "717b543f97c9f1430a6e36e269961c3019b5cb3252b6f8ac5334deaa0aaadf45",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 108,
+        "REVIEW_NO_MAPPED_TEST": 432
+      },
+      "certification_pass_count": 0
+    },
+    "s19_recovery_historical": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "preflight_artifact_id": 15466839189,
+      "run_id": 46766007374,
+      "verified_indices": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11,
+        12,
+        13,
+        14
+      ],
+      "artifact_ids": [
+        15550945326,
+        15549403166,
+        15549927918,
+        15550374254,
+        15551235756,
+        15551687943,
+        15552061508,
+        15552347481,
+        15552028304,
+        15551154247,
+        15553106971
+      ],
+      "pending_indices": [
+        1,
+        2,
+        8,
+        10
+      ],
+      "processed": 6326,
+      "universe": 6366,
+      "killed": 3575,
+      "survived": 2731,
+      "no_tests": 13,
+      "timeout": 7,
+      "certification_pass": false
     }
   },
   "pending_tr324_v2": {
