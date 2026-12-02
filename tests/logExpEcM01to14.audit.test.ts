@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {parseExpression} from "../src/engine/parsing";
 import {evaluate} from "../src/engine/algebriteClient";
 import {solveAlgebra} from "../src/engine/stepEngine/algebra";
+import {solveMixedRealEquation} from "../src/engine/stepEngine/mixedRealEquation";
 
 const raw=gunzipSync(readFileSync(join(process.cwd(),"qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz")));
 const source=raw.toString("utf8");
@@ -63,5 +64,19 @@ describe("LER mixed real equations, scalar source EC-M",()=>{
     const result=run("EC-M-13","\\sqrt{x}=\\ln x");
     expect(result.truth).toBe("contradiction");
     expect(result.solutionsAlgebrite).toHaveLength(0);
+  });
+});
+
+describe("mixed real structure controls",()=>{
+  it("keeps domain exclusions and handles reversed equations with changed coefficients",()=>{
+    expect(solveMixedRealEquation("0","(x^2-9)*log(x)","x")?.solutionsAlgebrite).toEqual(["1","3"]);
+    expect(solveMixedRealEquation("0","x*sqrt(x-2)","x")?.solutionsAlgebrite).toEqual(["2"]);
+    expect(solveMixedRealEquation("log(x^2-1)","log(8)","x")?.solutionsAlgebrite).toEqual(["-3","3"]);
+    expect(solveMixedRealEquation("3^(sqrt(x))","27","x")?.solutionsAlgebrite).toEqual(["9"]);
+  });
+  it("returns null rather than a partial set or taking over unrelated equations",()=>{
+    expect(solveMixedRealEquation("(x^2-2)*log(x)","0","x")).toBeNull();
+    expect(solveMixedRealEquation("x^2","4","x")).toBeNull();
+    expect(solveMixedRealEquation("log(x)+sqrt(x)","2","x")).toBeNull();
   });
 });
