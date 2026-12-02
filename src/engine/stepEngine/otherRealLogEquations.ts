@@ -48,7 +48,7 @@ export function solveOtherRealLogEquations(left:string,right:string,variable:str
   const done=(roots:string[],steps:Step[],approximate=false):Result=>({solutionsAlgebrite:roots,steps:[...steps,{id:"solutions",latex:roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "),explanation:approximate?"Aproximaciones numéricas mediante intervalos monótonos; no son expresiones exactas.":"Conjunto de soluciones exactas en el dominio real."}],...(approximate?{approximate:true}:{})});
   // x²=e^x has one real root. On (-∞,0], x²-e^x is strictly decreasing
   // and changes sign, while e^x exceeds x² for x≥0.
-  if ((l===v+"^2"&&(r==="e^"+v||r==="exp("+v+")"))||(r===v+"^2"&&(l==="e^"+v||l==="exp("+v+")"))) {
+  if ((l===v+"^2"&&(r==="e^"+v||r==="e^("+v+")"||r==="exp("+v+")"))||(r===v+"^2"&&(l==="e^"+v||l==="e^("+v+")"||l==="exp("+v+")"))) {
     const f=(x:number)=>x*x-Math.exp(x);
     const root=bisect(f,-2,0);
     return done([root.toPrecision(15)],[{id:"quadratic-exponential-root",latex:v+"^2=e^"+v,explanation:"En los negativos la diferencia cambia de signo una sola vez. En los no negativos, la exponencial permanece por encima del cuadrado."}],true);
