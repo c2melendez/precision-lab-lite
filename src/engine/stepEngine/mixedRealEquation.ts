@@ -2,7 +2,7 @@ import {evaluate} from "../algebriteClient";
 import type {Step} from "../../types";
 import {solveRealExponentialEquation} from "./realExponentialEquation";
 
-type Result={steps:Step[];solutionsAlgebrite:string[];truth?:"contradiction";approximate?:boolean};
+type Result={steps:Step[];solutionsAlgebrite:string[];truth?:"contradiction"|"identity";approximate?:boolean};
 type Poly=number[];
 function unwrap(s:string):string {
   s=s.replace(/\s+/g,"").replace(/\^(\(\d+\))/g,m=>"^"+m.slice(2,-1));
@@ -189,6 +189,33 @@ export function solveMixedRealEquation(left:string,right:string,v:string):Result
     ...(rs.length?{}:{truth:"contradiction" as const}),...(approximate?{approximate:true}:{})
   });
   for(const [a,b] of [[l,r],[r,l]]){
+    if(a===v&&b==="cos("+v+")"){
+      const f=(t:number)=>t-Math.cos(t);
+      const root=bisectMixed(f,-1,1);
+      return done([root.toPrecision(15)],"Toda raíz pertenece a [-1,1] por el rango del coseno. Allí x−cos(x) es estrictamente creciente (1+sin(x)>0) y cambia de signo; existe una sola raíz.",v+"\\in[-1,1]",true);
+    }
+    const negativeExp=["e^(-"+v+")","e^(-1*"+v+")","exp(-"+v+")"];
+    if(negativeExp.some(q=>a==="e^"+v+"-"+q)&&/^[+-]?\d{1,2}$/.test(b)){
+      const k=Number(b);
+      return done([exact("log(("+k+"+sqrt("+String(k*k+4)+"))/2)")],
+        "Con u=e^x>0 se obtiene u²−ku−1=0. El producto de sus raíces es negativo, por lo que solo una es positiva y admite logaritmo.",v+"\\in\\mathbb R");
+    }
+    const logCosh=argument(a,"log"),targetLog=argument(b,"log");
+    if(logCosh==="cosh("+v+")"&&targetLog!==null&&/^[1-9]\d?$/.test(targetLog)){
+      const k=Number(targetLog);
+      if(k===1)return done(["0"],"cosh(x)≥1 y la igualdad ocurre exclusivamente en cero.",v+"\\in\\mathbb R");
+      const root=exact("log("+k+"+sqrt("+String(k*k-1)+"))");
+      return done([exact("-("+root+")"),root],"Se igualan los argumentos positivos; cosh es par y estrictamente creciente para x≥0, dando dos ramas opuestas.",v+"\\in\\mathbb R");
+    }
+    if(a==="e^"+v&&(b==="cosh("+v+")+sinh("+v+")"||b==="sinh("+v+")+cosh("+v+")")){
+      return {solutionsAlgebrite:[],truth:"identity",steps:[{id:"mixed-hyperbolic-identity",
+        latex:"e^{"+v+"}=\\cosh("+v+")+\\sinh("+v+")",
+        explanation:"Al sumar las definiciones (e^x+e^(-x))/2 y (e^x−e^(-x))/2 se obtiene e^x para todo x real."}]};
+    }
+    const tangentInverse=argument(a,"arctan")??argument(a,"atan");
+    if(tangentInverse==="e^"+v&&exact("("+b+")-pi/4")==="0"){
+      return done(["0"],"La arcotangente es inyectiva en los reales, tan(π/4)=1 y e^x=1 equivale a x=0.",v+"\\in\\mathbb R");
+    }
     if(b==="0"){
       const fs=factors(a);
       if(fs.length>1&&fs.some(f=>f.startsWith("log(")||f.startsWith("sqrt(")||f==="e^"+v)){
@@ -332,4 +359,71 @@ export function solveMixedRealSystem(equations:string[],variables:string[]):Mixe
     }
   }
   return null;
+}
+
+
+/** Exact finite roots for bounded mixed trig intervals. Only closed
+ * structural reductions with a proof of periodic completeness are supported. */
+export function solveMixedRealInterval(left:string,right:string,v:string,
+  interval:import("../parsing/constrainedEquationIntent").IntervalEquationIntent):Result|null{
+  if(v!==interval.variable||!/^[A-Za-z]$/.test(v))return null;
+  const {lower,upper,lowerClosed,upperClosed}=interval;
+  const l=normalize(left),r=normalize(right);
+  type Candidate={s:string;n:number};
+  let bases:Candidate[]|null=null,period=2*Math.PI,periodCoefficient=2,logMap=false,reason="";
+  const pi=(n:number,d=1):Candidate=>({s:exact("("+n+"*pi)/"+d),n:n*Math.PI/d});
+  const eq=(a:string,b:string)=>exact("("+a+")-("+b+")")==="0";
+  const s="sin("+v+")",c="cos("+v+")",t="tan("+v+")";
+  for(const [a,b] of [[l,r],[r,l]]){
+    if(argument(a,"log")===s&&b==="0"){
+      bases=[pi(1,2)];reason="ln(sin(x))=0 exige sin(x)=1, que satisface el dominio positivo.";
+    }else if((a==="e^("+s+")"||a==="exp("+s+")")&&b==="1"){
+      bases=[pi(0),pi(1)];reason="La exponencial es inyectiva; sin(x)=0.";
+    }else if(argument(a,"sqrt")===s&&eq(b,"1/2")){
+      const angle=Math.asin(1/4);
+      bases=[{s:"arcsin(1/4)",n:angle},{s:"pi-arcsin(1/4)",n:Math.PI-angle}];
+      reason="La raíz principal es no negativa y al cuadrar se obtiene sin(x)=1/4; se conservan ambas ramas.";
+    }else if(argument(a,"log")===t&&b==="0"){
+      bases=[pi(1,4)];period=Math.PI;periodCoefficient=1;reason="ln(tan(x))=0 exige tan(x)=1; las ramas se repiten cada π.";
+    }else if(a.includes(s)&&a.includes(c)&&b==="5"&&
+       eq(a,"4^("+s+"^2)+4^("+c+"^2)")){
+      bases=[pi(0),pi(1,2),pi(1),pi(3,2)];
+      reason="Con u=4^(sin²x), v=4^(cos²x), uv=4 y u+v=5; {u,v}={1,4}, por lo que sin²x∈{0,1}.";
+    }else if(argument(a,"sin")==="log("+v+")"&&b==="0"){
+      if(lower.value<=0)return null;
+      bases=[pi(0),pi(1)];logMap=true;
+      reason="Se usa u=ln(x) con x>0; sin(u)=0. Se enumeran los múltiplos de π y se invierte u.";
+    }else if(argument(a,"sqrt")===c&&b===c){
+      bases=[pi(0),pi(1,2),pi(3,2)];reason="La raíz principal impone cos(x)≥0. Al cuadrar, cos(x)∈{0,1}; ambas cumplen la original.";
+    }
+    if(bases!==null)break;
+  }
+  if(bases===null)return null;
+  const lo=logMap?Math.log(lower.value):lower.value,hi=logMap?Math.log(upper.value):upper.value;
+  if(!Number.isFinite(lo)||!Number.isFinite(hi)||Math.max(Math.abs(lo),Math.abs(hi))>64*Math.PI)return null;
+  const candidates:Candidate[]=[];
+  for(const base of bases){
+    const first=Math.floor((lo-base.n)/period)-1,last=Math.ceil((hi-base.n)/period)+1;
+    if(last-first>140)return null;
+    for(let k=first;k<=last;k++){
+      const shift=periodCoefficient*k;
+      const n=base.n+k*period,expr=shift===0?base.s:exact("("+base.s+")"+(shift<0?"-":"+")+Math.abs(shift)+"*pi");
+      const root=logMap?{s:exact("exp("+expr+")"),n:Math.exp(n)}:{s:expr,n};
+      const inside=(end:typeof lower,closed:boolean,side:number)=>{
+        const difference=side*(root.n-end.value);
+        if(Math.abs(difference)>1e-9*Math.max(1,Math.abs(end.value)))return difference>0;
+        // Never infer endpoint inclusion from a rounded comparison.
+        if(eq(root.s,end.exact))return closed;
+        return null;
+      };
+      const low=inside(lower,lowerClosed,1),high=inside(upper,upperClosed,-1);
+      if(low===null||high===null)return null;
+      if(low&&high&&!candidates.some(x=>eq(x.s,root.s)))candidates.push(root);
+    }
+  }
+  const rs=candidates.sort((a,b)=>a.n-b.n).map(x=>x.s);
+  return {solutionsAlgebrite:rs,steps:[{id:"mixed-interval-proof",latex:v+"\\in"+
+    (lowerClosed?"[":"(")+lower.exact+","+upper.exact+(upperClosed?"]":")"),
+    explanation:reason+" Se enumeran todas las traslaciones periódicas dentro del intervalo y se respetan sus extremos abiertos/cerrados."}],
+    ...(rs.length?{}:{truth:"contradiction" as const})};
 }
