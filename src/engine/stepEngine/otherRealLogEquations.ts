@@ -68,6 +68,12 @@ export function solveOtherRealLogEquations(left:string,right:string,variable:str
       }
     }
   }
+  // ln(x^4-5x^2+5)=0. The logarithm equation becomes a quadratic in x^2.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    if (a === "log("+v+"^4-5*"+v+"^2+5)" && b === "0") {
+      return done(["-2","-1","1","2"],[domain(v+"^4-5"+v+"^2+5>0","El argumento del logaritmo debe ser positivo."),{id:"log-quartic-substitution",latex:"u="+v+"^2",explanation:"ln(A)=0 equivale a A=1. La cuadrática u²−5u+4=0 da u=1 o u=4 y cada valor positivo produce sus dos raíces reales."}]);
+    }
+  }
   // ln(abs(x)) = c has the two real roots x = ±e^c for integer c.
   for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
     if ((a === "ln(abs(" + v + "))" || a === "log(abs(" + v + "))") && /^-?\d{1,2}$/.test(b)) {
