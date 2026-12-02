@@ -66,8 +66,9 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
     if (!exponent || target < 0) continue;
     const value = target * target - offset;
     if (value <= 0) return done([],"La raíz principal exige un radicando no negativo y el valor exponencial resultante debe ser positivo.","e^{kx+c}>0");
+    // The squared equation has one exponential value, so its real inverse is unique.
     const logarithm = value === 1 ? "0" : "log(" + value + ")";
-    const solution = exponent.c === 0 && exponent.k === 1 ? logarithm : "(" + logarithm + "-(" + exponent.c + "))/(" + exponent.k + ")";
+    const solution = exponent.k === 1 ? (exponent.c === 0 ? logarithm : logarithm + "-" + exponent.c) : "(" + logarithm + "-(" + exponent.c + "))/(" + exponent.k + ")";
     return done([solution],"Se conserva la raíz principal, se eleva al cuadrado y se invierte la exponencial positiva.","\\sqrt{e^{kx+c}-d}=" + target);
   }
   // b^sqrt(x)=t with b,t>0. The principal root requires x≥0 and
