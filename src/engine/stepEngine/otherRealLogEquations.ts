@@ -46,6 +46,19 @@ export function solveOtherRealLogEquations(left:string,right:string,variable:str
   const escaped=log.replace(/[()]/g,"\\$&");
   const domain=(latex:string,detail:string):Step=>({id:"log-domain",latex,explanation:detail});
   const done=(roots:string[],steps:Step[],approximate=false):Result=>({solutionsAlgebrite:roots,steps:[...steps,{id:"solutions",latex:roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "),explanation:approximate?"Aproximaciones numéricas mediante intervalos monótonos; no son expresiones exactas.":"Conjunto de soluciones exactas en el dominio real."}],...(approximate?{approximate:true}:{})});
+  // (x²-c) ln(x)=0. The logarithm restricts x to positives, so only
+  // the positive quadratic root and x=1 remain.
+  for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
+    const product = new RegExp("^\\(" + v + "\\^\\(2\\)-([0-9]{1,4})\\)\\*ln\\(" + v + "\\)$").exec(a);
+    if (product && b === "0") {
+      const radicand = Number(product[1]);
+      const root = Math.sqrt(radicand);
+      if (Number.isInteger(root)) {
+        const roots = [...new Set(["1", String(root)])].sort((x,y)=>Number(x)-Number(y));
+        return done(roots,[domain(v+">0","El logaritmo natural exige argumento positivo."),{id:"log-product-zero",latex:"("+v+"^2-"+radicand+")\\ln("+v+")=0",explanation:"Un producto es cero cuando uno de sus factores es cero. La raíz negativa del cuadrático queda fuera del dominio del logaritmo."}]);
+      }
+    }
+  }
   // ln(abs(x)) = c has the two real roots x = ±e^c for integer c.
   for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
     if ((a === "ln(abs(" + v + "))" || a === "log(abs(" + v + "))") && /^-?\d{1,2}$/.test(b)) {
