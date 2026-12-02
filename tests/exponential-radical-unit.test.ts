@@ -4,3 +4,8 @@ it("solves the principal exponential radical",()=>{
  const result=solveAlgebra("sqrt(e^x-1)","1","x");
  expect(result.solutionsAlgebrite).toEqual(["log(2)"]);
 });
+
+it("keeps the zero-target principal radical root exact",()=>{
+ const result=solveAlgebra("sqrt(e^x-1)","0","x");
+ expect(result.solutionsAlgebrite).toEqual(["0"]);
+});
