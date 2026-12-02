@@ -141,3 +141,89 @@ export function solveMixedRealEquation(left:string,right:string,v:string):Result
   }
   return null;
 }
+
+
+type MixedSystemResult={pairs:string[][];approximate:boolean;steps:Step[]};
+function combinedSides(s:string):[string,string]|null{
+  s=s.replace(/\s+/g,"");
+  if(!s.startsWith("("))return null;
+  let depth=0;
+  for(let i=0;i<s.length;i++){
+    if(s[i]==="(")depth++;else if(s[i]===")")depth--;
+    if(depth===0){
+      if(s.slice(i+1,i+3)!=="-("||!s.endsWith(")"))return null;
+      return [normalize(s.slice(1,i)),normalize(s.slice(i+2))];
+    }
+  }
+  return null;
+}
+function bisectMixed(f:(x:number)=>number,a:number,b:number):number{
+  let fa=f(a);
+  for(let i=0;i<100;i++){
+    const m=(a+b)/2,fm=f(m);
+    if(m===a||m===b||fm===0)return m;
+    if(Math.sign(fm)===Math.sign(fa)){a=m;fa=fm;}else b=m;
+  }
+  return (a+b)/2;
+}
+/** Real 2x2 mixed systems. Structural inversion and complete root counts,
+ * never a general nonlinear search or a linear fallback masquerading as one. */
+export function solveMixedRealSystem(equations:string[],variables:string[]):MixedSystemResult|null{
+  if(equations.length!==2||variables.length!==2||new Set(variables).size!==2||
+      !variables.every(v=>/^[A-Za-z]$/.test(v)))return null;
+  const [x,y]=variables;
+  const sides=equations.map(combinedSides);
+  if(sides.some(s=>s===null))return null;
+  const rows=sides as [string,string][];
+  const orientations=(row:[string,string])=>[row,[row[1],row[0]] as [string,string]];
+  const integer=(s:string)=>/^[+-]?\d{1,3}$/.test(s)?Number(s):null;
+  const done=(pairs:string[][],rule:string,latex:string,approximate=false):MixedSystemResult=>({
+    pairs,approximate,steps:[{id:"mixed-system-domain",latex,explanation:rule},
+      {id:"mixed-system-solutions",latex:pairs.length?pairs.map(p=>"("+p.join(",")+")").join(",\\quad "):"\\varnothing",explanation:"Conjunto completo de pares reales en el dominio común."}]
+  });
+  for(const [first,second] of [[rows[0],rows[1]],[rows[1],rows[0]]]){
+    for(const [a,b] of orientations(first))for(const [c,d] of orientations(second)){
+      const sum=integer(d),logTarget=argument(b,"log");
+      if((a==="log("+x+")+log("+y+")"||a==="log("+y+")+log("+x+")")&&
+          (c===x+"+"+y||c===y+"+"+x)&&sum!==null&&logTarget!==null){
+        const product=integer(logTarget);
+        if(product===null)continue;
+        if(product<=0||sum<=0)return done([],"Los dos argumentos logarítmicos son positivos; su suma y producto deben ser positivos.",x+">0,\\quad "+y+">0");
+        const delta=sum*sum-4*product;
+        if(delta<0)return done([],"El discriminante de la cuadrática de suma y producto es negativo.",x+">0,\\quad "+y+">0");
+        const root=(sign:string)=>exact("("+sum+sign+"sqrt("+delta+"))/2");
+        const u=root("-"),v=root("+");
+        return done(delta===0?[[u,v]]:[[u,v],[v,u]],"La suma de logaritmos implica producto positivo; las dos raíces de la cuadrática dan todas las permutaciones compatibles.",x+">0,\\quad "+y+">0");
+      }
+      const diff=integer(d),difference=c===x+"-"+y?diff:c===y+"-"+x&&diff!==null?-diff:null;
+      if(difference!==null&&(a==="e^"+x+"*e^"+y||a==="e^"+y+"*e^"+x)){
+        const m=/^(?:e\^([+-]?\d{1,3})|exp\(([+-]?\d{1,3})\))$/.exec(b);
+        if(m){
+          const total=Number(m[1]??m[2]);
+          return done([[exact("("+total+"+"+"("+difference+"))/2"),exact("("+total+"-("+difference+"))/2")]],"La exponencial es inyectiva y el producto de exponenciales se convierte en suma de exponentes. Se resuelve el sistema lineal resultante.",x+","+y+"\\in\\mathbb R");
+        }
+      }
+      const radicalSum=integer(b);
+      if(difference!==null&&radicalSum!==null&&(a==="sqrt("+x+")+sqrt("+y+")"||a==="sqrt("+y+")+sqrt("+x+")")){
+        if(radicalSum<0||Math.abs(difference)>radicalSum*radicalSum)return done([],"Las raíces principales son no negativas; la diferencia de sus cuadrados no puede superar el cuadrado de la suma.",x+"\\ge0,\\quad "+y+"\\ge0");
+        if(radicalSum===0)return done([["0","0"]],"Dos raíces principales no negativas suman cero únicamente si ambas son cero.",x+"\\ge0,\\quad "+y+"\\ge0");
+        const u=exact("("+radicalSum+"+("+difference+")/"+radicalSum+")/2"),v=exact("("+radicalSum+"-("+difference+")/"+radicalSum+")/2");
+        return done([[exact("("+u+")^2"),exact("("+v+")^2")]],"Con u=√x y v=√y, u+v=s y (u−v)s=d; ambos son no negativos y se elevan al cuadrado.",x+"\\ge0,\\quad "+y+"\\ge0");
+      }
+      for(const [independent,dependent] of [[x,y],[y,x]]){
+        if(a!==dependent||b!=="e^"+independent||c!==dependent)continue;
+        const m=new RegExp("^"+independent+"([+-]\\d{1,2})?$").exec(d);
+        if(!m)continue;
+        const k=Number(m[1]??0);
+        if(Math.abs(k)>10)continue;
+        if(k<1)return done([],"exp(t)−t alcanza su mínimo 1 en t=0.",independent+"\\in\\mathbb R");
+        const order=(u:string,v:string)=>independent===x?[u,v]:[v,u];
+        if(k===1)return done([order("0","1")],"El mínimo 1 de exp(t)−t se alcanza únicamente en cero.",independent+"\\in\\mathbb R");
+        const f=(t:number)=>Math.exp(t)-t-k;
+        const roots=[bisectMixed(f,-k,0),bisectMixed(f,0,16)];
+        return done(roots.map(t=>order(t.toPrecision(15),(t+k).toPrecision(15))),"exp(t)−t−k decrece hasta 0 y crece después; sus dos intervalos monótonos tienen exactamente una raíz cada uno.",independent+"\\in\\mathbb R",true);
+      }
+    }
+  }
+  return null;
+}
