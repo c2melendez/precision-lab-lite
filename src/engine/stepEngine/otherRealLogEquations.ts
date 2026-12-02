@@ -46,6 +46,13 @@ export function solveOtherRealLogEquations(left:string,right:string,variable:str
   const escaped=log.replace(/[()]/g,"\\$&");
   const domain=(latex:string,detail:string):Step=>({id:"log-domain",latex,explanation:detail});
   const done=(roots:string[],steps:Step[],approximate=false):Result=>({solutionsAlgebrite:roots,steps:[...steps,{id:"solutions",latex:roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "),explanation:approximate?"Aproximaciones numéricas mediante intervalos monótonos; no son expresiones exactas.":"Conjunto de soluciones exactas en el dominio real."}],...(approximate?{approximate:true}:{})});
+  // ln(abs(x)) = c has the two real roots x = ±e^c for integer c.
+  for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
+    if ((a === "ln(abs(" + v + "))" || a === "log(abs(" + v + "))") && /^-?\d{1,2}$/.test(b)) {
+      const magnitude = exact("exp(" + b + ")");
+      return done(["-(" + magnitude + ")", magnitude],[domain(v+"\\ne0","El valor absoluto debe ser distinto de cero para que exista el logaritmo."),{id:"log-absolute-inversion",latex:"|"+v+"|=e^{"+b+"}",explanation:"Se aplica la exponencial y se resuelven las dos posibilidades del valor absoluto."}]);
+    }
+  }
   for(const [a,b] of [[l,r],[r,l]]){
     // log(x)^2 + B log(x) + C = 0; integer roots only, exact factoring.
     const q=new RegExp("^"+escaped+"\\^2([+-]\\d{1,3})\\*?"+escaped+"([+-]\\d{1,4})$").exec(a);
