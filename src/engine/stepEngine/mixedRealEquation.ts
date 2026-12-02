@@ -2,7 +2,7 @@ import {evaluate} from "../algebriteClient";
 import type {Step} from "../../types";
 import {solveRealExponentialEquation} from "./realExponentialEquation";
 
-type Result={steps:Step[];solutionsAlgebrite:string[];truth?:"contradiction";approximate?:boolean};
+type Result={steps:Step[];solutionsAlgebrite:string[];truth?:"contradiction"|"identity";approximate?:boolean};
 type Poly=number[];
 function unwrap(s:string):string {
   s=s.replace(/\s+/g,"").replace(/\^(\(\d+\))/g,m=>"^"+m.slice(2,-1));
@@ -189,6 +189,33 @@ export function solveMixedRealEquation(left:string,right:string,v:string):Result
     ...(rs.length?{}:{truth:"contradiction" as const}),...(approximate?{approximate:true}:{})
   });
   for(const [a,b] of [[l,r],[r,l]]){
+    if(a===v&&b==="cos("+v+")"){
+      const f=(t:number)=>t-Math.cos(t);
+      const root=bisectMixed(f,-1,1);
+      return done([root.toPrecision(15)],"Toda raíz pertenece a [-1,1] por el rango del coseno. Allí x−cos(x) es estrictamente creciente (1+sin(x)>0) y cambia de signo; existe una sola raíz.",v+"\\in[-1,1]",true);
+    }
+    const negativeExp=["e^(-"+v+")","e^(-1*"+v+")","exp(-"+v+")"];
+    if(negativeExp.some(q=>a==="e^"+v+"-"+q)&&/^[+-]?\d{1,2}$/.test(b)){
+      const k=Number(b);
+      return done([exact("log(("+k+"+sqrt("+String(k*k+4)+"))/2)")],
+        "Con u=e^x>0 se obtiene u²−ku−1=0. El producto de sus raíces es negativo, por lo que solo una es positiva y admite logaritmo.",v+"\\in\\mathbb R");
+    }
+    const logCosh=argument(a,"log"),targetLog=argument(b,"log");
+    if(logCosh==="cosh("+v+")"&&targetLog!==null&&/^[1-9]\d?$/.test(targetLog)){
+      const k=Number(targetLog);
+      if(k===1)return done(["0"],"cosh(x)≥1 y la igualdad ocurre exclusivamente en cero.",v+"\\in\\mathbb R");
+      const root=exact("log("+k+"+sqrt("+String(k*k-1)+"))");
+      return done([exact("-("+root+")"),root],"Se igualan los argumentos positivos; cosh es par y estrictamente creciente para x≥0, dando dos ramas opuestas.",v+"\\in\\mathbb R");
+    }
+    if(a==="e^"+v&&(b==="cosh("+v+")+sinh("+v+")"||b==="sinh("+v+")+cosh("+v+")")){
+      return {solutionsAlgebrite:[],truth:"identity",steps:[{id:"mixed-hyperbolic-identity",
+        latex:"e^{"+v+"}=\\cosh("+v+")+\\sinh("+v+")",
+        explanation:"Al sumar las definiciones (e^x+e^(-x))/2 y (e^x−e^(-x))/2 se obtiene e^x para todo x real."}]};
+    }
+    const tangentInverse=argument(a,"arctan")??argument(a,"atan");
+    if(tangentInverse==="e^"+v&&exact("("+b+")-pi/4")==="0"){
+      return done(["0"],"La arcotangente es inyectiva en los reales, tan(π/4)=1 y e^x=1 equivale a x=0.",v+"\\in\\mathbb R");
+    }
     if(b==="0"){
       const fs=factors(a);
       if(fs.length>1&&fs.some(f=>f.startsWith("log(")||f.startsWith("sqrt(")||f==="e^"+v)){
