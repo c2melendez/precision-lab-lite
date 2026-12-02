@@ -74,6 +74,16 @@ export function solveOtherRealLogEquations(left:string,right:string,variable:str
       return done(["-2","-1","1","2"],[domain(v+"^4-5"+v+"^2+5>0","El argumento del logaritmo debe ser positivo."),{id:"log-quartic-substitution",latex:"u="+v+"^2",explanation:"ln(A)=0 equivale a A=1. La cuadrática u²−5u+4=0 da u=1 o u=4 y cada valor positivo produce sus dos raíces reales."}]);
     }
   }
+  // ln(x²-c)=ln(d). Equality is injective on positive arguments, so the
+  // original domain is retained before solving the resulting quadratic.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    const match = new RegExp("^log\\("+v+"\\^2-([1-9]\\d{0,3})\\)$").exec(a);
+    if (match && /^log\(\d{1,4}\)$/.test(b)) {
+      const radicand=Number(match[1])+Number(b.slice(4,-1));
+      const root=Math.sqrt(radicand);
+      if (Number.isInteger(root)) return done(["-"+root,String(root)],[domain(v+"^2-"+match[1]+">0","Ambos argumentos logarítmicos deben ser positivos."),{id:"equal-logarithms-quadratic",latex:v+"^2-"+match[1]+"="+b.slice(4,-1),explanation:"El logaritmo natural es inyectivo en los positivos. Se igualan los argumentos y se conservan las raíces que respetan el dominio original."}]);
+    }
+  }
   // ln(abs(x)) = c has the two real roots x = ±e^c for integer c.
   for (const [a,b] of [[left.replace(/\s+/g, ""),right.replace(/\s+/g, "")],[right.replace(/\s+/g, ""),left.replace(/\s+/g, "")]]) {
     if ((a === "ln(abs(" + v + "))" || a === "log(abs(" + v + "))") && /^-?\d{1,2}$/.test(b)) {
