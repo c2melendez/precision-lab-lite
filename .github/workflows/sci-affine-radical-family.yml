@@ -1,0 +1,25 @@
+name: SCI affine radical family regression
+on:
+  push:
+    branches: [sci/dep-general-affine-radical-20261203, sci/dep07-08-consolidate-20261203]
+    paths: ['src/engine/inequality.ts','tests/affineRadicalFamily.audit.test.ts','.github/workflows/sci-affine-radical-family.yml']
+  pull_request:
+    paths: ['src/engine/inequality.ts','tests/affineRadicalFamily.audit.test.ts','.github/workflows/sci-affine-radical-family.yml']
+permissions:
+  contents: read
+jobs:
+  affine-radical:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bash scripts/certification/frontend-runner.sh install
+      - run: bash scripts/certification/frontend-runner.sh typecheck
+      - run: npx vitest run tests/affineRadicalFamily.audit.test.ts tests/logExpEcM01to14.audit.test.ts --reporter=default --reporter=junit --outputFile=affine-radical.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affine-radical-native
+          path: affine-radical.xml

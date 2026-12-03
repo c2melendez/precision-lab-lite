@@ -88,7 +88,53 @@ function reduceRealTranscendentalInequality(diff: string, op: InequalityOperator
     result(lo+" "+(lc?"<=":"<")+" "+v+" "+(hc?"<=":"<")+" "+hi,latex,why);
 
   // Radical reductions preserve the real branch before squaring.
-  if(match("sqrt(@-2)","3","<"))return bounded("2","11",true,false,"[2,11)","Dominio x≥2; elevar al cuadrado da x-2<9.");
+  // General real affine radical family: sqrt(A*x+B) relation C.
+  // Integer coefficients are exact and bounded, so endpoint arithmetic
+  // is rational. Work in the monotone radicand coordinate, then invert
+  // the affine map (including reversal for negative slope). No sampling.
+  const affine=(input:string):{a:number,b:number}|null=>{
+    const m=new RegExp("^([+-]?(?:[0-9]{1,3}\\*)?)"+v+"([+-][0-9]{1,3})?$").exec(strip(input));
+    if(!m)return null;
+    const a=m[1]==="-"?-1:m[1]===""||m[1]==="+"?1:Number(m[1].replace("*",""));
+    const b=Number(m[2]??0);
+    return Number.isInteger(a)&&a!==0?{a,b}:null;
+  };
+  const gcd=(a:number,b:number):number=>b===0?Math.abs(a):gcd(b,a%b);
+  const endpoint=(t:number,A:number,B:number):string=>{
+    let n=t-B,d=A;
+    if(d<0){n=-n;d=-d;}
+    const g=gcd(n,d);n/=g;d/=g;
+    return d===1?String(n):n+"/"+d;
+  };
+  const affineRadical=(left:string,right:string,o:InequalityOperator):InequalityResult|null=>{
+    const m=/^sqrt\((.+)\)$/.exec(left);
+    if(!m||!/^[-+]?[0-9]{1,3}$/.test(right))return null;
+    const p=affine(m[1]);if(!p)return null;
+    const {a:A,b:B}=p,C=Number(right);
+    const empty=()=>result("∅","\\varnothing","Dominio del radical real: radicando no negativo; el rango excluye la comparación indicada.");
+    let lo=0,hi=Infinity,lc=true,hc=false;
+    if(o==="<"||o==="<="){
+      if(C<0||(C===0&&o==="<"))return empty();
+      hi=C*C;hc=o==="<=";
+    }else if(C>0||C===0&&o===">"){
+      lo=C*C;lc=o===">=";
+    }
+    const why="Dominio A·x+B≥0. La raíz cuadrada real es creciente y no negativa; transformar el límite de rango y aplicar la inversa afín, invirtiendo el orden si A<0.";
+    if(lo===hi){
+      const q=endpoint(lo,A,B);
+      return lc&&hc?result(v+" = "+q,"\\{"+q+"\\}",why):empty();
+    }
+    if(hi===Infinity){
+      const q=endpoint(lo,A,B);
+      return A>0?ray(q,true,lc,(lc?"[":"(")+q+",\\infty)",why):
+        ray(q,false,lc,"(-\\infty,"+q+(lc?"]":")"),why);
+    }
+    const low=endpoint(A>0?lo:hi,A,B),high=endpoint(A>0?hi:lo,A,B);
+    const l=A>0?lc:hc,h=A>0?hc:lc;
+    return bounded(low,high,l,h,(l?"[":"(")+low+","+high+(h?"]":")"),why);
+  };
+  const generalRadical=affineRadical(a,b,op)??affineRadical(b,a,rev[op]);
+  if(generalRadical)return generalRadical;
   if(match("(@)^(1/(3))","2","<"))return ray("8",false,false,"(-\\infty,8)","La raíz cúbica real es creciente en R.");
   if(match("(1)/(sqrt(@))","(1)/(2)","<"))return ray("4",true,false,"(4,\\infty)","En x>0, multiplicar por la raíz positiva da sqrt(x)>2.");
   if(match("sqrt(@^(2)-1)","2",">="))return result(v+" <= -sqrt(5) o "+v+" >= sqrt(5)","(-\\infty,-\\sqrt5]\\cup[\\sqrt5,\\infty)","Ambos lados no negativos: x²≥5, dentro del dominio.");
