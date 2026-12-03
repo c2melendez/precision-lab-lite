@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 676,
+  "revision": 677,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -55,9 +55,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-DEP-RECOVER-NATIVE-LER-AND-ADJUDICATE",
+    "id": "SCI-DEP-CHECKPOINT-S19-AND-CLOSE-ACCEPTANCE-GAPS",
     "status": "IN_PROGRESS",
-    "action": "Revisar Plus run47083682001 por ID y rama real; corregir rojos sin alterar fuente. Integrar verificador de archivos Lite junto con siguiente lote LM-M/T, mantener S25 fresco; recuperar S19 selectivamente tras concluir campaña y reconciliar SG28; adjudicar por contrato/oráculo independiente, no transferir PASS."
+    "action": "Verificar piloto S19 histórico 47110582259 por recibos individuales y conservar 392 previos; continuar campaña Plus 47071491841 sin reiniciar. Consolidar Plus candidato ee0a613ff4d59e9847ee1c08f75a4be86e33550b tras gates; auditar contrato/denominadores y completar LER paramétrico/multivariable solo con capacidad y autoridad declaradas."
   },
   "blockers": [
     {
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03",
+  "updated_utc": "2026-12-03T12:57:22.282Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1570,6 +1570,68 @@
         "pace_decision": "MEASURE_NO_NEW_ACCEPTED_WINDOWS"
       },
       "authority": "ARCHIVE_INTEGRITY_ONLY_NO_PASS_NO_REUSE"
+    },
+    "sci_dep_canonical_111": {
+      "technical_head": "ac3ee0aca8809e720b7356d0fb1cf396efe47191",
+      "tree": "c223b14e9e37c189842a17b2a7a6ccb740a0ff17",
+      "pr": 111,
+      "prior_pr110_merge": "f2878de2d87a10e7be88ca7e17df97e5a6f47098",
+      "candidate": "507dbabdf671a9efade6e47979db7f3745926760",
+      "tested_checkout": "08fa78ebf19ba20164c1680b5105aecf1bf9aac9",
+      "workflow_success": 19,
+      "cumulative": {
+        "run": 47107692701,
+        "job": 144257763658,
+        "passed": 3466,
+        "expected_fail": 10,
+        "todo": 34
+      },
+      "ler": {
+        "run": 47107692977,
+        "job": 144257763939,
+        "positive": 255,
+        "unmapped": 285,
+        "review": 540,
+        "pass": 0
+      },
+      "security": {
+        "run": 47107692749,
+        "status": "SUCCESS"
+      },
+      "core_probe": {
+        "producer_run": 47107692733,
+        "consumer_run": 47107692701,
+        "hint": "MISMATCH",
+        "wait_seconds": 22.906,
+        "reuse": false,
+        "prior_wait_budget_seconds": 90,
+        "authority": "DIAGNOSTIC_ONLY"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "raw_rows": 3457,
+        "recording_examples": 6,
+        "cohort_sha256": "220241c4d87421bd373fb12b2beb33ccbedc7a4fd89b40a81bb5b43c043d6067",
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "net_accepted_delta": null,
+        "eligible_pace_windows": 0
+      },
+      "plus": {
+        "candidate": "ee0a613ff4d59e9847ee1c08f75a4be86e33550b",
+        "ler_run": 47103301738,
+        "positive": 255,
+        "unmapped": 285,
+        "archive_integrity_run": 47106629549,
+        "s19_current": 47071491841,
+        "s19_historical_recovered": 392,
+        "s19_historical_partition": 400,
+        "s19_pilot": 47110582259,
+        "acceptance": "REVIEW_REQUIRED"
+      },
+      "new_contractual_pass": 0,
+      "global": "OPEN"
     }
   },
   "pending_tr324_v2": {
@@ -2167,5 +2229,5 @@
       }
     }
   },
-  "reconciled_head_sha": "95e24245da99aaffc1b438952842fd4a7b4ff066"
+  "reconciled_head_sha": "ac3ee0aca8809e720b7356d0fb1cf396efe47191"
 }
