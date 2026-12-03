@@ -9,6 +9,11 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/s25-security.yml"
+      - "scripts/certification/adjudicate.py"
+      - "scripts/certification/batch_v2.py"
+      - "scripts/certification/core_receipt.py"
+      - ".github/workflows/certification-ler-v2.yml"
+      - ".github/workflows/sci-adjudication-contract.yml"
   push:
     branches: [main, master]
     paths:
