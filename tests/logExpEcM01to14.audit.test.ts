@@ -552,3 +552,24 @@ describe("LER LM-M/T nonparametric literal limits",()=>{
    expect(lmReadValue(calcLimit("exp(-4*t)*cos(t)","t","oo",Infinity,"both").resultLatex)).toBe(0);
  });
 });
+
+
+describe("LER reciprocal power poles: symbolic sign and parity",()=>{
+ for(const [expr,side,want] of [
+   ["3/t^4","both",Infinity],["3/t^3","right",Infinity],
+   ["3/t^3","left",-Infinity],["-2/t^4","both",-Infinity],
+   ["-2/t^5","right",-Infinity],["-2/t^5","left",Infinity],
+ ] as [string,LMDir,number][])it(expr+" "+side,()=>{
+   const result=calcLimit(expr,"t","0",0,side);
+   expect(result.confidence).toBe("SYMBOLIC");
+   expect(lmReadValue(result.resultLatex)).toBe(want);
+ });
+ it("odd pole has no two-sided limit",()=>{
+   let caught:unknown;
+   try{calcLimit("7/t^9","t","0",0,"both");}catch(err){caught=err;}
+   expect(caught).toMatchObject({message:expect.stringMatching(/no existe.*laterales/i)});
+ });
+ it("a non-pole is not made infinite",()=>{
+   expect(lmReadValue(calcLimit("3/t^4","t","1",1,"both").resultLatex)).toBe(3);
+ });
+});

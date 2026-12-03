@@ -168,6 +168,19 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   };
   const answer=(value:string,reason:string)=>({value,reason});
   const at=(p:string,d:LimitDirection|"any"="any")=>point===p&&(d==="any"||dir===d);
+  // A reciprocal power pole is not a large finite numeric estimate.
+  // Prove divergence from integer parity and the sign of the numerator.
+  const positivePole=family("sciCoefficient/@^sciPower");
+  const negativePole=family("-sciCoefficient/@^sciPower");
+  const pole=positivePole??negativePole;
+  if(at("0")&&pole){
+    const odd=/[13579]$/.test(pole[2]);
+    if(odd&&dir==="both"){
+      throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: límites laterales de signo opuesto."} as AppError;
+    }
+    const negative=Boolean(negativePole)!==(odd&&dir==="left");
+    return answer(negative?"-\\infty":"+\\infty","Un recíproco de potencia entera positiva diverge; la paridad y el signo determinan el lateral.");
+  }
   // exp(g log f): bounded families with real positive bases in the relevant
   // punctured neighborhood. Coefficients are derived from the structure,
   // not from a source-row lookup.
