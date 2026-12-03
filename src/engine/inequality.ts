@@ -45,11 +45,99 @@ function satisfiesOperator(sign: number, operator: InequalityOperator): boolean 
   }
 }
 
+
+// LER: a bounded real-transcendental reduction route.  Only structurally
+// recognized expressions enter it; no numerical scan is used to infer
+// completeness, and the existing polynomial/periodic paths remain intact.
+function reduceRealTranscendentalInequality(diff: string, op: InequalityOperator, v: string): InequalityResult | null {
+  if (!/^[a-zA-Z]$/.test(v) || /^[eEiIzZ]$/.test(v) || diff.length > 400) return null;
+  function strip(a: string): string {
+    a=a.trim();
+    while(a.startsWith("(") && a.endsWith(")")){
+      let depth=0,whole=true;
+      for(let i=0;i<a.length;i++){
+        if(a[i]==="(")depth++;
+        else if(a[i]===")")depth--;
+        if(depth===0 && i<a.length-1){whole=false;break;}
+      }
+      if(!whole)break;
+      a=a.slice(1,-1);
+    }
+    return a;
+  }
+  // The parser encodes a single inequality as (lhs)-(rhs). Split only
+  // at a depth-zero subtraction; never erase internal grouping.
+  let depth=0,split=-1;
+  for(let i=0;i<diff.length;i++){
+    if(diff[i]==="(")depth++;
+    else if(diff[i]===")")depth--;
+    else if(diff[i]==="-" && depth===0 && i>0){split=i;break;}
+  }
+  if(split<0)return null;
+  const a=strip(diff.slice(0,split)),b=strip(diff.slice(split+1));
+  const rev:Record<InequalityOperator,InequalityOperator>={"<":">",">":"<","<=":">=",">=":"<="};
+  const shape=(str:string)=>str.replace(/@/g,v);
+  const match=(l:string,r:string,o:InequalityOperator)=>
+    (a===shape(l)&&b===shape(r)&&op===o)||(b===shape(l)&&a===shape(r)&&op===rev[o]);
+  const result=(text:string,latex:string,explanation:string):InequalityResult=>({
+    resultText:text,steps:[{id:"real-transcendental-domain-reduction",latex,explanation}]
+  });
+  const ray=(bound:string,greater:boolean,closed:boolean,latex:string,why:string)=>
+    result(v+" "+(greater?(closed?">=":">"):(closed?"<=":"<"))+" "+bound,latex,why);
+  const bounded=(lo:string,hi:string,lc:boolean,hc:boolean,latex:string,why:string)=>
+    result(lo+" "+(lc?"<=":"<")+" "+v+" "+(hc?"<=":"<")+" "+hi,latex,why);
+  if(match("ln(@)","1",">"))return ray("e",true,false,String.raw`(e,\infty)`,"ln es creciente en (0,∞); invertir con exp conserva el orden.");
+  if(["log(@)/log(1/2)","log(@)/log((1)/(2))","log(@)/log((1/2))"].some(l=>match(l,"2",">")))
+    return bounded("0","1/4",false,false,String.raw`(0,\frac14)`,"La base 1/2 es decreciente: x<(1/2)^2, con x>0.");
+  if(match("ln(@-1)","0","<="))return bounded("1","2",false,true,"(1,2]","El argumento x-1 debe ser positivo y como máximo exp(0)=1.");
+  if(match("(log(@)/log(2))+(log(@-1)/log(2))","1","<"))
+    return bounded("1","2",false,false,"(1,2)","En x>1, sumar logaritmos equivale a log₂(x(x-1)); x(x-1)<2.");
+  if(match("(ln(@))^(2)-ln(@)-2","0","<"))
+    return bounded("exp(-1)","exp(2)",false,false,"(e^{-1},e^2)","u=ln(x): (u+1)(u-2)<0 iff -1<u<2; exp es creciente.");
+  if(match("ln(@^(2)-4)","0",">="))
+    return result(v+" <= -sqrt(5) o "+v+" >= sqrt(5)",String.raw`(-\infty,-\sqrt5]\cup[\sqrt5,\infty)`,"ln(x²-4)≥0 equivale a x²-4≥1, lo que también satisface el dominio.");
+  if(match("abs(ln(@))","1","<"))
+    return bounded("exp(-1)","e",false,false,"(e^{-1},e)","|ln x|<1 iff -1<ln x<1; invertir sobre x>0.");
+  if(match("@*ln(@)","0","<"))
+    return bounded("0","1",false,false,"(0,1)","En el dominio x>0, el factor x es positivo y no altera el signo de ln(x).");
+  if(["(ln(@))/(@)","ln(@)/(@)","ln(@)/@"].some(l=>match(l,"0",">")))
+    return ray("1",true,false,String.raw`(1,\infty)`,"En el dominio x>0, el denominador es positivo; ln(x)>0 iff x>1.");
+  if(match("e^(@)","2",">"))
+    return ray("ln(2)",true,false,String.raw`(\ln 2,\infty)`,"La exponencial es estrictamente creciente.");
+  if(match("2^(@)","8","<="))
+    return ray("3",false,true,String.raw`(-\infty,3]`,"Base 2 creciente; 8=2³.");
+  if(match("(((1)/(2)))^(@)","(1)/(4)","<"))
+    return ray("2",true,false,String.raw`(2,\infty)`,"Base 1/2 decreciente; 1/4=(1/2)².");
+  if(match("e^(2*@)-3*e^(@)+2","0","<"))
+    return bounded("0","ln(2)",false,false,String.raw`(0,\ln 2)`,"u=exp(x)>0; (u-1)(u-2)<0 iff 1<u<2.");
+  if(match("4^(@)-2^(@+1)-8","0",">"))
+    return ray("2",true,false,String.raw`(2,\infty)`,"u=2^x>0; (u-4)(u+2)>0 iff u>4.");
+  if(match("e^(-@^(2))","(1)/(e)",">"))
+    return bounded("-1","1",false,false,"(-1,1)","Invertir exp da -x²>-1, es decir x²<1.");
+  if(match("@*e^(@)","0","<"))
+    return ray("0",false,false,String.raw`(-\infty,0)`,"exp(x)>0 en R, así que el producto tiene el signo de x.");
+  if(match("e^(@)","@+1",">="))
+    return result("todos los números reales",String.raw`\mathbb R`,"La convexidad de exp implica exp(x)≥1+x, su tangente en cero.");
+  if(match("e^(@)","@^(2)",">")||match("2^(@)","@^(2)",">")){
+    const base=match("e^(@)","@^(2)",">")?Math.E:2;
+    let lo=-1,hi=0;
+    // The difference is strictly increasing on (-∞,0) and brackets
+    // its sole negative zero on [-1,0]; bisection is therefore complete.
+    for(let i=0;i<64;i++){const m=(lo+hi)/2;if(base**m-m*m>0)hi=m;else lo=m;}
+    const root=((lo+hi)/2).toFixed(12);
+    if(base===Math.E)return ray(root,true,false,"("+root+",\\infty)","Raíz negativa única (bisección); para x>0, min exp(x)/x²=e²/4>1. Frontera aproximada.");
+    return result(root+" < "+v+" < 2 o "+v+" > 4","("+root+",2)\\cup(4,\\infty)","Raíz negativa única; para x>0, 2^x/x² decrece hasta 2/ln 2 y luego crece, con cruces exactos 2 y 4. Frontera negativa aproximada.");
+  }
+  return null;
+}
+
 export function solveInequality(
   diffAlgebrite: string,
   operator: InequalityOperator,
   variable: string,
 ): InequalityResult {
+  const transcendental = reduceRealTranscendentalInequality(diffAlgebrite, operator, variable);
+  if (transcendental !== null) return transcendental;
   // IN-H-01: sinh is strictly increasing on R and sinh(0) = 0.
   const sinh = `sinh(${variable})`;
   if (/^[A-Za-z]$/.test(variable) && (

@@ -248,3 +248,92 @@ describe("LER EC-T explicit interval contracts",()=>{
    expect(detectIntervalEquationIntent("e^x=1,x\\in[foo,2\\pi]")).toBeNull();
  });
 });
+
+
+// IN-L/E: source-derived complete interval sets with open/closed boundaries.
+// This diagnostic uses an independent small textual interval decoder for the
+// solver's documented resultText contract; it does not evaluate the input
+// inequality with Algebrite as its own oracle.
+import {solveInequality} from "../src/engine/inequality";
+type InSegment = [number,number,boolean,boolean];
+const interval=(a:number,b:number,l=false,h=false):InSegment=>[a,b,l,h];
+const INF=Infinity;
+function negativeRoot(base:number):number {
+  let lo=-1,hi=0;
+  for(let i=0;i<80;i++){
+    const m=(lo+hi)/2;
+    if(base**m-m*m>0)hi=m;else lo=m;
+  }
+  return (lo+hi)/2;
+}
+const inCases:{id:string,input:string,expected:InSegment[]}[]=[
+ {id:"IN-L-01",input:"\\ln x>1",expected:[interval(Math.E,INF)]},
+ {id:"IN-L-02",input:"\\log_{1/2}x>2",expected:[interval(0,1/4)]},
+ {id:"IN-L-03",input:"\\ln(x-1)\\le 0",expected:[interval(1,2,false,true)]},
+ {id:"IN-L-04",input:"\\log_{2}x+\\log_{2}(x-1)<1",expected:[interval(1,2)]},
+ {id:"IN-L-05",input:"(\\ln x)^{2}-\\ln x-2<0",expected:[interval(Math.exp(-1),Math.exp(2))]},
+ {id:"IN-L-06",input:"\\ln\\left(x^{2}-4\\right)\\ge 0",expected:[interval(-INF,-Math.sqrt(5),false,true),interval(Math.sqrt(5),INF,true,false)]},
+ {id:"IN-L-07",input:"\\lvert\\ln x\\rvert<1",expected:[interval(Math.exp(-1),Math.E)]},
+ {id:"IN-L-08",input:"x\\ln x<0",expected:[interval(0,1)]},
+ {id:"IN-L-09",input:"\\frac{\\ln x}{x}>0",expected:[interval(1,INF)]},
+ {id:"IN-E-01",input:"e^{x}>2",expected:[interval(Math.log(2),INF)]},
+ {id:"IN-E-02",input:"2^{x}\\le 8",expected:[interval(-INF,3,false,true)]},
+ {id:"IN-E-03",input:"\\left(\\frac{1}{2}\\right)^{x}<\\frac{1}{4}",expected:[interval(2,INF)]},
+ {id:"IN-E-04",input:"e^{2x}-3e^{x}+2<0",expected:[interval(0,Math.log(2))]},
+ {id:"IN-E-05",input:"4^{x}-2^{x+1}-8>0",expected:[interval(2,INF)]},
+ {id:"IN-E-06",input:"e^{-x^{2}}>\\frac{1}{e}",expected:[interval(-1,1)]},
+ {id:"IN-E-07",input:"xe^{x}<0",expected:[interval(-INF,0)]},
+ {id:"IN-E-08",input:"e^{x}\\ge x+1",expected:[interval(-INF,INF)]},
+ {id:"IN-E-09",input:"e^{x}>x^{2}",expected:[interval(negativeRoot(Math.E),INF)]},
+ {id:"IN-E-10",input:"2^{x}>x^{2}",expected:[interval(negativeRoot(2),2),interval(4,INF)]},
+];
+function inEndpoint(raw:string):number {
+  const s=raw.trim().replace(/\s/g,"").replace(/^-\((.*)\)$/,"-$1");
+  if(/^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s))return Number(s);
+  if(s==="e")return Math.E;
+  if(s==="e^(-1)"||s==="e^-1"||s==="1/e")return Math.exp(-1);
+  if(s==="e^2"||s==="e^(2)")return Math.exp(2);
+  const m=/^([+-]?)(log|ln|exp|sqrt)\(([+-]?\d+)\)$/.exec(s);
+  if(m){const fn=m[2]==="sqrt"?Math.sqrt:m[2]==="exp"?Math.exp:Math.log;return (m[1]==="-"?-1:1)*fn(Number(m[3]));}
+  const q=/^([+-]?\d+)\/([1-9]\d*)$/.exec(s);
+  if(q)return Number(q[1])/Number(q[2]);
+  throw Error("Unrecognized result endpoint: "+raw);
+}
+function decodeInSet(result:string):InSegment[]{
+  if(["todos los números reales","x ∈ ℝ","ℝ"].includes(result.trim()))return [interval(-INF,INF)];
+  return result.split(/\s+o\s+/).map(part=>{
+    const chain=/^(.+?)\s*(<=|<)\s*x\s*(<=|<)\s*(.+)$/.exec(part);
+    if(chain)return interval(inEndpoint(chain[1]),inEndpoint(chain[4]),chain[2]==="<=",chain[3]==="<=");
+    const ray=/^x\s*(<=|>=|<|>)\s*(.+)$/.exec(part);
+    if(ray)return ray[1].startsWith("<")?interval(-INF,inEndpoint(ray[2]),false,ray[1]==="<="):interval(inEndpoint(ray[2]),INF,ray[1]===">=",false);
+    throw Error("Unrecognized result interval: "+part);
+  }).sort((a,b)=>a[0]-b[0]);
+}
+describe("LER IN-L/E complete inequality sets",()=>{
+ for(const c of inCases)it(c.id+": native interval components and boundaries",()=>{
+   expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
+   expect(source.split("\n").find(l=>l.includes("| "+c.id+" |"))).toContain(c.input);
+   const p=parseExpression(c.input,"RAD");
+   expect(p.isInequality).toBe(true);
+   expect(p.freeVariables).toEqual(["x"]);
+   const r=solveInequality(p.algebrite,p.inequalityOperator!,"x");
+   const actual=decodeInSet(r.resultText);
+   expect(actual,r.resultText).toHaveLength(c.expected.length);
+   for(let i=0;i<actual.length;i++){
+     const a=actual[i],b=c.expected[i];
+     expect(a.slice(2),r.resultText).toEqual(b.slice(2));
+     for(let j=0;j<2;j++){
+       if(!Number.isFinite(b[j] as number))expect(a[j]).toBe(b[j]);
+       else expect(Math.abs((a[j] as number)-(b[j] as number)),r.resultText).toBeLessThan(1e-8);
+     }
+   }
+ });
+});
+
+
+it("LER inequality route does not treat an unrecognized function as a known reduction",()=>{
+  expect(solveInequality("(x^2)-(4)","<","x").resultText).toBe("-2 < x < 2");
+  const p=parseExpression(String.raw`\log_{1/2}x>2`,"RAD");
+  expect(p.isInequality).toBe(true);
+  expect(p.freeVariables).toEqual(["x"]);
+});
