@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 675,
+  "revision": 676,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -55,9 +55,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-DEP-09-NATIVE-OBSERVATION-AND-ADJUDICATION",
+    "id": "SCI-DEP-RECOVER-NATIVE-LER-AND-ADJUDICATE",
     "status": "IN_PROGRESS",
-    "action": "Verificar observador LER Plus y H1c focal, preservar CI/S19 de PR65; ampliar manifest Lite con testigos revisados y adjudicar solo evidencia contractual. Reconciliar PR105 y radicales por árboles; mantener SG28/DIST y EV-D-01 abiertos."
+    "action": "Revisar Plus run47083682001 por ID y rama real; corregir rojos sin alterar fuente. Integrar verificador de archivos Lite junto con siguiente lote LM-M/T, mantener S25 fresco; recuperar S19 selectivamente tras concluir campaña y reconciliar SG28; adjudicar por contrato/oráculo independiente, no transferir PASS."
   },
   "blockers": [
     {
@@ -1493,6 +1493,83 @@
         "new_accepted_windows": 0
       },
       "decision": "No transferir PASS ni reemplazar baseline aceptado; verificar candidatos focales y ampliar atribución por ID; reconciliar PR105 por árbol/ancestro."
+    },
+    "sci_dep_ler_integrity_and_recovery": {
+      "status": "LITE_INTEGRATED_PLUS_RECOVERY_CANDIDATE",
+      "lite": {
+        "pr": 107,
+        "head_sha": "c90ff7f131f1ce0a3844033c493aa95602f4d043",
+        "checkout_sha": "9b4ca5a2e75ada81c62002f92000f1ac71f509f2",
+        "integrated_sha": "95e24245da99aaffc1b438952842fd4a7b4ff066",
+        "tree_sha": "7784901793fb709487fe560e0ac3e23bc2d39b64",
+        "tree_identical": true,
+        "workflows_success": 16,
+        "cumulative_run": 47079689068,
+        "cumulative_job": 144160042781,
+        "tests_passed": 3405,
+        "expected_fail": 10,
+        "todo": 34,
+        "s25_run": 47079688990,
+        "ler_run": 47079688949,
+        "ler_job": 144160042000,
+        "artifact_id": 15705596594,
+        "artifact_sha256": "a83ba6d2b85add8eddd5be936e8cc6bd1574269ab6f9ea9643cbdc406248dabb",
+        "junit_sha256": "59f40eea4920ec52a615446b58644e5dbb616fbedce230df281d671bacf73466",
+        "mapping_sha256": "659411b002ed43af647b37dc07f91fa2d910982285f7d217004465376f0a6197",
+        "archive_verified_by_run": 47082625073,
+        "archive_verifier_job": 144170234201,
+        "archive_verifier_commit": "7e5abc587f348a4a8d0590e1d130e360f6754283",
+        "archive_verifier_artifact": 15706813648,
+        "counts": {
+          "REVIEW_TEST_OK": 224,
+          "REVIEW_NO_MAPPED_TEST": 316
+        },
+        "certification_pass_count": 0
+      },
+      "plus": {
+        "pr": 65,
+        "head_sha": "eb6740d975f87ccb4f0e7b27ff12d3751a12dc08",
+        "observed_checkout": "16e0fa72c643bac6308fdd96138832ea6bbd2207",
+        "ler_run": 47079436325,
+        "ler_job": 144159157202,
+        "artifact_id": 15705821355,
+        "artifact_sha256": "f7844a943f87654129b3fe8036bd11b7a1806fd2a4006cb0b0e0d99172354d8d",
+        "junit_sha256": "af9d01a2a2de2f701c8d345a7848a6cb5dd2e64e1f8b1b6bf607f8c4863420e8",
+        "mapping_sha256": "dfd212d62594213bcf0ace6870914e0ba9b9e1d12b6a231fed0590e01f3dbf83",
+        "archive_verified_by_run": 47082659778,
+        "archive_verifier_job": 144170355893,
+        "archive_verifier_commit": "2665187643c08e106ae269e70f0678f964a65815",
+        "archive_verifier_artifact": 15708025609,
+        "counts": {
+          "REVIEW_TEST_OK": 123,
+          "REVIEW_NO_MAPPED_TEST": 417
+        },
+        "recovered_candidate": "00c4f44ebeb78d83cc423817bb97f9798c9ddacc",
+        "recovered_branch": "sci/ler-reconcile-native-20261203",
+        "recovered_source": "0a423b09be1939c5db6e866e8cafc069fbe69503",
+        "recovered_manifest_addition": 101,
+        "recovered_manifest_target": 224,
+        "recovered_run": 47083682001,
+        "recovered_status": "IN_PROGRESS",
+        "historical_failures": [
+          "LM-R-02",
+          "LM-R-04",
+          "LM-R-10"
+        ],
+        "s19_current_run": 47071491841,
+        "s19_failed_shard_job": 144134844249,
+        "s19_historical_recovery": 47075756152,
+        "certification_pass_count": 0
+      },
+      "macro": {
+        "source_case_count": 3451,
+        "contractual_denominator": null,
+        "contractual_pass_count": null,
+        "global_percentage": null,
+        "new_accepted_windows": 0,
+        "pace_decision": "MEASURE_NO_NEW_ACCEPTED_WINDOWS"
+      },
+      "authority": "ARCHIVE_INTEGRITY_ONLY_NO_PASS_NO_REUSE"
     }
   },
   "pending_tr324_v2": {
@@ -2090,5 +2167,5 @@
       }
     }
   },
-  "reconciled_head_sha": "0adc14e61307d125f7c2cd6f8abebd9e58cf75f7"
+  "reconciled_head_sha": "95e24245da99aaffc1b438952842fd4a7b4ff066"
 }
