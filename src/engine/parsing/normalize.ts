@@ -937,6 +937,11 @@ export function preprocessLatex(latex: string): string {
     })[fn as "sinh" | "cosh" | "tanh" | "csch" | "sech" | "coth"],
   );
 
+  // Explicit named inverse hyperbolic operators use the same argument
+  // grammar as their TeX macros. Do not reinterpret plain identifiers,
+  // unknown names, or an inverse power applied to an evaluated function.
+  latex = latex.replace(/\\operatorname\{(asinh|acosh|atanh)\}/g,
+    (_m, fn) => "\\" + fn + " ");
   let expr = normalizePlainCommonLog(normalizeLocalizedAliases(normalizeDelimiterSyntax(latex)));
 
   // IN625 E1b — variantes tipográficas equivalentes de límites.

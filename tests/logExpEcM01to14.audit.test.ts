@@ -622,3 +622,18 @@ describe("LER LM-M/T second literal batch",()=>{
    expect(calcLimit("(exp(3*t)-exp(3*sin(t)))/(t-sin(t))","t","0",0,"both").resultLatex).toBe("3");
  });
 });
+
+
+describe("named inverse hyperbolic operators preserve explicit argument scope",()=>{
+ for(const [fn,arg] of [["asinh","x"],["acosh","t"],["atanh","z"]])it(fn+" named operator",()=>{
+   const bare=parseExpression("\\operatorname{"+fn+"} "+arg+"-1","RAD");
+   const parenthesized=parseExpression("\\operatorname{"+fn+"}("+arg+")-1","RAD");
+   const canonical=parseExpression("\\"+fn+"("+arg+")-1","RAD");
+   expect(bare.algebrite).toBe(canonical.algebrite);
+   expect(parenthesized.algebrite).toBe(canonical.algebrite);
+   expect(bare.freeVariables).toEqual([arg]);
+ });
+ it("a named inverse function without an argument is not a product",()=>{
+   expect(()=>parseExpression("\\operatorname{asinh}","RAD")).toThrow();
+ });
+});
