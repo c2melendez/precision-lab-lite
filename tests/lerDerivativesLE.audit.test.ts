@@ -273,8 +273,19 @@ describe("LER logarithmic and exponential derivative observations",()=>{
   expect(Number(call.args[2]??1)).toBe(order);
   const result=calcDerivative(call.args[0],"x",order);
   expect(result.confidence).toBe("SYMBOLIC");
-  const actual=compileNumeric(parseExpression(result.resultLatex,"RAD").algebrite,"x");
+  const parsedResult=parseExpression(result.resultLatex,"RAD").algebrite;
+  // CAS-normalized log() is natural; the numeric evaluator's input-language
+  // log() is common. Convert the native representation, not user literals.
+  const actual=compileNumeric(parsedResult.replace(/\blog\(/g,"ln("),"x");
   const want=compileNumeric(oracle,"x");
-  for(const point of points){const y=actual(point),v=want(point);expect(Number.isFinite(y)).toBe(true);expect(Math.abs(y-v)).toBeLessThanOrEqual(1e-8*Math.max(1,Math.abs(v)));}
+  for(const point of points){const y=actual(point),v=want(point);expect(Number.isFinite(y)).toBe(true);expect(Math.abs(y-v),JSON.stringify({id,point,operand:call.args[0],latex:result.resultLatex,parsedResult,y,v})).toBeLessThanOrEqual(1e-8*Math.max(1,Math.abs(v)));}
  });
+});
+
+it("logarithm of explicit absolute bars retains its argument and natural base",()=>{
+ for(const x of [-2,3]){
+   const source=parseExpression("\\ln\\lvert x\\rvert","RAD").algebrite;
+   const f=compileNumeric(source.replace(/\blog\(/g,"ln("),"x");
+   expect(f(x)).toBeCloseTo(Math.log(Math.abs(x)),12);
+ }
 });

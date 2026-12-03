@@ -942,6 +942,10 @@ export function preprocessLatex(latex: string): string {
   // unknown names, or an inverse power applied to an evaluated function.
   latex = latex.replace(/\\operatorname\{(asinh|acosh|atanh)\}/g,
     (_m, fn) => "\\" + fn + " ");
+  // Keep an explicit absolute-value argument grouped when it immediately
+  // follows a logarithm macro; otherwise delimiter expansion joins ln+abs.
+  // Only the simple balanced bar form is rewritten here.
+  latex = latex.replace(/\\ln\s*\\lvert([^\\]*?)\\rvert/g, (_m, arg) => "\\ln(\\lvert"+arg+"\\rvert)");
   let expr = normalizePlainCommonLog(normalizeLocalizedAliases(normalizeDelimiterSyntax(latex)));
 
   // IN625 E1b — variantes tipográficas equivalentes de límites.
