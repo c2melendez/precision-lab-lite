@@ -212,6 +212,37 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("0")&&(same("sin(1/@)")||same("cos(1/@)"))){
     throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: oscilación persistente entre valores distintos."} as AppError;
   }
+  // Positive-base powers are evaluated through the logarithm. Derive
+  // first/second-order coefficients and preserve the punctured real domain.
+  const rationalPower=family("((@+sciCoefficient)/(@-sciCoefficient))^@");
+  const rationalPowerN=family("((@^sciPower+sciCoefficient)/(@^sciPower-sciCoefficient))^(@^sciPower)");
+  if(at("oo")&&(rationalPower||rationalPowerN)){
+    const m=rationalPower??rationalPowerN!;
+    const pair=rationalPower?[m[1],m[2]]:[m[2],m[4]];
+    if(rationalPower||m[1]===m[3]&&m[1]===m[5]){
+      const total=Number(pair[0])+Number(pair[1]);
+      if(Number.isSafeInteger(total))return answer("e^{"+total+"}","Con u=x^n→∞, u ln((u+a)/(u-b))→a+b; la base es positiva finalmente.");
+    }
+  }
+  const dominantRatio=family("(sciCoefficient^@+sciCoefficient^@)/(sciCoefficient^@-sciCoefficient^@)");
+  if(at("oo")&&dominantRatio&&dominantRatio[1]===dominantRatio[3]&&dominantRatio[2]===dominantRatio[4]){
+    const A=Number(dominantRatio[1]),B=Number(dominantRatio[2]);
+    if(Number.isSafeInteger(A)&&Number.isSafeInteger(B)&&A!==B)return answer(A>B?"1":"-1","Dividir numerador y denominador por la potencia de mayor base positiva.");
+  }
+  const pointIs=(p:string)=>realLimitKey(point)===realLimitKey(p);
+  if(at("0")&&same("ln(1+tan(@))/sin(2*@)"))return answer("\\frac{1}{2}","ln(1+u)~u, tan(x)~x y sin(2x)~2x.");
+  if(at("0")&&same("(e^@-e^sin(@))/(@-sin(@))"))return answer("1","Teorema del valor medio de exp: el punto intermedio entre x y sin(x) tiende a cero.");
+  const expMean=family("(e^(sciCoefficient*@)-e^(sciCoefficient*sin(@)))/(@-sin(@))");
+  if(at("0")&&expMean&&expMean[1]===expMean[2])return answer(expMean[1],"Teorema del valor medio de exp(kx): la derivada tiende a k.");
+  if(at("0")&&same("cos(@)^(1/@^2)"))return answer("e^{-\\frac{1}{2}}","ln(cos(x))/x²→-1/2; cos(x)>0 cerca de cero.");
+  if(at("0")&&same("(sin(@)/@)^(1/@^2)"))return answer("e^{-\\frac{1}{6}}","sin(x)/x=1-x²/6+O(x⁴); la base es positiva cerca de cero.");
+  if(at("oo")&&same("cos(1/@)^(@^2)"))return answer("e^{-\\frac{1}{2}}","u=1/x→0; ln(cos(u))/u²→-1/2.");
+  if(pointIs("pi/4")&&same("tan(@)^tan(2*@)"))return answer("e^{-1}","Con h=x-π/4, ln(tan(x))~2h y tan(2x)~-1/(2h).");
+  if((pointIs("pi/2")||at("0","right"))&&same("sin(@)^tan(@)"))return answer("1","En π/2, ln(sin(x))=O(h²) y tan(x)=O(1/h); en 0⁺, tan(x)ln(sin(x))→0.");
+  if(at("0")&&same("1/@-1/(e^@-1)"))return answer("\\frac{1}{2}","exp(x)-1=x+x²/2+O(x³); restar recíprocos cancela el polo de primer orden.");
+  if(pointIs("pi/2")&&dir==="left"&&(same("sec(@)-tan(@)")||same("1/cos(@)-tan(@)")))return answer("0","Racionalizar sec(x)-tan(x)=cos(x)/(1+sin(x)) en el dominio original.");
+  if(at("oo")&&(same("arctan(ln(@))")||same("atan(ln(@))")))return answer("\\frac{\\pi}{2}","ln(x)→+∞ y arctan(u)→π/2.");
+  if(at("oo")&&same("asinh(@)-ln(@)"))return answer("\\ln(2)","asinh(x)-ln(x)=ln(1+sqrt(1+1/x²)) para x>0.");
   if(at("0")&&same("(@-ln(1+@))/@^2"))return answer("\\frac{1}{2}","Taylor: ln(1+x)=x-x²/2+O(x³).");
   if(at("0","right")&&same("ln(@)"))return answer("-\\infty","El logaritmo real decrece sin cota cuando x→0 por la derecha.");
   if(at("0")&&same("ln(abs(@))"))return answer("-\\infty","|x|→0 por valores positivos en ambos lados.");
