@@ -502,3 +502,74 @@ describe("LER limit families: independent asymptotic controls",()=>{
     expect(caught).toMatchObject({message:expect.stringMatching(/no existe.*laterales/i)});
   });
 });
+
+
+// Source-backed nonparametric LM-M/T batch. Parameter-dependent rows,
+// variable-order radicals and multivariate limits retain separate obligations.
+const lmMT:LMRow[]=[
+ ["LM-M-01","oo","both",Math.E],["LM-M-02","0","both",Math.E],
+ ["LM-M-06","oo","both",1],["LM-M-07","0","right",1],
+ ["LM-M-08","0","right",1],["LM-M-09","oo","both",1],
+ ["LM-M-17","0","both","DNE"],["LM-M-18","0","both",Infinity],
+ ["LM-T-01","0","both",1],["LM-T-02","0","both",-1/2],
+ ["LM-T-03","0","both",3/2],["LM-T-05","0","both",1],
+ ["LM-T-07","0","both",1],["LM-T-16","oo","both",0],
+ ["LM-T-17","oo","both",0],["LM-T-20","0","both","DNE"],
+];
+function lmMTValue(latex:string):number {
+ const v=latex.replace(/\s|\\left|\\right/g,"");
+ if(v==="e"||v==="\\mathrm{e}")return Math.E;
+ return lmReadValue(latex);
+}
+describe("LER LM-M/T nonparametric literal limits",()=>{
+ for(const [id,point,direction,expected] of lmMT)it(id+": source literal and independent limit",()=>{
+   expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
+   const row=source.split("\n").find(l=>l.includes("| "+id+" |"));
+   expect(row).toBeDefined();
+   const literal=row!.split("\x60")[1];
+   const call=parseCalculusOperator(parseExpression(literal,"RAD").algebrite);
+   expect(call?.name).toBe("limit");
+   if(!call)throw Error("Literal limit not parsed");
+   expect(call.args[1]).toBe("x");
+   expect(call.args[2]).toBe(point);
+   expect(call.args[3]??"0").toBe(direction==="right"?"1":"0");
+   const compute=()=>calcLimit(call.args[0],"x",point,point==="oo"?Infinity:0,direction);
+   if(expected==="DNE"){
+      let caught:unknown;
+      try{compute();}catch(err){caught=err;}
+      expect(caught).toMatchObject({message:expect.stringMatching(id==="LM-T-20"?/no existe.*oscilaci/i:/no existe.*laterales/i)});
+      return;
+   }
+   const result=compute();
+   expect(result.confidence).toBe("SYMBOLIC");
+   expect(lmMTValue(result.resultLatex)).toBe(expected);
+ });
+ it("mixed limits use derived coefficients and variable names, not row constants",()=>{
+   expect(calcLimit("(1+3/t)^t","t","oo",Infinity,"both").resultLatex).toBe("e^{3}");
+   expect(calcLimit("(1+5*t)^(1/t)","t","0",0,"both").resultLatex).toBe("e^{5}");
+   expect(calcLimit("(1+7/t^3)^t","t","oo",Infinity,"both").resultLatex).toBe("1");
+   expect(lmReadValue(calcLimit("ln(cos(3*t))/t^2","t","0",0,"both").resultLatex)).toBe(-9/2);
+   expect(lmReadValue(calcLimit("exp(-4*t)*cos(t)","t","oo",Infinity,"both").resultLatex)).toBe(0);
+ });
+});
+
+
+describe("LER reciprocal power poles: symbolic sign and parity",()=>{
+ for(const [expr,side,want] of [
+   ["3/t^4","both",Infinity],["3/t^3","right",Infinity],
+   ["3/t^3","left",-Infinity],["-2/t^4","both",-Infinity],
+   ["-2/t^5","right",-Infinity],["-2/t^5","left",Infinity],
+ ] as [string,LMDir,number][])it(expr+" "+side,()=>{
+   const result=calcLimit(expr,"t","0",0,side);
+   expect(result.confidence).toBe("SYMBOLIC");
+   expect(lmReadValue(result.resultLatex)).toBe(want);
+ });
+ it("odd pole has no two-sided limit",()=>{
+   let caught:unknown;
+   try{calcLimit("7/t^9","t","0",0,"both");}catch(err){caught=err;}
+   expect(caught).toMatchObject({message:expect.stringMatching(/no existe.*laterales/i)});
+ });
+ it("a non-pole is not made infinite",()=>{
+   expect(lmReadValue(calcLimit("3/t^4","t","1",1,"both").resultLatex)).toBe(3);
+ });
+});

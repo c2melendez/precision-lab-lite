@@ -168,6 +168,50 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   };
   const answer=(value:string,reason:string)=>({value,reason});
   const at=(p:string,d:LimitDirection|"any"="any")=>point===p&&(d==="any"||dir===d);
+  // A reciprocal power pole is not a large finite numeric estimate.
+  // Prove divergence from integer parity and the sign of the numerator.
+  const positivePole=family("sciCoefficient/@^sciPower");
+  const negativePole=family("-sciCoefficient/@^sciPower");
+  const pole=positivePole??negativePole;
+  if(at("0")&&pole){
+    const odd=/[13579]$/.test(pole[2]);
+    if(odd&&dir==="both"){
+      throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: límites laterales de signo opuesto."} as AppError;
+    }
+    const negative=Boolean(negativePole)!==(odd&&dir==="left");
+    return answer(negative?"-\\infty":"+\\infty","Un recíproco de potencia entera positiva diverge; la paridad y el signo determinan el lateral.");
+  }
+  // exp(g log f): bounded families with real positive bases in the relevant
+  // punctured neighborhood. Coefficients are derived from the structure,
+  // not from a source-row lookup.
+  if(at("oo")&&same("(1+1/@)^@"))return answer("e","x ln(1+1/x)→1; continuidad de exp.");
+  if(at("0")&&same("(1+@)^(1/@)"))return answer("e","ln(1+x)/x→1 con base positiva cerca de cero.");
+  const binomial=family("(1+sciCoefficient/@^sciPower)^@");
+  if(at("oo")&&binomial&&Number(binomial[2])>1)return answer("1","x ln(1+a/x^n)→0 para n>1.");
+  if(at("oo")&&same("(1+1/@^2)^@"))return answer("1","x ln(1+1/x²)→0.");
+  const binomialFirst=family("(1+sciCoefficient/@)^@");
+  const binomialZero=family("(1+sciCoefficient*@)^(1/@)");
+  if((at("oo")&&binomialFirst)||(at("0")&&binomialZero)){
+    const k=(binomialFirst??binomialZero)![1];
+    return answer(k==="1"?"e":"e^{"+k+"}","El exponente logarítmico tiende al coeficiente positivo de primer orden.");
+  }
+  if(at("0","right")&&(same("@^@")||same("@^sin(@)")))return answer("1","x ln(x)→0 y |sin(x)|≤x para x>0 cerca de cero.");
+  if(at("oo")&&same("@^(1/@)"))return answer("1","ln(x)/x→0.");
+  if(at("oo")&&(same("e^(-@)*sin(@)")||same("e^(-@)*cos(@)")||family("e^(-sciCoefficient*@)*sin(@)")||family("e^(-sciCoefficient*@)*cos(@)")))return answer("0","Acotación de seno/coseno y decaimiento exponencial positivo.");
+  if(at("oo")&&(same("sin(@)/ln(@)")||same("cos(@)/ln(@)")))return answer("0","Acotación de seno/coseno y ln(x)→+∞.");
+  if(at("0")&&same("(e^sin(@)-1)/@"))return answer("1","(exp(u)-1)/u→1 y sin(x)/x→1.");
+  if(at("0")&&same("ln(cos(@))/@^2"))return answer("\\frac{-1}{2}","cos(x)=1-x²/2+O(x⁴), ln(1+u)~u.");
+  const cosLog=family("ln(cos(sciCoefficient*@))/@^2");
+  if(at("0")&&cosLog){
+    const k=Number(cosLog[1]);
+    if(Number.isSafeInteger(k*k))return answer(k%2===0?String(-k*k/2):"\\frac{-"+(k*k)+"}{2}","Taylor de cos(kx) y ln(1+u) en cero.");
+  }
+  if(at("0")&&same("(e^(@^2)-cos(@))/@^2"))return answer("\\frac{3}{2}","Taylor: exp(x²)=1+x²+O(x⁴), cos(x)=1-x²/2+O(x⁴).");
+  if(at("0")&&same("(sqrt(1+sin(@))-sqrt(1-sin(@)))/@"))return answer("1","Racionalización y sin(x)/x→1.");
+  if(at("0")&&same("(sqrt(1+@^2)-cos(@))/@^2"))return answer("1","Los coeficientes cuadráticos son +1/2 y -1/2.");
+  if(at("0")&&(same("sin(1/@)")||same("cos(1/@)"))){
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: oscilación persistente entre valores distintos."} as AppError;
+  }
   if(at("0")&&same("(@-ln(1+@))/@^2"))return answer("\\frac{1}{2}","Taylor: ln(1+x)=x-x²/2+O(x³).");
   if(at("0","right")&&same("ln(@)"))return answer("-\\infty","El logaritmo real decrece sin cota cuando x→0 por la derecha.");
   if(at("0")&&same("ln(abs(@))"))return answer("-\\infty","|x|→0 por valores positivos en ambos lados.");
