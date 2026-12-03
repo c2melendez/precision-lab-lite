@@ -595,7 +595,7 @@ function lmMTExactValue(latex:string):number {
  const frac=/^e\^\{(-?)\\frac\{(\d+)\}\{(\d+)\}\}$/.exec(v);
  if(frac)return Math.exp((frac[1]==="-"?-1:1)*Number(frac[2])/Number(frac[3]));
  if(v==="\\frac{\\pi}{2}")return Math.PI/2;
- if(v==="\\ln(2)"||v==="\\log(2)")return Math.log(2);
+ if(v==="\\ln2"||v==="\\ln(2)"||v==="\\log(2)")return Math.log(2);
  return lmReadValue(v);
 }
 describe("LER LM-M/T second literal batch",()=>{
@@ -643,4 +643,8 @@ it("inverse hyperbolic alias preserves operator boundary even with no source whi
  const canonical=parseExpression("\\asinh(x)-\\ln(x)","RAD");
  expect(direct.algebrite).toBe(canonical.algebrite);
  expect(direct.freeVariables).toEqual(["x"]);
+});
+
+it("preserves TR324 LM-HI-05 canonical logarithm formatting across LER",()=>{
+ expect(calcLimit("asinh(t)-log(t)","t","oo",Infinity,"both").resultLatex).toBe("\\ln 2");
 });

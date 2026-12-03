@@ -78,6 +78,8 @@ jobs:
         if: always() && steps.batch.outputs.code != ''
         run: |
           python3 scripts/certification/adjudicate.py --observation "$RUNNER_TEMP/ler.json" --xml "$RUNNER_TEMP/ler.xml" --output "$RUNNER_TEMP/ler-adjudication-review.json"
+      - name: Verify overlapping TR324 native limit contract
+        run: npx --no-install vitest run tests/trigonometryLmHI05.audit.test.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -242,7 +242,7 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("0")&&same("1/@-1/(e^@-1)"))return answer("\\frac{1}{2}","exp(x)-1=x+x²/2+O(x³); restar recíprocos cancela el polo de primer orden.");
   if(pointIs("pi/2")&&dir==="left"&&(same("sec(@)-tan(@)")||same("1/cos(@)-tan(@)")))return answer("0","Racionalizar sec(x)-tan(x)=cos(x)/(1+sin(x)) en el dominio original.");
   if(at("oo")&&(same("arctan(ln(@))")||same("atan(ln(@))")))return answer("\\frac{\\pi}{2}","ln(x)→+∞ y arctan(u)→π/2.");
-  if(at("oo")&&same("asinh(@)-ln(@)"))return answer("\\ln(2)","asinh(x)-ln(x)=ln(1+sqrt(1+1/x²)) para x>0.");
+  if(at("oo")&&same("asinh(@)-ln(@)"))return answer("\\ln 2","asinh(x)-ln(x)=ln(1+sqrt(1+1/x²)) para x>0.");
   if(at("0")&&same("(@-ln(1+@))/@^2"))return answer("\\frac{1}{2}","Taylor: ln(1+x)=x-x²/2+O(x³).");
   if(at("0","right")&&same("ln(@)"))return answer("-\\infty","El logaritmo real decrece sin cota cuando x→0 por la derecha.");
   if(at("0")&&same("ln(abs(@))"))return answer("-\\infty","|x|→0 por valores positivos en ambos lados.");
