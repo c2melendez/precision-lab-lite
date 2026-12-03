@@ -88,7 +88,12 @@ function resolveLiteralBound(text: string): number {
 export function calcDerivative(exprAlgebrite: string, variable: string, order: number, realPoint?: string): CalculusResult {
   const operand = operandOf(exprAlgebrite, ["d", "derivative"]);
   assertNoBareFunction(operand, variable);
-  const result = symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
+  // Real ln|v| has derivative 1/v on each connected component v != 0.
+  // Match only the structural natural-log/absolute-variable composition;
+  // no generic simplification of absolute values or complex branches.
+  const absLog = order === 1 && /^[A-Za-z]$/.test(variable) &&
+    realLimitKey(operand) === realLimitKey("ln(abs("+variable+"))");
+  const result = absLog ? "1/"+variable : symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
   let resultLatex = toLatex(result);
   if (realPoint !== undefined) {
     // Explicit real-valued derivative-at-point channel. Symbolic and complex

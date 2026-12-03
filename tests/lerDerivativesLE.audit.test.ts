@@ -266,14 +266,18 @@ describe("LER logarithmic and exponential derivative observations",()=>{
   expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
   const row=raw.toString("utf8").split("\n").find(l=>l.includes("| "+id+" |"));
   expect(row?.split("\x60")[1]).toBe(literal);
-  const call=parseCalculusOperator(parseExpression(literal,"RAD").algebrite);
+  let parsed: string;
+  try {parsed=parseExpression(literal,"RAD").algebrite;} catch(e){throw Error("literal parse "+id+": "+JSON.stringify(e));}
+  const call=parseCalculusOperator(parsed);
   expect(call?.name).toMatch(/^(d|derivative)$/);
   if(!call)throw Error("Derivative literal not recognized");
   expect(call.args[1]).toBe("x");
   expect(Number(call.args[2]??1)).toBe(order);
-  const result=calcDerivative(call.args[0],"x",order);
+  let result: ReturnType<typeof calcDerivative>;
+  try {result=calcDerivative(call.args[0],"x",order);} catch(e){throw Error("derivative "+id+" "+call.args[0]+": "+JSON.stringify(e));}
   expect(result.confidence).toBe("SYMBOLIC");
-  const parsedResult=parseExpression(result.resultLatex,"RAD").algebrite;
+  let parsedResult: string;
+  try {parsedResult=parseExpression(result.resultLatex,"RAD").algebrite;} catch(e){throw Error("rendered derivative "+id+" "+result.resultLatex+": "+JSON.stringify(e));}
   // CAS-normalized log() is natural; the numeric evaluator's input-language
   // log() is common. Convert the native representation, not user literals.
   const actual=compileNumeric(parsedResult.replace(/\blog\(/g,"ln("),"x");
@@ -288,4 +292,11 @@ it("logarithm of explicit absolute bars retains its argument and natural base",(
    const f=compileNumeric(source.replace(/\blog\(/g,"ln("),"x");
    expect(f(x)).toBeCloseTo(Math.log(Math.abs(x)),12);
  }
+});
+
+it("real log-absolute derivative applies on both components and rejects zero",()=>{
+ const source=parseExpression("\\ln\\lvert t\\rvert","RAD").algebrite;
+ expect(compileNumeric(parseExpression(calcDerivative(source,"t",1).resultLatex,"RAD").algebrite,"t")(-2)).toBe(-0.5);
+ expect(compileNumeric(parseExpression(calcDerivative(source,"t",1).resultLatex,"RAD").algebrite,"t")(4)).toBe(0.25);
+ expect(()=>calcDerivative(source,"t",1,"0")).toThrow();
 });
