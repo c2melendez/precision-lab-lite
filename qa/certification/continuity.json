@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 669,
+  "revision": 670,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -39,9 +39,9 @@
     }
   },
   "next_action": {
-    "id": "LER-NEXT-FAMILY-AFTER-EC-T",
+    "id": "LER-IN-RMT-DIAGNOSE",
     "status": "IN_PROGRESS",
-    "action": "135/540 observaciones LER integradas; verificar ZIP/JUnit y equivalencia #96/#97; avanzar siguiente familia LER elegible sin alterar gates."
+    "action": "154/540 observaciones integradas; revisar IN-R/M/T #102, reparar causas raíz y verificar gates."
   },
   "blockers": [
     {
@@ -79,7 +79,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-02T22:56:17Z",
+  "updated_utc": "2026-12-03T03:18:41Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1133,6 +1133,57 @@
         "s19_status": "queued",
         "certification_pass_count": 0
       }
+    },
+    "ler_in_le_and_rmt": {
+      "lite": {
+        "pr": 101,
+        "head_sha": "9d80c0cc7d48374be21d9ab2556562194725e553",
+        "checkout_sha": "0c2632350e3336829a078dc0f2606cb1627a3040",
+        "integrated_sha": "4bd38b224582c40b2b566946d0d6f4f02957a21d",
+        "tree_identical": true,
+        "workflows_success": 16,
+        "run_id": 47023016289,
+        "job_id": 143969116593,
+        "artifact_id": 15678968549,
+        "artifact_sha256": "a57d437463a72431ece69bd97472c2d102b2ffabe7ffffecc34df32ed8008e39",
+        "artifact_verified": false,
+        "counts": {
+          "REVIEW_TEST_OK": 154,
+          "REVIEW_NO_MAPPED_TEST": 386
+        },
+        "cumulative_run_id": 47023016156,
+        "tests_passed": 3321,
+        "expected_fail": 10,
+        "todo": 34,
+        "certification_pass_count": 0,
+        "next_pr": 102,
+        "next_sha": "65eddd7906305473733fa02c9842d64ee9e9a1af"
+      },
+      "plus": {
+        "head_sha": "47f209cea4184d9052543b5b34c599873f61a20e",
+        "run_id": 47022777146,
+        "job_id": 143968344264,
+        "tests_passed": 300,
+        "xfailed": 4,
+        "artifact_id": 15680527930,
+        "artifact_sha256": "86321b4b86762382f3512e8b1d364fd0f9e162063cf78a3becf4d90a734ab96d",
+        "ui_job_id": 143968343804,
+        "ui_passed": 50,
+        "ui_artifact_id": 15679414736,
+        "ui_artifact_sha256": "e6cdf8090c49e2a5f2194b4026961953e735500fe6e30131a88247b4e21f602c",
+        "artifact_verified": false,
+        "s19_run_id": 46940337143,
+        "s19_status": "FAIL_INFRA_SHUTDOWN_PARSING_01",
+        "next_sha": "642fd29c810b5f8b2ca28f9e0bd5b2dacbe85a6e",
+        "next_run_id": 47026562064,
+        "certification_pass_count": 0
+      },
+      "new_test_ids": {
+        "IN_R": 9,
+        "IN_M": 9,
+        "IN_T": 7
+      },
+      "status": "IN_PROGRESS"
     }
   },
   "pending_tr324_v2": {
