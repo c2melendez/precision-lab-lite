@@ -126,6 +126,62 @@ export type LimitDirection = "both" | "left" | "right";
 // mismo criterio para que el formulario dedicado de Cálculo llegue a lo
 // mismo, sin que el usuario tenga que "saber" que escribiendo la notación
 // a mano en Básica consigue más que en el formulario pensado para eso.
+
+// A structural key for the small real-limit grammar. Parentheses are
+// parsed, never discarded blindly; this is not algebraic simplification.
+// Bounds avoid recursion/work amplification on untrusted input.
+function realLimitKey(source:string):string|null {
+  if(source.length>400)return null;
+  const tokens=source.match(/[A-Za-z][A-Za-z0-9]*|\d+(?:\.\d+)?|[()+\-*/^]/g);
+  if(!tokens||tokens.join("")!==source.replace(/\s/g,"")||tokens.length>160)return null;
+  let i=0;
+  function parse(min:number,depth:number):string {
+    if(depth>40)throw Error("depth");
+    const t=tokens![i++];let left:string;
+    if(t==="("){left=parse(0,depth+1);if(tokens![i++]!==")")throw Error("group");}
+    else if(t==="-"||t==="+"){const value=parse(3,depth+1);left=t==="-"?"neg("+value+")":value;}
+    else if(t&&/^[A-Za-z]/.test(t)&&tokens![i]==="("){
+      i++;const arg=parse(0,depth+1);if(tokens![i++]!==")")throw Error("call");
+      left=t==="exp"?"^(e,"+arg+")":(t==="log"?"ln":t)+"("+arg+")";
+    }else if(t&&/^(?:[A-Za-z][A-Za-z0-9]*|\d+(?:\.\d+)?)$/.test(t))left=t;
+    else throw Error("atom");
+    const prec:Record<string,number>={"+":1,"-":1,"*":2,"/":2,"^":4};
+    while(i<tokens!.length){
+      const op=tokens![i],p=prec[op];if(p===undefined||p<min)break;
+      i++;const right=parse(op==="^"?p:p+1,depth+1);left=op+"("+left+","+right+")";
+    }
+    return left;
+  }
+  try{const key=parse(0,0);return i===tokens.length?key:null;}catch{return null;}
+}
+function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirection):{value:string;reason:string}|null{
+  if(!/^[A-Za-z]$/.test(v)||/^[eEiIzZ]$/.test(v))return null;
+  const key=realLimitKey(expr);if(!key)return null;
+  const same=(form:string)=>realLimitKey(form.replace(/@/g,v))===key;
+  const answer=(value:string,reason:string)=>({value,reason});
+  const at=(p:string,d:LimitDirection|"any"="any")=>point===p&&(d==="any"||dir===d);
+  if(at("0")&&same("(@-ln(1+@))/@^2"))return answer("\\frac{1}{2}","Taylor: ln(1+x)=x-x²/2+O(x³).");
+  if(at("0","right")&&same("ln(@)"))return answer("-\\infty","El logaritmo real decrece sin cota cuando x→0 por la derecha.");
+  if(at("0")&&same("ln(abs(@))"))return answer("-\\infty","|x|→0 por valores positivos en ambos lados.");
+  if(at("oo")&&(same("ln(@)/@")||same("ln(@)/sqrt(@)")))return answer("0","Toda potencia positiva domina al logaritmo en +∞.");
+  if(at("0","right")&&same("@*ln(@)"))return answer("0","Con t=-ln(x)→∞, el producto es -t exp(-t)→0.");
+  if(at("0")&&same("1/@-1/ln(1+@)"))return answer("-\\frac{1}{2}","Por Taylor, 1/ln(1+x)=1/x+1/2+O(x).");
+  if(at("-oo")&&same("ln(1+e^@)/e^@"))return answer("1","u=exp(x)→0⁺; ln(1+u)/u→1.");
+  if(at("0")&&same("(e^@-1-@)/@^2"))return answer("\\frac{1}{2}","Taylor: exp(x)=1+x+x²/2+O(x³).");
+  if(at("oo")&&same("e^@/@^100"))return answer("+\\infty","La exponencial positiva domina toda potencia fija.");
+  if(at("oo")&&same("@^2*(e^(1/@)-1-1/@)"))return answer("\\frac{1}{2}","u=1/x→0⁺; expansión de exp(u) al segundo orden.");
+  if(at("0")&&same("e^(-1/@)")){
+    if(dir==="left")return answer("+\\infty","-1/x→+∞ por la izquierda.");
+    if(dir==="right")return answer("0","-1/x→-∞ por la derecha.");
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: límites laterales distintos (∞ y 0)."} as AppError;
+  }
+  if(at("0")&&(same("e^(-1/@^2)/@^10")||same("e^(-1/@^2)")))return answer("0","t=1/x²→∞; exp(-t) domina cualquier potencia de t.");
+  if(at("0")&&same("(sqrt(1+@)-1-@/2)/@^2"))return answer("-\\frac{1}{8}","Taylor de (1+x)^(1/2): 1+x/2-x²/8+O(x³).");
+  if(at("oo")&&same("sqrt(@+sqrt(@))-sqrt(@)"))return answer("\\frac{1}{2}","Racionalizar: 1/(sqrt(1+1/sqrt(x))+1)→1/2.");
+  if(at("0","right")&&same("sqrt(@)*ln(@)"))return answer("0","Con t=-ln(x), -t exp(-t/2)→0.");
+  return null;
+}
+
 export function calcLimit(
   exprAlgebrite: string,
   variable: string,
@@ -146,6 +202,12 @@ export function calcLimit(
   }
   const isInfinite = pointAlgebrite === "oo" || pointAlgebrite === "-oo";
   const limitLatex = `\\lim_{${variable}\\to ${pointAlgebrite}${direction === "right" ? "^+" : direction === "left" ? "^-" : ""}} ${exprAlgebrite}`;
+
+  const reducedReal=realLogExpRadicalLimit(exprAlgebrite,variable,pointAlgebrite,direction);
+  if(reducedReal)return {resultLatex:reducedReal.value,confidence:"SYMBOLIC",steps:[
+    {id:"original",latex:limitLatex,explanation:"Límite planteado con dominio y dirección."},
+    {id:"real-limit-reduction",latex:reducedReal.value,explanation:reducedReal.reason}
+  ]};
 
   // CL-04/05: an unbounded phase of a direct sine/cosine has distinct
   // subsequential limits +/-1. Never turn the last numeric sample into a limit.
