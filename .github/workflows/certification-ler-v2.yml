@@ -1,7 +1,7 @@
 name: Certification Batch v2 - LER
 on:
   push:
-    branches: [qa/syntax-audit-in625-a1, sci/dep09-ler-manifest-lite-20261203, sci/ler-lm-mt-lite-20261203, sci/ler-lm-mt-diagnosis-20261203, sci/ler-lm-mt-final-lite-20261203, sci/ler-derivatives-lite-20261203]
+    branches: [qa/syntax-audit-in625-a1, sci/dep09-ler-manifest-lite-20261203, sci/ler-lm-mt-lite-20261203, sci/ler-lm-mt-diagnosis-20261203, sci/ler-lm-mt-final-lite-20261203, sci/ler-derivatives-lite-20261203, sci/ler-derivatives-mtr-lite-20261203]
     paths:
       - 'scripts/certification/batch_v2.py'
       - 'scripts/certification/test_batch_v2.py'
@@ -22,6 +22,7 @@ on:
       - 'tests/logExpEcE01to15.audit.test.ts'
       - 'tests/logExpEcM01to14.audit.test.ts'
       - 'tests/lerDerivativesLE.audit.test.ts'
+      - 'tests/lerDerivativesMRT.audit.test.ts'
       - 'tests/support/**'
       - 'package.json'
       - 'package-lock.json'
@@ -45,6 +46,7 @@ on:
       - 'tests/logExpEcE01to15.audit.test.ts'
       - 'tests/logExpEcM01to14.audit.test.ts'
       - 'tests/lerDerivativesLE.audit.test.ts'
+      - 'tests/lerDerivativesMRT.audit.test.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -69,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          npx --no-install vitest run tests/logExpEvE01to14.audit.test.ts tests/logExpEvM01to13.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/radicalsEvR01to14.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts tests/logExpEcL01to03.audit.test.ts tests/logExpEcL04to08.audit.test.ts tests/logExpEcLRemaining.audit.test.ts tests/logExpEcE01to15.audit.test.ts tests/logExpEcM01to14.audit.test.ts tests/lerDerivativesLE.audit.test.ts --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/ler.xml"
+          npx --no-install vitest run tests/logExpEvE01to14.audit.test.ts tests/logExpEvM01to13.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/radicalsEvR01to14.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts tests/logExpEcL01to03.audit.test.ts tests/logExpEcL04to08.audit.test.ts tests/logExpEcLRemaining.audit.test.ts tests/logExpEcE01to15.audit.test.ts tests/logExpEcM01to14.audit.test.ts tests/lerDerivativesLE.audit.test.ts tests/lerDerivativesMRT.audit.test.ts --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/ler.xml"
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
