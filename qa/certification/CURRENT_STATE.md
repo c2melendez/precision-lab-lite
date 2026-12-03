@@ -1,3 +1,9 @@
+## 2026-12-03 UTC — SCI: integración Lite #103 y observador nativo Plus focal
+
+- Lite: merge 0adc14e61307d125f7c2cd6f8abebd9e58cf75f7, checkout 6a47f0e6bd4f8b8cc10e96600851fac5a9fdadba, árbol 965ce82a4e08d04b4ea88e24fd6bbd898150a2aa idéntico. 17/17 workflows SUCCESS; acumulativo 47070989570/job144130044824: 3405 passed, 10 expected fail, 34 TODO. S25 47070989429 sin vulnerabilidades npm detectadas. LER 47070989493/job144130045376: 224 REVIEW_TEST_OK y 316 REVIEW_NO_MAPPED_TEST, artefacto 15701878828 (ZIP no inspeccionado). +45 observaciones integradas, 0 nuevos PASS. Baseline aceptado intacto.
+- Plus: PR65 eb6740d975f87ccb4f0e7b27ff12d3751a12dc08 en curso; H1c 47071491506 falló por EIDLETIMEOUT de npm antes de ejecutar pruebas. Rama focal a8998dd882c6b4463a36205d1a9de43531bc626e publica manifiesto nativo LER para 56 IDs HTTP, pruebas negativas de mapeo y tolerancia acotada de transporte H1c. Runs push 47075138276 y 47075138297 en curso; no integrar ni transferir PASS. S19 47071491841 pendiente; conservar evidencia histórica.
+- Macro: 3451 IDs fuente identificados, denominador contractual UNKNOWN, global OPEN. STEM-08 MEASURE sin ventana nueva de aceptación. Próxima acción SCI-DEP-09-NATIVE-OBSERVATION-AND-ADJUDICATION; preservar gates S19/S25/SG28/DIST/EV-D-01 y revisar resultados antes de integrar.
+
 ## 2026-12-03 UTC — SCI: IN-R/M/T Lite integrado; límites LM-L/E/R en evaluación
 
 - Lite #102 integrado afb27fb06ac5a72e99ccc16fad7dfb6d3d9facd1, candidato e1585da4a23712566e0bffcad7970df70c5d0fb3, checkout 7cb9846fb015356d1f5e69887d943a2642ab164f, árbol idéntico. 16/16 workflows SUCCESS attempt 1; acumulativo 47037837196 (3346 passed,10 expected fail,34 TODO), LER 47037837097/job144018406605 (179 REVIEW_TEST_OK,361 REVIEW_NO_MAPPED_TEST), artefacto15687410291. +25 observaciones integradas; no PASS integral.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 674,
+  "revision": 675,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -55,9 +55,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-DEP-CONSOLIDATE-VERIFIED-CANDIDATES",
+    "id": "SCI-DEP-09-NATIVE-OBSERVATION-AND-ADJUDICATION",
     "status": "IN_PROGRESS",
-    "action": "Reconciliar PR105/103 con HEAD actual y candidatos de familia radical, validar gates y autoridad; no transferir PASS."
+    "action": "Verificar observador LER Plus y H1c focal, preservar CI/S19 de PR65; ampliar manifest Lite con testigos revisados y adjudicar solo evidencia contractual. Reconciliar PR105 y radicales por árboles; mantener SG28/DIST y EV-D-01 abiertos."
   },
   "blockers": [
     {
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T08:20:47Z",
+  "updated_utc": "2026-12-03",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1438,6 +1438,61 @@
       "artifact_zip_verified_locally": false,
       "contractual_denominator": null,
       "global_percentage": null
+    },
+    "sci_dep_consolidated_integration": {
+      "status": "LITE_INTEGRATED_PLUS_FOCAL_CANDIDATE",
+      "lite": {
+        "pr": 103,
+        "head_sha": "89c03f19295a6006c6d969385e97260a10ce9dee",
+        "checkout_sha": "6a47f0e6bd4f8b8cc10e96600851fac5a9fdadba",
+        "integrated_sha": "0adc14e61307d125f7c2cd6f8abebd9e58cf75f7",
+        "tree_sha": "965ce82a4e08d04b4ea88e24fd6bbd898150a2aa",
+        "tree_identical": true,
+        "workflows_success": 17,
+        "cumulative_run": 47070989570,
+        "cumulative_job": 144130044824,
+        "tests_passed": 3405,
+        "expected_fail": 10,
+        "todo": 34,
+        "s25_run": 47070989429,
+        "ler_run": 47070989493,
+        "ler_job": 144130045376,
+        "artifact_id": 15701878828,
+        "artifact_sha256": "411ff96b0ef182359c5b154e05cb0110b5adc1da8d3856a686ba11026a7edc6e",
+        "artifact_verified": false,
+        "counts": {
+          "REVIEW_TEST_OK": 224,
+          "REVIEW_NO_MAPPED_TEST": 316
+        },
+        "certification_pass_count": 0
+      },
+      "plus": {
+        "pr": 65,
+        "head_sha": "eb6740d975f87ccb4f0e7b27ff12d3751a12dc08",
+        "s25_run": 47071491488,
+        "h1c_failed_run": 47071491506,
+        "h1c_failed_job": 144131787575,
+        "reason": "npm EIDLETIMEOUT before tests",
+        "candidate_sha": "a8998dd882c6b4463a36205d1a9de43531bc626e",
+        "candidate_branch": "sci/dep09-ler-observer-h1c-20261203",
+        "focal_runs": [
+          47075138297,
+          47075138276
+        ],
+        "candidate_manifest_count": 56,
+        "s19_run": 47071491841,
+        "status": "CANDIDATE_IN_PROGRESS",
+        "certification_pass_count": 0
+      },
+      "macro": {
+        "source_case_count": 3451,
+        "contractual_denominator": null,
+        "contractual_pass_count": null,
+        "global_percentage": null,
+        "stem08": "MEASURE",
+        "new_accepted_windows": 0
+      },
+      "decision": "No transferir PASS ni reemplazar baseline aceptado; verificar candidatos focales y ampliar atribución por ID; reconciliar PR105 por árbol/ancestro."
     }
   },
   "pending_tr324_v2": {
@@ -2035,5 +2090,5 @@
       }
     }
   },
-  "reconciled_head_sha": "1c21c64a3e45e265c7368f1aeb7e0c18157fd1da"
+  "reconciled_head_sha": "0adc14e61307d125f7c2cd6f8abebd9e58cf75f7"
 }
