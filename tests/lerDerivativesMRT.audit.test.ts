@@ -79,3 +79,13 @@ it("real log-root derivative-at-point does not admit a zero or negative radicand
  expect(()=>calcDerivative(source,"x",1,"1")).toThrow();
  expect(()=>calcDerivative(source,"x",1,"0")).toThrow();
 });
+
+it.each([
+ ["\\ln\\sqrt{x^2+4}",-2,Math.log(Math.sqrt(8))],
+ ["\\sin\\sqrt{x^2+4}",-2,Math.sin(Math.sqrt(8))],
+ ["\\ln\\sqrt{x^2+4}+1",-2,Math.log(Math.sqrt(8))+1],
+ ["\\ln\\sqrt{\\sqrt{x^2+4}}",-2,Math.log(Math.sqrt(Math.sqrt(8)))],
+] as const)("preserve unparenthesized composition %s",(literal,x,expected)=>{
+ const native=parseExpression(literal,"RAD").algebrite;
+ expect(compileNumeric(native.replace(/\blog\(/g,"ln("),"x")(x),native).toBeCloseTo(expected,12);
+});
