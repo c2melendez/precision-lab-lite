@@ -114,5 +114,38 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(len(other),2)
         self.assertEqual(row_state([{"status":"TEST_OK_OBSERVED"}]),"REVIEW_TEST_OK")
 
+
+    def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
+        from batch_v2 import LER_MANIFEST
+        rows,_=ler_fixture(ROOT)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),224)
+        xml="""<testsuite>
+        <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
+        <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
+        <testcase classname="unreviewed/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-05: wrong directory"/>
+        <testcase classname="tests/logExpEcM01to14.audit.test.ts" name="group &gt; LM-E-02: excluded"/>
+        <testcase classname="tests/logExpEcM01to14.audit.test.ts" name="group &gt; LM-L-01: witness and EC-E-01"/>
+        <testcase classname="tests/logExpEcM01to14.audit.test.ts" name="group &gt; LM-L-02: duplicate"/>
+        <testcase classname="tests/logExpEcM01to14.audit.test.ts" name="group &gt; LM-L-02: duplicate"/>
+        <testcase classname="tests/logExpEcM01to14.audit.test.ts" name="group &gt; LM-L-03: duplicate with failure"/>
+        <testcase classname="tests/logExpEcM01to14.audit.test.ts" name="group &gt; LM-L-03: duplicate with failure"><failure/></testcase>
+        <testcase classname="logExpEcM01to14.audit.test.ts" name="group &gt; LM-L-04: native witness"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"
+            path.write_text(xml)
+            result=report(ROOT,path,"lite","sha","run","1",1,"LER")
+        by={r["id"]:r for r in result["rows"]}
+        self.assertEqual(by["EC-L-04"]["observation"],"REVIEW_TEST_OK")
+        for i in ("EC-L-06","EC-L-05","LM-E-02","LM-L-01"):
+            self.assertEqual(by[i]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(by["LM-L-02"]["observation"],"REVIEW_DUPLICATE")
+        self.assertEqual(by["LM-L-03"]["observation"],"FAIL_OBSERVED")
+        self.assertEqual(by["LM-L-04"]["observation"],"REVIEW_TEST_OK")
+        self.assertEqual(by["LM-L-04"]["tests"][0]["channel"],"native_engine_call")
+        self.assertEqual(len(result["mapping_sha256"]),64)
+        self.assertEqual(result["certification_pass_count"],0)
+        self.assertEqual(len(result["unmapped_tests"]),4)
+
 if __name__=="__main__":
     unittest.main()

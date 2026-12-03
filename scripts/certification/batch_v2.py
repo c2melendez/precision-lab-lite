@@ -62,18 +62,29 @@ def trig_fixture(root):
 
 # LER has its own namespace: identical short IDs in other matrices are
 # not interchangeable. Only reviewed LER suites are eligible for attribution.
-LER_SUITES = {
-    "trigonometryEvL01to14.audit.test.ts",
-    "logExpEvE01to14.audit.test.ts",
-    "logExpEvM01to13.audit.test.ts",
-    "logExpEvT01to12.audit.test.ts",
-    "radicalsEvR01to14.audit.test.ts",
-    "logExpEcL01to03.audit.test.ts",
-    "logExpEcL04to08.audit.test.ts",
-    "logExpEcLRemaining.audit.test.ts",
-    "logExpEcE01to15.audit.test.ts",
-    "logExpEcM01to14.audit.test.ts",
+# Reviewed native suite-to-ID manifest. A same-named file elsewhere is not
+# a witness, and an explicit ID outside its suite does not inherit attribution.
+def ler_ids(prefix, count, excluded=()):
+    return [f"{prefix}-{i:02d}" for i in range(1,count+1) if i not in excluded]
+
+LER_MANIFEST = {
+    "tests/trigonometryEvL01to14.audit.test.ts": ler_ids("EV-L",14),
+    "tests/logExpEvE01to14.audit.test.ts": ler_ids("EV-E",14),
+    "tests/logExpEvM01to13.audit.test.ts": ler_ids("EV-M",13),
+    "tests/logExpEvT01to12.audit.test.ts": ler_ids("EV-T",12),
+    "tests/radicalsEvR01to14.audit.test.ts": ler_ids("EV-R",14),
+    "tests/logExpEcL01to03.audit.test.ts": ler_ids("EC-L",3),
+    "tests/logExpEcL04to08.audit.test.ts": ["EC-L-04","EC-L-05","EC-L-08"],
+    "tests/logExpEcLRemaining.audit.test.ts": ["EC-L-06","EC-L-07","EC-L-09","EC-L-10","EC-L-11","EC-L-12"],
+    "tests/logExpEcE01to15.audit.test.ts": ler_ids("EC-E",15),
+    "tests/logExpEcM01to14.audit.test.ts": (
+        ler_ids("EC-M",18)+ler_ids("EC-R",11)+ler_ids("EC-T",12)
+        +ler_ids("IN-L",9)+ler_ids("IN-E",10)+ler_ids("IN-R",9)
+        +ler_ids("IN-M",9)+ler_ids("IN-T",7)
+        +ler_ids("LM-L",15)+ler_ids("LM-E",17,(2,5))+ler_ids("LM-R",15)
+    ),
 }
+LER_SUITES = {p.rsplit("/",1)[-1] for p in LER_MANIFEST}
 LER_ROW = re.compile(r"^\s*\|\s*\x60?([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})\x60?\s*\|")
 LER_ID = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})(?![A-Za-z0-9])")
 
@@ -89,15 +100,24 @@ def ler_fixture(root):
                          "source_row":line})
     if len(rows)!=540 or len({r["id"] for r in rows})!=540:
         raise ValueError(f"LER source inventory mismatch: {len(rows)} rows, {len({r['id'] for r in rows})} unique")
+    declared = [i for suite in LER_MANIFEST.values() for i in suite]
+    if len(declared)!=len(set(declared)) or not set(declared)<={r["id"] for r in rows}:
+        raise ValueError("invalid LER witness manifest: duplicate or unknown ID")
     return rows,sha(raw)
 
 def ler_matches(case, leaf, ids):
     classname = case.get("classname", "").replace("\\", "/")
-    if classname.rsplit("/", 1)[-1] not in LER_SUITES:
+    # Vitest may emit a relative path or a bare filename. The latter maps
+    # only to the exact reviewed tests/ path; reject other directories.
+    if "/" not in classname:
+        classname = "tests/" + classname
+    allowed = LER_MANIFEST.get(classname,set())
+    if not allowed:
         return set()
     if re.search(r"\d{2,3}(?:_to_|_through_|\.{2}|–|—|\s+to\s+)\d{2,3}", leaf, re.I):
         return set()
-    return {m.group(1) for m in LER_ID.finditer(leaf) if m.group(1) in ids}
+    direct = {m.group(1) for m in LER_ID.finditer(leaf)}
+    return direct if len(direct)==1 and direct <= set(allowed) and direct <= set(ids) else set()
 
 def trig_matches(name, ids):
     # Normalize only explicit IDs. Never expand ranges or infer from filenames.
@@ -149,6 +169,7 @@ def observations(xml, ids, matrix='MV153'):
             matches,basis = trig_context(case,leaf,mapped)
         elif matrix == "LER":
             matches = ler_matches(case,leaf,mapped)
+            basis = "reviewed_native_manifest"
         else:
             matches = {f"MV-{m[0].upper()}-{m[1]}" for m in ID_RE.findall(leaf)}
         # Presence-only checks are not execution of the mathematical case.
@@ -167,16 +188,29 @@ def observations(xml, ids, matrix='MV153'):
         item = {"name":name,"classname":case.get("classname",""),"status":status,"seconds":case.get("time",""),"mapping_basis":basis}
         if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
+        if matrix == "LER" and matches:
+            item["channel"] = "native_engine_call"
+            item["layer"] = "engine"
+            item["oracle_scope"] = "reviewed_test_assertions_not_adjudicated"
         if len(matches)==1 and next(iter(matches)) in mapped:
             mapped[next(iter(matches))].append(item)
         else:
             unmapped.append(item)
+    if matrix == "LER":
+        for items in mapped.values():
+            keys = [(i["classname"],i["name"]) for i in items]
+            if len(keys)!=len(set(keys)):
+                for i in items:
+                    if i["status"] != "FAIL_OBSERVED":
+                        i["status"]="AMBIGUOUS_DUPLICATE_OBSERVED"
     return mapped, unmapped
 
 def row_state(items):
     states = {i["status"] for i in items}
     if "FAIL_OBSERVED" in states:
         return "FAIL_OBSERVED"
+    if "AMBIGUOUS_DUPLICATE_OBSERVED" in states:
+        return "REVIEW_DUPLICATE"
     if "SKIPPED_OBSERVED" in states:
         return "REVIEW_SKIPPED"
     if "CAPABILITY_NEGATIVE_OBSERVED" in states:
@@ -199,6 +233,7 @@ def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
     return {"schema":"certification-observation-v2","product":product,"matrix":matrix,"sha":commit,
             "run":run,"attempt":attempt,"test_exit_code":exit_code,"fixture_sha256":digest,
             "junit_sha256":sha(Path(xml).read_bytes()),"sources":verified,
+            **({"mapping_sha256":sha(json.dumps(LER_MANIFEST,sort_keys=True).encode())} if matrix=="LER" else {}),
             "counts":dict(Counter(r["observation"] for r in records)),
             "certification_pass_count":0,"rows":records,"unmapped_tests":unmapped,
             "limitations":["JUnit observations only; independent acceptance and channels not established",
@@ -218,7 +253,7 @@ def main():
     result=report(ROOT,a.xml,a.product,a.sha,a.run,a.attempt,a.exit_code,a.matrix)
     a.output.write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps(result["counts"],sort_keys=True))
-    return int(bool(a.exit_code or result["counts"].get("FAIL_OBSERVED")))
+    return int(bool(a.exit_code or result["counts"].get("FAIL_OBSERVED") or result["counts"].get("REVIEW_DUPLICATE")))
 
 if __name__=="__main__":
     raise SystemExit(main())
