@@ -637,3 +637,10 @@ describe("named inverse hyperbolic operators preserve explicit argument scope",(
    expect(()=>parseExpression("\\operatorname{asinh}","RAD")).toThrow();
  });
 });
+
+it("inverse hyperbolic alias preserves operator boundary even with no source whitespace",()=>{
+ const direct=parseExpression("\\operatorname{arsinh}x-\\ln x","RAD");
+ const canonical=parseExpression("\\asinh(x)-\\ln(x)","RAD");
+ expect(direct.algebrite).toBe(canonical.algebrite);
+ expect(direct.freeVariables).toEqual(["x"]);
+});
