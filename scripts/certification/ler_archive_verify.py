@@ -155,7 +155,7 @@ def reconstruct(target, spec, product, members, report, adjudicate):
     return {"counts":obs["counts"],"fail_ids":failures,"failed_tests":failed_tests,"junit_sha256":obs["junit_sha256"],
             "mapping_sha256":obs["mapping_sha256"],"review_counts":review["counts"],
             "per_id":[{"id":r["id"],"source_sha256":r["source_sha256"],
-                       "fixture_row_sha256":r["fixture_row_sha256"],"observation":r["observation"]}
+                       "fixture_row_sha256":r["fixture_row_sha256"],"observation":r["observation"],"tests":r["tests"]}
                       for r in obs["rows"]]}
 
 def main():
