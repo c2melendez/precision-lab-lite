@@ -573,3 +573,78 @@ describe("LER reciprocal power poles: symbolic sign and parity",()=>{
    expect(lmReadValue(calcLimit("3/t^4","t","1",1,"both").resultLatex)).toBe(3);
  });
 });
+
+
+// Next frozen nonparametric limit batch. The exact literal is parsed from
+// the immutable source. Analytic constants are not obtained from the engine.
+const lmMT2:[string,string,LMDir,number][]=[
+ ["LM-M-04","oo","both",Math.exp(2)],["LM-M-05","oo","both",Math.exp(2)],
+ ["LM-M-14","oo","both",1],
+ ["LM-T-04","0","both",1/2],["LM-T-06","0","both",1],
+ ["LM-T-08","0","both",Math.exp(-1/2)],["LM-T-09","0","both",Math.exp(-1/6)],
+ ["LM-T-10","oo","both",Math.exp(-1/2)],["LM-T-11","pi/4","both",Math.exp(-1)],
+ ["LM-T-12","pi/2","both",1],["LM-T-13","0","right",1],
+ ["LM-T-14","0","both",1/2],["LM-T-15","pi/2","left",0],
+ ["LM-T-18","oo","both",Math.PI/2],["LM-T-19","oo","both",Math.log(2)]
+];
+function lmMTExactValue(latex:string):number {
+ const v=latex.replace(/\s|\\left|\\right/g,"");
+ if(v==="e")return Math.E;
+ const power=/^e\^\{(-?\d+)\}$/.exec(v);
+ if(power)return Math.exp(Number(power[1]));
+ const frac=/^e\^\{(-?)\\frac\{(\d+)\}\{(\d+)\}\}$/.exec(v);
+ if(frac)return Math.exp((frac[1]==="-"?-1:1)*Number(frac[2])/Number(frac[3]));
+ if(v==="\\frac{\\pi}{2}")return Math.PI/2;
+ if(v==="\\ln2"||v==="\\ln(2)"||v==="\\log(2)")return Math.log(2);
+ return lmReadValue(v);
+}
+describe("LER LM-M/T second literal batch",()=>{
+ for(const [id,point,direction,expected] of lmMT2)it(id+": frozen source exact symbolic limit",()=>{
+   expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
+   const row=source.split("\n").find(l=>l.includes("| "+id+" |"));
+   expect(row).toBeDefined();
+   const literal=row!.split("\x60")[1];
+   const call=parseCalculusOperator(parseExpression(literal,"RAD").algebrite);
+   expect(call?.name).toBe("limit");
+   if(!call)throw Error("Literal limit not parsed");
+   expect(call.args[1]).toBe("x");
+   expect(call.args[2].replace(/[()\s]/g,"")).toBe(point);
+   expect(call.args[3]??"0").toBe(direction==="right"?"1":direction==="left"?"-1":"0");
+   const n=point==="oo"?Infinity:point==="pi/4"?Math.PI/4:point==="pi/2"?Math.PI/2:0;
+   const result=calcLimit(call.args[0],"x",call.args[2],n,direction);
+   expect(result.confidence).toBe("SYMBOLIC");
+   expect(lmMTExactValue(result.resultLatex)).toBe(expected);
+ });
+ it("derived power coefficients and dominance controls",()=>{
+   expect(calcLimit("((t+2)/(t-3))^t","t","oo",Infinity,"both").resultLatex).toBe("e^{5}");
+   expect(calcLimit("((t^3+4)/(t^3-2))^(t^3)","t","oo",Infinity,"both").resultLatex).toBe("e^{6}");
+   expect(calcLimit("(2^t+7^t)/(2^t-7^t)","t","oo",Infinity,"both").resultLatex).toBe("-1");
+   expect(calcLimit("(exp(3*t)-exp(3*sin(t)))/(t-sin(t))","t","0",0,"both").resultLatex).toBe("3");
+ });
+});
+
+
+describe("named inverse hyperbolic operators preserve explicit argument scope",()=>{
+ for(const [fn,arg] of [["asinh","x"],["acosh","t"],["atanh","z"]])it(fn+" named operator",()=>{
+   const bare=parseExpression("\\operatorname{"+fn+"} "+arg+"-1","RAD");
+   const parenthesized=parseExpression("\\operatorname{"+fn+"}("+arg+")-1","RAD");
+   const canonical=parseExpression("\\"+fn+"("+arg+")-1","RAD");
+   expect(bare.algebrite).toBe(canonical.algebrite);
+   expect(parenthesized.algebrite).toBe(canonical.algebrite);
+   expect(bare.freeVariables).toEqual([arg]);
+ });
+ it("a named inverse function without an argument is not a product",()=>{
+   expect(()=>parseExpression("\\operatorname{asinh}","RAD")).toThrow();
+ });
+});
+
+it("inverse hyperbolic alias preserves operator boundary even with no source whitespace",()=>{
+ const direct=parseExpression("\\operatorname{arsinh}x-\\ln x","RAD");
+ const canonical=parseExpression("\\asinh(x)-\\ln(x)","RAD");
+ expect(direct.algebrite).toBe(canonical.algebrite);
+ expect(direct.freeVariables).toEqual(["x"]);
+});
+
+it("preserves TR324 LM-HI-05 canonical logarithm formatting across LER",()=>{
+ expect(calcLimit("asinh(t)-log(t)","t","oo",Infinity,"both").resultLatex).toBe("\\ln 2");
+});
