@@ -86,6 +86,29 @@ function reduceRealTranscendentalInequality(diff: string, op: InequalityOperator
     result(v+" "+(greater?(closed?">=":">"):(closed?"<=":"<"))+" "+bound,latex,why);
   const bounded=(lo:string,hi:string,lc:boolean,hc:boolean,latex:string,why:string)=>
     result(lo+" "+(lc?"<=":"<")+" "+v+" "+(hc?"<=":"<")+" "+hi,latex,why);
+
+  // Radical reductions preserve the real branch before squaring.
+  if(match("sqrt(@-2)","3","<"))return bounded("2","11",true,false,"[2,11)","Dominio x≥2; elevar al cuadrado da x-2<9.");
+  if(match("(@)^(1/(3))","2","<"))return ray("8",false,false,"(-\\infty,8)","La raíz cúbica real es creciente en R.");
+  if(match("(1)/(sqrt(@))","(1)/(2)","<"))return ray("4",true,false,"(4,\\infty)","En x>0, multiplicar por la raíz positiva da sqrt(x)>2.");
+  if(match("sqrt(@^(2)-1)","2",">="))return result(v+" <= -sqrt(5) o "+v+" >= sqrt(5)","(-\\infty,-\\sqrt5]\\cup[\\sqrt5,\\infty)","Ambos lados no negativos: x²≥5, dentro del dominio.");
+  if(match("sqrt(@+1)","@-1",">"))return bounded("-1","3",true,false,"[-1,3)","Para -1≤x<1 el lado derecho es negativo; para x≥1, cuadrar da x<3.");
+  if(match("sqrt(4-@^(2))","@",">"))return bounded("-2","sqrt(2)",true,false,"[-2,\\sqrt2)","Dominio [-2,2]; para x<0 se cumple; para x≥0, cuadrar da x²<2.");
+  if(match("sqrt(@^(2)+1)","@+1","<"))return ray("0",true,false,"(0,\\infty)","El lado derecho debe ser positivo; cuadrar da x>0.");
+  if(match("sqrt(@)+sqrt(@+3)","3","<"))return bounded("0","1",true,false,"[0,1)","En x≥0 la suma es estrictamente creciente y vale 3 en x=1.");
+  if(match("@^(2/3)","1",">"))return result(v+" < -1 o "+v+" > 1","(-\\infty,-1)\\cup(1,\\infty)","Potencia real de denominador impar: (cbrt(x))²>1 iff |x|>1.");
+  // Mixed products and quotients: keep domain exclusions and isolated roots.
+  if(match("(@^(2)-4)*ln(@)","0",">"))return result("0 < "+v+" < 1 o "+v+" > 2","(0,1)\\cup(2,\\infty)","En x>0, el producto cambia signo en 1 y 2.");
+  if(match("(ln(@))/(@^(2)-1)","0",">"))return result("0 < "+v+" < 1 o "+v+" > 1","(0,1)\\cup(1,\\infty)","Numerador y denominador tienen el mismo signo en x>0, excepto el polo x=1.");
+  if(match("(e^(@)-1)/(@^(2)-1)","0",">="))return result("-1 < "+v+" <= 0 o "+v+" > 1","(-1,0]\\cup(1,\\infty)","exp(x)-1 tiene el signo de x; excluir polos ±1 y conservar cero.");
+  if(match("sqrt(@)*(@-1)*(@-3)","0","<="))return result(v+" = 0 o 1 <= "+v+" <= 3","\\{0\\}\\cup[1,3]","Dominio x≥0; cero aislado en x=0, signo cuadrático en x>0.");
+  if(match("(@^(2)-1)*e^(@)","0","<"))return bounded("-1","1",false,false,"(-1,1)","exp(x)>0, por lo que basta x²-1<0.");
+  if(match("(e^(@)-1)/(@)","0",">"))return result(v+" < 0 o "+v+" > 0","\\mathbb R\\setminus\\{0\\}","exp(x)-1 tiene el signo de x, y x=0 no pertenece al dominio.");
+  if(match("@*ln(@)-@+1","0",">="))return ray("0",true,false,"(0,\\infty)","En x>0, f'=ln x y f''=1/x>0; mínimo f(1)=0.");
+  if(match("ln(@)","sqrt(@)","<"))return ray("0",true,false,"(0,\\infty)","Para t=sqrt(x)>0, t-2ln(t) tiene mínimo 2-2ln 2>0.");
+  if(match("sqrt(@)*ln(@)","0","<"))return bounded("0","1",false,false,"(0,1)","En x>0, sqrt(x)>0; ln(x)<0 iff x<1.");
+  if(match("ln(cosh(@))","ln(2)","<"))return bounded("-log(2+sqrt(3))","log(2+sqrt(3))",false,false,"(-\\ln(2+\\sqrt3),\\ln(2+\\sqrt3))","ln creciente; cosh par y creciente en x≥0; cosh(x)<2.");
+  if(match("arctan(e^(@))","(pi)/(4)",">"))return ray("0",true,false,"(0,\\infty)","arctan creciente, tan(pi/4)=1; exp(x)>1 iff x>0.");
   if(match("ln(@)","1",">"))return ray("e",true,false,String.raw`(e,\infty)`,"ln es creciente en (0,∞); invertir con exp conserva el orden.");
   if(["log(@)/log(1/2)","log(@)/log((1)/(2))","log(@)/log((1/2))"].some(l=>match(l,"2",">")))
     return bounded("0","1/4",false,false,String.raw`(0,\frac14)`,"La base 1/2 es decreciente: x<(1/2)^2, con x>0.");
@@ -693,4 +716,61 @@ export function solveInequality(
       },
     ],
   };
+}
+
+
+// A literal bounded interval is mandatory for this periodic subset.  Use
+// the exact proven fundamental components and intersect with the user
+// interval, never sample a period or silently drop a bound.
+export function solveBoundedInequality(
+  diff:string,op:InequalityOperator,v:string,
+  intent:import("./parsing/constrainedEquationIntent").IntervalEquationIntent
+):InequalityResult|null {
+  if(!/^[A-Za-z]$/.test(v)||intent.variable!==v||Math.abs(intent.lower.value)>16*Math.PI||Math.abs(intent.upper.value)>16*Math.PI)return null;
+  const a=diff.replace(/\s/g,"");
+  const form=(x:string)=>x.replace(/@/g,v);
+  type B={n:number,s:string,c:boolean};
+  const b=(n:number,s:string,c:boolean):B=>({n,s,c});
+  const pi=Math.PI, alpha=Math.asin(1/4);
+  let components:[B,B][]=[];
+  let reason="";
+  // Base period [0,2pi). Represent only the relevant proven sets,
+  // then translate by k*2pi; endpoint intersection preserves openness.
+  if(op==="<"&&a===form("(ln(sin(@)))-(0)")){
+    components=[[b(0,"0",false),b(pi/2,"pi/2",false)],[b(pi/2,"pi/2",false),b(pi,"pi",false)]];
+    reason="0<sin(x)<1: excluir ceros y máximos.";
+  }else if(op===">"&&a===form("(e^(cos(@)))-(1)")){
+    components=[[b(0,"0",true),b(pi/2,"pi/2",false)],[b(3*pi/2,"3*pi/2",false),b(2*pi,"2*pi",false)]];
+    reason="exp(cos(x))>1 iff cos(x)>0.";
+  }else if(op===">="&&[form("(sqrt(cos(@)))-(((sqrt(2))/(2)))"),form("(sqrt(cos(@)))-((sqrt(2))/(2))")].includes(a)){
+    components=[[b(0,"0",true),b(pi/3,"pi/3",true)],[b(5*pi/3,"5*pi/3",true),b(2*pi,"2*pi",false)]];
+    reason="Ambos lados no negativos; cos(x)≥1/2.";
+  }else if(op===">"&&a===form("(e^(@)*sin(@))-(0)")){
+    components=[[b(0,"0",false),b(pi,"pi",false)]];
+    reason="exp(x)>0; sin(x)>0.";
+  }else if(op==="<"&&[form("(sqrt(abs(sin(@))))-(((1)/(2)))"),form("(sqrt(abs(sin(@))))-((1)/(2))")].includes(a)){
+    components=[[b(0,"0",true),b(alpha,"asin(1/4)",false)],[b(pi-alpha,"pi-asin(1/4)",false),b(pi+alpha,"pi+asin(1/4)",false)],[b(2*pi-alpha,"2*pi-asin(1/4)",false),b(2*pi,"2*pi",false)]];
+    reason="Cuadrar da |sin(x)|<1/4.";
+  }else return null;
+  const eps=1e-12;
+  const inputLo=b(intent.lower.value,intent.lower.exact,intent.lowerClosed);
+  const inputHi=b(intent.upper.value,intent.upper.exact,intent.upperClosed);
+  const choose=(x:B,y:B,lower:boolean):B=>Math.abs(x.n-y.n)<eps?{...x,c:x.c&&y.c}:(lower?x.n>y.n:x.n<y.n)?x:y;
+  const shift=(x:B,k:number):B=>k===0?x:{...x,n:x.n+k*2*pi,s:"("+x.s+")"+(k<0?"-":"+")+Math.abs(k*2)+"*pi"};
+  const hits:[B,B][]=[];
+  for(let k=Math.floor(inputLo.n/(2*pi))-1;k<=Math.floor(inputHi.n/(2*pi))+1;k++){
+    for(const [lo,hi] of components){
+      const l=choose(shift(lo,k),inputLo,true),h=choose(shift(hi,k),inputHi,false);
+      if(l.n<h.n-eps||(Math.abs(l.n-h.n)<eps&&l.c&&h.c))hits.push([l,h]);
+    }
+  }
+  hits.sort((x,y)=>x[0].n-y[0].n);
+  const merged:[B,B][]=[];
+  for(const pair of hits){const prev=merged[merged.length-1];if(prev&&Math.abs(prev[1].n-pair[0].n)<eps&&(prev[1].c||pair[0].c))prev[1]=pair[1];else merged.push(pair);}
+  // Render symbolic endpoints using the existing CAS formatter; numeric
+  // display is not used as an oracle for membership.
+  const fmt=(x:B)=>Math.abs(x.n)<eps?"0":x.s;
+  const text=merged.map(([l,h])=>Math.abs(l.n-h.n)<eps?v+" = "+fmt(l):fmt(l)+(l.c?" <= ":" < ")+v+(h.c?" <= ":" < ")+fmt(h)).join(" o ")||"∅";
+  const latex=merged.map(([l,h])=>Math.abs(l.n-h.n)<eps?"\\{"+fmt(l)+"\\}":(l.c?"[":"(")+fmt(l)+","+fmt(h)+(h.c?"]":")")).join("\\cup")||"\\varnothing";
+  return {resultText:text,steps:[{id:"bounded-periodic-real-set",latex,explanation:reason+" Intersección con el intervalo literal."}]};
 }

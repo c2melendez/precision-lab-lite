@@ -254,7 +254,8 @@ describe("LER EC-T explicit interval contracts",()=>{
 // This diagnostic uses an independent small textual interval decoder for the
 // solver's documented resultText contract; it does not evaluate the input
 // inequality with Algebrite as its own oracle.
-import {solveInequality} from "../src/engine/inequality";
+import {solveInequality,solveBoundedInequality} from "../src/engine/inequality";
+import {detectIntervalInequalityIntent} from "../src/engine/parsing/constrainedEquationIntent";
 type InSegment = [number,number,boolean,boolean];
 const interval=(a:number,b:number,l=false,h=false):InSegment=>[a,b,l,h];
 const INF=Infinity;
@@ -294,6 +295,9 @@ function inEndpoint(raw:string):number {
   if(pi)return (pi[1]==="-"?-1:1)*(pi[2]?Number(pi[2].slice(0,-1)):1)*Math.PI/Number(pi[3]??1);
   if(s==="log(2+sqrt(3))"||s==="ln(2+sqrt(3))")return Math.log(2+Math.sqrt(3));
   if(s==="-log(2+sqrt(3))"||s==="-ln(2+sqrt(3))")return -Math.log(2+Math.sqrt(3));
+  const qpi=/^\(([+-]?\d+)\*pi\)\/([1-9]\d*)$/.exec(s);if(qpi)return Number(qpi[1])*Math.PI/Number(qpi[2]);
+  const ang=/^(?:(\d+)\*?)?(pi)?([+-])?asin\(1\/4\)$/.exec(s);if(ang)return (ang[2]?Number(ang[1]??1)*Math.PI:0)+(ang[3]==="-"?-1:1)*Math.asin(1/4);
+  const shifted=/^\((.+)\)([+-])(\d+)\*pi$/.exec(s);if(shifted)return inEndpoint(shifted[1])+(shifted[2]==="-"?-1:1)*Number(shifted[3])*Math.PI;
   if(s==="e")return Math.E;
   if(s==="e^(-1)"||s==="e^-1"||s==="1/e")return Math.exp(-1);
   if(s==="e^2"||s==="e^(2)")return Math.exp(2);
@@ -380,10 +384,13 @@ describe("LER IN-R/M/T real interval and domain witnesses",()=>{
  for(const c of inRmtCases)it(c.id+": original literal, complete real set and boundary membership",()=>{
    expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
    expect(source.split("\n").find(l=>l.includes("| "+c.id+" |"))).toContain(c.input);
-   const p=parseExpression(c.input,"RAD");
+   const intent=detectIntervalInequalityIntent(c.input);
+   const p=parseExpression(intent?intent.equationLatex:c.input,"RAD");
    expect(p.isInequality).toBe(true);
    expect(p.freeVariables).toEqual(["x"]);
-   const r=solveInequality(p.algebrite,p.inequalityOperator!,"x");
+   const r=intent?solveBoundedInequality(p.algebrite,p.inequalityOperator!,"x",intent):solveInequality(p.algebrite,p.inequalityOperator!,"x");
+   expect(r).not.toBeNull();
+   if(!r)throw Error("Bounded inequality unsupported");
    const actual=decodeInSet(r.resultText);
    expect(actual,r.resultText).toHaveLength(c.expected.length);
    for(let i=0;i<actual.length;i++){

@@ -80,12 +80,15 @@ function intervalEndpoint(raw:string):IntervalEndpoint|null {
   return {value:k*Math.PI/d,exact:"("+k+"*pi)/"+d};
 }
 /** Bounded literal intervals; no evaluation of arbitrary endpoint strings. */
-export function detectIntervalEquationIntent(latex:string):IntervalEquationIntent|null{
+function detectBoundedRelationIntent(latex:string,inequality:boolean):IntervalEquationIntent|null{
   const text=latex.trim();
   if(text.length>500)return null;
   const m=/^(.+?),\s*(?:\\quad\s*|\\,\s*|\\ \s*)*([A-Za-z])\s*\\in\s*(?:\\left\s*)?([[(])\s*([^,]+),\s*(.*?)\s*(?:\\right\s*)?([\])])\s*$/.exec(text);
-  if(!m||!m[1].includes("="))return null;
+  if(!m||(inequality?!/(?:[<>≤≥]|\\(?:leq?|geq?)\b)/.test(m[1]):!m[1].includes("=")||/(?:[<>≤≥]|\\(?:leq?|geq?)\b)/.test(m[1])))return null;
   const lower=intervalEndpoint(m[4]),upper=intervalEndpoint(m[5]);
   if(!lower||!upper||lower.value>upper.value)return null;
   return {equationLatex:m[1].trim(),variable:m[2],lower,upper,lowerClosed:m[3]==="[",upperClosed:m[6]==="]"};
 }
+
+export function detectIntervalEquationIntent(latex:string):IntervalEquationIntent|null{return detectBoundedRelationIntent(latex,false);}
+export function detectIntervalInequalityIntent(latex:string):IntervalEquationIntent|null{return detectBoundedRelationIntent(latex,true);}
