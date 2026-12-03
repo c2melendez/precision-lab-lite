@@ -49,10 +49,24 @@ def fingerprint(entries, gate, prose_paths):
 
 def manifest_tree(manifest, sha):
     source = manifest['commits'][sha]
-    if source.get('truncated', True):
+    if source.get('truncated') is not False:
         raise ValueError('recursive Git tree is truncated or completeness not recorded')
-    return {item['path']: [item['mode'], item['type'], item['sha']]
-            for item in source['tree'] if item['type'] != 'tree'}
+    result = {}
+    seen = set()
+    for item in source['tree']:
+        path = item['path']
+        if path in seen:
+            raise ValueError('duplicate path in recursive Git tree')
+        seen.add(path)
+        if item['type'] != 'tree':
+            result[path] = [item['mode'], item['type'], item['sha']]
+    return result
+
+
+def changed_input_paths(before, after, gate, prose_paths):
+    """Exact additions, removals and mode/type/OID changes for observation."""
+    return sorted(p for p in before.keys() | after.keys()
+                  if before.get(p) != after.get(p) and selected(p, gate, prose_paths))
 
 
 def parse_time(value):
@@ -174,6 +188,30 @@ def plan(state, live, tree_at, now=None):
                 item.update(decision='REVIEW', reason='cancelled/skipped/neutral run is not PASS; establish why before rerunning')
         elif unavailable:
             item.update(decision='REFRESH', reason='workflow runs exist but source objects unavailable; fetch evidence commits before scheduling', unavailable_run_ids=[run['id'] for run in unavailable])
+        if gate.get('shadow_inputs'):
+            # Observe the newest run only, never substitute an older green
+            # or event HEAD for an unavailable executed checkout. The shadow
+            # scope is diagnostic and cannot affect the active decision.
+            latest = max((r for r in live['runs'] if r['path'] == gate['workflow']),
+                         key=order, default=None)
+            comparison = {'authority': 'OBSERVATION_ONLY_NO_REUSE',
+                          'status': 'NO_OBSERVED_RUN'}
+            if latest is not None:
+                checkout = latest.get('checkout_sha')
+                comparison.update(run_id=latest['id'], checkout_sha=checkout,
+                                  status='UNVERIFIED_CHECKOUT')
+                if checkout and checkout in cache:
+                    previous = cache[checkout]
+                    active_diff = changed_input_paths(previous, current, gate, state['prose_only_paths'])
+                    shadow_diff = changed_input_paths(previous, current, shadow, state['prose_only_paths'])
+                    comparison.update(
+                        status=('SHADOW_DIFFERS' if shadow_diff else
+                                'SHADOW_MATCH_ONLY' if active_diff else 'IDENTICAL_ACTIVE_INPUTS'),
+                        active_changed_paths=active_diff,
+                        shadow_changed_paths=shadow_diff,
+                        excluded_active_changes=sorted(set(active_diff) - set(shadow_diff)),
+                        run_conclusion=latest.get('conclusion'))
+            item['shadow_comparison'] = comparison
         results.append(item)
     return {'repository': state['repository'], 'branch': state['canonical_branch'],
             'observed_head': live['head_sha'], 'state_revision': state['revision'],
