@@ -25,9 +25,9 @@ class SourceCensusTests(unittest.TestCase):
             self.assertEqual(sum(r["source_cases"] for r in matrix["source_families"].values()),
                              matrix["candidate_case_rows"])
         ler=result["matrices"]["LER"]
-        self.assertEqual(ler["declared_native_witnesses"],276)
-        self.assertEqual(ler["without_declared_witness"],264)
-        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),276)
+        self.assertEqual(ler["declared_native_witnesses"],305)
+        self.assertEqual(ler["without_declared_witness"],235)
+        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),305)
         self.assertTrue(all(f["contractual_accepted"] is None for f in ler["source_families"].values()))
         self.assertEqual(ler["source_families"]["LM-V"]["declared_native_witnesses"],0)
         self.assertIsNone(result["local_authority_inventory"]["contractual_scope_complete"])
@@ -61,8 +61,8 @@ class SourceCensusTests(unittest.TestCase):
         ler=result["matrices"]["LER"]
         q=ler["unmapped_native_work_queue"]
         ids=[r["id"] for r in q["rows"]]
-        self.assertEqual(len(ids),264)
-        self.assertEqual(len(set(ids)),264)
+        self.assertEqual(len(ids),235)
+        self.assertEqual(len(set(ids)),235)
         self.assertFalse(set(ids)&mapped_ler_ids(LER_MANIFEST))
         self.assertEqual(q["count"],ler["without_declared_witness"])
         self.assertEqual(q["source_sha256"],ler["source_sha256"])
