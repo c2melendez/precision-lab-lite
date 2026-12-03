@@ -1,9 +1,13 @@
 name: SCI adjudication contract regression
 on:
   push:
-    branches: [sci/dep-adjudication-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-diagnosis-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203]
+    branches: [sci/dep-adjudication-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-diagnosis-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203, sci/dep04-intake-lite-20261203, sci/dep04-historical-scope-lite-20261203]
     paths:
       - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/historical_ler_scope.py'
+      - 'scripts/certification/test_historical_ler_scope.py'
+      - 'scripts/certification/adjudication_intake.py'
+      - 'scripts/certification/test_adjudication_intake.py'
       - 'scripts/certification/ler_archive_verify.py'
       - 'scripts/certification/test_ler_archive_verify.py'
       - 'scripts/certification/test_adjudicate.py'
@@ -13,6 +17,10 @@ on:
   pull_request:
     paths:
       - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/historical_ler_scope.py'
+      - 'scripts/certification/test_historical_ler_scope.py'
+      - 'scripts/certification/adjudication_intake.py'
+      - 'scripts/certification/test_adjudication_intake.py'
       - 'scripts/certification/ler_archive_verify.py'
       - 'scripts/certification/test_ler_archive_verify.py'
       - 'scripts/certification/test_adjudicate.py'
@@ -31,6 +39,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s scripts/certification -p 'test_adjudicate.py' -v
+      - run: python -m unittest discover -s scripts/certification -p 'test_historical_ler_scope.py' -v
+      - run: python -m unittest discover -s scripts/certification -p 'test_adjudication_intake.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_core_receipt.py' -v
 
   ler-archive-integrity:
@@ -62,4 +72,73 @@ jobs:
         with:
           name: ler-lite-archive-integrity-not-pass
           path: ler-integrity.json
+          if-no-files-found: error
+
+  adjudication-intake:
+    if: github.ref == 'refs/heads/sci/dep04-intake-lite-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f00c5d5ddec49730894776f00d3c8b084a70050
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify existing native archive without repeating tests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python harness/scripts/certification/ler_archive_verify.py --target target --product lite --run 47126731624 --job 144325071697 --artifact 15733620847 --head 7f00c5d5ddec49730894776f00d3c8b084a70050 --checkout 7f00c5d5ddec49730894776f00d3c8b084a70050 --event push --branch qa/syntax-audit-in625-a1 --digest 1b41f3c5ac704fd998c2161afb5789830eab24a1bc2b05248fa993231b70b3fd --output ler-integrity.json
+      - name: Build per-ID acceptance intake from verified evidence
+        run: python harness/scripts/certification/adjudication_intake.py --target target --archive ler-integrity.json --output adjudication-intake.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-lite-adjudication-intake-no-pass
+          path: |
+            ler-integrity.json
+            adjudication-intake.json
+          if-no-files-found: error
+
+  historical-scope:
+    if: github.ref == 'refs/heads/sci/dep04-historical-scope-lite-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7c30218032ad3bca172fcb1aef5e2093daaa4ba5
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 86826905b17e2170def5f267631f2f4d22da06f7
+          path: history
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify current archive without repeating native tests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python harness/scripts/certification/ler_archive_verify.py --target target --product lite --run 47211411371 --job 144629495803 --artifact 15778085360 --head 7c30218032ad3bca172fcb1aef5e2093daaa4ba5 --checkout 7c30218032ad3bca172fcb1aef5e2093daaa4ba5 --event push --branch qa/syntax-audit-in625-a1 --digest c5f285cb2e35d71cc7a58db4cccd9812b03115c5c877b50c841a39f9b550e3fe --output ler-integrity.json
+      - name: Reconcile historical scoped decisions against current observations
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python harness/scripts/certification/historical_ler_scope.py --product lite --history history --target target --archive ler-integrity.json --output historical-scope.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-lite-historical-scope-no-pass
+          path: |
+            ler-integrity.json
+            historical-scope.json
           if-no-files-found: error
