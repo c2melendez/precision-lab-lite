@@ -85,6 +85,30 @@ function resolveLiteralBound(text: string): number {
 // TODO el pipeline (evaluate/derivada/integral/límite) las resuelva por
 // igual, no solo la derivada — se importa desde ahí en vez de duplicar
 // la lógica acá.
+// On R, log(sqrt(A*v^2+B)) is log(A*v^2+B)/2 for A,B>0.
+// Recognize the complete bounded structure, not a literal exercise.
+// Do not apply the rule to a radicand that can vanish or change sign.
+function positiveQuadraticLogRootDerivative(operand:string,v:string):string|null {
+  if(!/^[A-Za-z]$/.test(v)||/^[eEiIzZ]$/.test(v))return null;
+  const key=realLimitKey(operand);
+  if(!key)return null;
+  for(const [form,reverse,unit] of [
+    ["ln(sqrt(sciA*@^2+sciB))",false,false],
+    ["ln(sqrt(sciB+sciA*@^2))",true,false],
+    ["ln(sqrt(@^2+sciB))",false,true],
+    ["ln(sqrt(sciB+@^2))",false,true],
+  ] as const){
+    const prototype=realLimitKey(form.replace(/@/g,v));
+    if(!prototype)continue;
+    const escaped=prototype.replace(/[.*+?^${}()|[\]\\]/g,"\\export function calcDerivative(exprAlgebrite:");
+    const match=key.match(new RegExp("^"+escaped.replace(/sci[AB]/g,"([1-9][0-9]{0,2})")+"$"));
+    if(!match)continue;
+    const a=unit?"1":match[reverse?2:1],c=match[unit?1:reverse?1:2];
+    return "("+a+"*"+v+")/("+a+"*"+v+"^2+"+c+")";
+  }
+  return null;
+}
+
 export function calcDerivative(exprAlgebrite: string, variable: string, order: number, realPoint?: string): CalculusResult {
   const operand = operandOf(exprAlgebrite, ["d", "derivative"]);
   assertNoBareFunction(operand, variable);
@@ -93,7 +117,8 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
   // no generic simplification of absolute values or complex branches.
   const absLog = order === 1 && /^[A-Za-z]$/.test(variable) &&
     realLimitKey(operand) === realLimitKey("ln(abs("+variable+"))");
-  const result = absLog ? "1/"+variable : symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
+  const quadraticLogRoot = order === 1 ? positiveQuadraticLogRootDerivative(operand,variable) : null;
+  const result = absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
   let resultLatex = toLatex(result);
   if (realPoint !== undefined) {
     // Explicit real-valued derivative-at-point channel. Symbolic and complex

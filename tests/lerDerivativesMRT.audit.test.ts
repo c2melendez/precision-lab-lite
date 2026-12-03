@@ -61,3 +61,21 @@ describe("LER mixed radical and trigonometric derivatives",()=>{
   }
  });
 });
+
+
+it.each([
+ ["ln(sqrt(t^2+4))","t",1,4],
+ ["ln(sqrt(3*t^2+2))","t",3,2],
+ ["ln(sqrt(5+2*y^2))","y",2,5],
+ ["ln(sqrt(7+y^2))","y",1,7],
+] as const)("positive quadratic log-root family %s",(source,variable,a,b)=>{
+ const operand=parseExpression(source,"RAD").algebrite;
+ const result=calcDerivative(operand,variable,1);
+ const actual=compileNumeric(parseExpression(result.resultLatex,"RAD").algebrite,variable);
+ for(const x of [-3,0,2])expect(actual(x)).toBeCloseTo(a*x/(a*x*x+b),10);
+});
+it("real log-root derivative-at-point does not admit a zero or negative radicand",()=>{
+ const source=parseExpression("ln(sqrt(x^2-1))","RAD").algebrite;
+ expect(()=>calcDerivative(source,"x",1,"1")).toThrow();
+ expect(()=>calcDerivative(source,"x",1,"0")).toThrow();
+});
