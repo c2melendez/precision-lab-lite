@@ -20,7 +20,23 @@
       "inputs": [
         "*"
       ],
-      "acceptance_revision": "2026-10-16-continuity-v1"
+      "acceptance_revision": "2026-10-16-continuity-v1",
+      "shadow_inputs": [
+        "src/*",
+        "public/*",
+        "vendor/*",
+        "e2e/*",
+        "*.json",
+        "*.ts",
+        "*.js",
+        "*.mjs",
+        "*.cjs",
+        "*.html",
+        ".npmrc",
+        ".github/workflows/in625-h1d-reentry.yml",
+        "scripts/certification/*",
+        "qa/certification/*.md"
+      ]
     },
     "security": {
       "workflow": ".github/workflows/certification-dependency-gates.yml",
@@ -1239,6 +1255,20 @@
         "LM-E-05"
       ],
       "status": "IN_PROGRESS"
+    },
+    "sci_dep_control_plane": {
+      "status": "CORREGIDA_CANDIDATA",
+      "scope": [
+        "SCI-DEP-01 shadow",
+        "SCI-DEP-02",
+        "SCI-DEP-05 scoped S25",
+        "SCI-DEP-10 exact-run guard"
+      ],
+      "audited_base": "8f334e961974b7b5d522b97fd118dcb223051878",
+      "accepted_baseline_preserved": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
+      "shadow_active": false,
+      "certification_pass_count": 0,
+      "next": "Verify actual candidate gates; reconcile new technical HEAD after integration; do not activate shadow until equivalence validated."
     }
   },
   "pending_tr324_v2": {
@@ -1835,5 +1865,6 @@
         ]
       }
     }
-  }
+  },
+  "reconciled_head_sha": "8f334e961974b7b5d522b97fd118dcb223051878"
 }
