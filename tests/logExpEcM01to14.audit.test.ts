@@ -403,3 +403,102 @@ describe("LER IN-R/M/T real interval and domain witnesses",()=>{
    }
  });
 });
+
+
+// LM-L/E/R: derive expected values independently by Taylor coefficients,
+// rationalization and asymptotic growth. Keep source literal incl. direction.
+// Two exponential rows with free parameter assumptions are not in this batch.
+import {calcLimit} from "../src/engine/stepEngine/calculus";
+import {parseCalculusOperator} from "../src/engine/stepEngine/calculusOperators";
+type LMDir="both"|"left"|"right";
+type LMRow=[string,string,LMDir,number|"DNE"];
+const lmLER:LMRow[]=[
+ ["LM-L-01","0","both",1],["LM-L-02","0","both",3],["LM-L-03","1","both",1],
+ ["LM-L-04","0","both",1/2],["LM-L-05","0","right",-Infinity],["LM-L-06","0","both",-Infinity],
+ ["LM-L-07","oo","both",0],["LM-L-08","oo","both",0],["LM-L-09","oo","both",2],
+ ["LM-L-10","0","right",0],["LM-L-11","oo","both",0],["LM-L-12","1","both",1/2],
+ ["LM-L-13","0","right",-1/2],["LM-L-14","oo","both",1],["LM-L-15","-oo","both",1],
+ ["LM-E-01","0","both",1],["LM-E-03","0","both",2/3],["LM-E-04","0","both",1/2],
+ ["LM-E-06","-oo","both",0],["LM-E-07","oo","both",0],["LM-E-08","oo","both",Infinity],
+ ["LM-E-09","oo","both",0],["LM-E-10","oo","both",0],["LM-E-11","oo","both",1],
+ ["LM-E-12","oo","both",1/2],["LM-E-13","0","right",0],["LM-E-14","0","left",Infinity],
+ ["LM-E-15","0","both","DNE"],["LM-E-16","0","both",0],["LM-E-17","0","both",0],
+ ["LM-R-01","0","both",1/2],["LM-R-02","0","both",1/3],["LM-R-03","4","both",1/4],
+ ["LM-R-04","8","both",1/12],["LM-R-05","0","both",1],["LM-R-06","0","both",-1/8],
+ ["LM-R-07","oo","both",1/2],["LM-R-08","oo","both",0],["LM-R-09","oo","both",1/2],
+ ["LM-R-10","oo","both",1/3],["LM-R-11","oo","both",1],["LM-R-12","-oo","both",-1],
+ ["LM-R-13","-oo","both",-2],["LM-R-14","0","right",0],["LM-R-15","0","both","DNE"]
+];
+function lmReadValue(latex:string):number {
+ const v=latex.replace(/\s|\\left|\\right/g,"");
+ if(v==="\\infty"||v==="+\\infty")return Infinity;
+ if(v==="-\\infty")return -Infinity;
+ const frac=/^([+-]?)\\(?:d?frac)\{([+-]?\d+)\}\{([1-9]\d*)\}$/.exec(v);
+ if(frac)return (frac[1]==="-"?-1:1)*Number(frac[2])/Number(frac[3]);
+ const plain=/^([+-]?\d+)\/([1-9]\d*)$/.exec(v);
+ if(plain)return Number(plain[1])/Number(plain[2]);
+ if(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v))return Number(v);
+ throw Error("Unrecognized limit result: "+latex);
+}
+describe("LER LM-L/E/R literal limits",()=>{
+ for(const [id,point,direction,expected] of lmLER)it(id+": frozen literal limit and independent value",()=>{
+   expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
+   const row=source.split("\n").find(l=>l.includes("| "+id+" |"));
+   expect(row).toBeDefined();
+   const literal=row!.split("\x60")[1];
+   expect(literal.startsWith("\\lim_")).toBe(true);
+   const call=parseCalculusOperator(parseExpression(literal,"RAD").algebrite);
+   expect(call?.name).toBe("limit");
+   if(!call)throw Error("Literal limit not parsed");
+   expect(call.args[1]).toBe("x");
+   expect(call.args[2]).toBe(point);
+   expect(call.args[3]??"0").toBe(direction==="right"?"1":direction==="left"?"-1":"0");
+   const n=point==="oo"?Infinity:point==="-oo"?-Infinity:Number(point);
+   const compute=()=>calcLimit(call.args[0],"x",point,n,direction);
+   if(expected==="DNE"){
+      let caught:unknown;
+      try{compute();}catch(err){caught=err;}
+      expect(caught).toMatchObject({message:expect.stringMatching(/no existe.*laterales/i)});
+      return;
+   }
+   const result=compute();
+   const actual=lmReadValue(result.resultLatex);
+   if(!Number.isFinite(expected))expect(actual).toBe(expected);
+   else if(result.confidence==="NUMERIC_FALLBACK"){
+     // Numerical witness only, not symbolic certification.
+     expect(Math.abs(actual-expected),result.resultLatex).toBeLessThan(1e-6);
+   }else expect(actual,result.resultLatex).toBe(expected);
+ });
+ it("LM side controls: unequal lateral values cannot become a bilateral limit",()=>{
+   expect(lmReadValue(calcLimit("abs(x)/x","x","0",0,"left").resultLatex)).toBe(-1);
+   expect(lmReadValue(calcLimit("abs(x)/x","x","0",0,"right").resultLatex)).toBe(1);
+ });
+});
+
+
+describe("LER limit families: independent asymptotic controls",()=>{
+  const variants:[string,string,string,LMDir,number][]=[
+    ["ln(x)/x^3","x","oo","both",0],
+    ["ln(t)/t^17","t","oo","both",0],
+    ["x^7*ln(x)","x","0","right",0],
+    ["t^2*ln(t)","t","0","right",0],
+    ["e^x/x^7","x","oo","both",Infinity],
+    ["exp(3*t)/t^17","t","oo","both",Infinity],
+    ["e^(-2/x^4)","x","0","both",0],
+    ["exp(-7/t^6)/t^3","t","0","both",0],
+    ["e^(-3/x^2)/x^11","x","0","left",0],
+    ["exp(-5/t^3)","t","0","right",0],
+    ["e^(-5/x^3)","x","0","left",Infinity],
+    ["e^(-2/x)","x","0","left",Infinity],
+  ];
+  for(const [expr,v,point,direction,expected] of variants)it("symbolic family: "+expr+" "+direction,()=>{
+    const result=calcLimit(expr,v,point,point==="oo"?Infinity:0,direction);
+    expect(result.confidence).toBe("SYMBOLIC");
+    expect(lmReadValue(result.resultLatex)).toBe(expected);
+  });
+  it("odd exponent gives different lateral limits, not zero",()=>{
+    let caught:unknown;
+    try{calcLimit("exp(-5/x^3)","x","0",0,"both");}catch(err){caught=err;}
+    expect(caught).toMatchObject({message:expect.stringMatching(/no existe.*laterales/i)});
+  });
+});
