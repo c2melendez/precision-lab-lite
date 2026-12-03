@@ -15,7 +15,7 @@ import { detectODE } from "../../engine/parsing/odeDetect";
 import { detectComplexAnalysisIntent } from "../../engine/parsing/complexAnalysisIntent";
 import { detectChainedInequality } from "../../engine/parsing/chainedInequality";
 import { detectRelationIntent } from "../../engine/parsing/relationIntent";
-import { detectConstrainedEquationIntent, detectIntervalEquationIntent } from "../../engine/parsing/constrainedEquationIntent";
+import { detectConstrainedEquationIntent, detectIntervalEquationIntent, detectIntervalInequalityIntent } from "../../engine/parsing/constrainedEquationIntent";
 import { detectMatrixIntent } from "../../engine/parsing/matrixIntent";
 import { addHistoryEntry } from "../../store/historyDb";
 import { useKeyboardPanelStore } from "../../store/useKeyboardPanelStore";
@@ -480,6 +480,19 @@ export function BasicScientificMode() {
       return;
     }
 
+    const boundedInequality=detectIntervalInequalityIntent(currentLatex);
+    if(boundedInequality){
+      const requestId=makeRequestId();
+      try{
+        if(angleMode!=="RAD"){fail(ErrorCode.PARSE_ERROR,"Los intervalos simbólicos requieren RAD.",requestId);return;}
+        const p=parseExpression(boundedInequality.equationLatex,angleMode);
+        if(!p.isInequality||!p.inequalityOperator||p.freeVariables.length!==1||p.freeVariables[0]!==boundedInequality.variable){fail(ErrorCode.PARSE_ERROR,"Variable de intervalo inválida.",requestId);return;}
+        const worker=getWorker();
+        worker.onmessage=(e:MessageEvent<MathResult>)=>onSuccess("Científica (inecuación en intervalo)",currentLatex,{...e.data,interpretedLatex:currentLatex,resultViewLabel:"Solución en intervalo"});
+        dispatchWorker(worker,{type:"intervalInequality",requestId,diffAlgebrite:p.algebrite,operator:p.inequalityOperator,variable:boundedInequality.variable,interval:boundedInequality});
+      }catch(err){const e=err as {code?:ErrorCode;message?:string};fail(e.code??ErrorCode.PARSE_ERROR,e.message??"Intervalo inválido.",requestId);}
+      return;
+    }
     const intervalIntent=detectIntervalEquationIntent(currentLatex);
     if(intervalIntent){
       const requestId=makeRequestId();

@@ -25,7 +25,7 @@ import { validateFiniteSumRange, trySymbolicIdentitySum } from "../engine/sum";
 import { tryCbrtSign } from "../engine/cbrtSign";
 import { solveLinearInequalitySystem } from "../engine/stepEngine/linearInequalitySystem";
 import type { InequalityOperator } from "../engine/parsing/inequalitySplit";
-import { solveInequality } from "../engine/inequality";
+import { solveInequality, solveBoundedInequality } from "../engine/inequality";
 import { intersectLinearInequalities, type LinearConstraint } from "../engine/linearInequalityIntersection";
 import { solveAlgebra } from "../engine/stepEngine/algebra";
 import {
@@ -79,6 +79,7 @@ export type ComputeRequest =
       rightAlgebrite: string;
       variable: string;
     }
+  | { type:"intervalInequality";requestId:string;diffAlgebrite:string;operator:"<"|">"|"<="|">=";variable:string;interval:import("../engine/parsing/constrainedEquationIntent").IntervalEquationIntent }
   | { type: "intervalEquation"; requestId: string; leftAlgebrite:string; rightAlgebrite:string; variable:string; interval:import("../engine/parsing/constrainedEquationIntent").IntervalEquationIntent }
   | {
       type: "constrainedEquation";
@@ -241,6 +242,13 @@ function handle(msg: ComputeRequest): MathResult {
     }
     case "solveAlgebra":
       return handleSolveAlgebra(msg.leftAlgebrite, msg.rightAlgebrite, msg.variable, msg.requestId);
+    case "intervalInequality": {
+      try {
+        const r=solveBoundedInequality(msg.diffAlgebrite,msg.operator,msg.variable,msg.interval);
+        if(!r)return errorResult(ClientErrorCode.UNSUPPORTED_OPERATION,"Inecuación acotada fuera del alcance soportado.",msg.requestId);
+        return {success:true,resultLatex:"\\text{"+r.resultText+"}",steps:r.steps,hasDetailedSteps:true,confidence:"SYMBOLIC",requestId:msg.requestId};
+      }catch(err){const e=err as AppError;return errorResult(e.code??ClientErrorCode.UNSUPPORTED_OPERATION,e.message??String(err),msg.requestId);}
+    }
     case "intervalEquation": {
       try {
         const result=solveMixedRealInterval(msg.leftAlgebrite,msg.rightAlgebrite,msg.variable,msg.interval);

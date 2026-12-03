@@ -254,7 +254,8 @@ describe("LER EC-T explicit interval contracts",()=>{
 // This diagnostic uses an independent small textual interval decoder for the
 // solver's documented resultText contract; it does not evaluate the input
 // inequality with Algebrite as its own oracle.
-import {solveInequality} from "../src/engine/inequality";
+import {solveInequality,solveBoundedInequality} from "../src/engine/inequality";
+import {detectIntervalInequalityIntent} from "../src/engine/parsing/constrainedEquationIntent";
 type InSegment = [number,number,boolean,boolean];
 const interval=(a:number,b:number,l=false,h=false):InSegment=>[a,b,l,h];
 const INF=Infinity;
@@ -290,6 +291,13 @@ const inCases:{id:string,input:string,expected:InSegment[]}[]=[
 function inEndpoint(raw:string):number {
   const s=raw.trim().replace(/\s/g,"").replace(/^-\((.*)\)$/,"-$1");
   if(/^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s))return Number(s);
+  const pi=/^([+-]?)(\d+\*)?pi(?:\/([1-9]\d*))?$/.exec(s);
+  if(pi)return (pi[1]==="-"?-1:1)*(pi[2]?Number(pi[2].slice(0,-1)):1)*Math.PI/Number(pi[3]??1);
+  if(s==="log(2+sqrt(3))"||s==="ln(2+sqrt(3))")return Math.log(2+Math.sqrt(3));
+  if(s==="-log(2+sqrt(3))"||s==="-ln(2+sqrt(3))")return -Math.log(2+Math.sqrt(3));
+  const qpi=/^\(([+-]?\d+)\*pi\)\/([1-9]\d*)$/.exec(s);if(qpi)return Number(qpi[1])*Math.PI/Number(qpi[2]);
+  const ang=/^(?:(\d+)\*?)?(pi)?([+-])?asin\(1\/4\)$/.exec(s);if(ang)return (ang[2]?Number(ang[1]??1)*Math.PI:0)+(ang[3]==="-"?-1:1)*Math.asin(1/4);
+  const shifted=/^\((.+)\)([+-])(\d+)\*pi$/.exec(s);if(shifted)return inEndpoint(shifted[1])+(shifted[2]==="-"?-1:1)*Number(shifted[3])*Math.PI;
   if(s==="e")return Math.E;
   if(s==="e^(-1)"||s==="e^-1"||s==="1/e")return Math.exp(-1);
   if(s==="e^2"||s==="e^(2)")return Math.exp(2);
@@ -302,6 +310,8 @@ function inEndpoint(raw:string):number {
 function decodeInSet(result:string):InSegment[]{
   if(["todos los números reales","x ∈ ℝ","ℝ"].includes(result.trim()))return [interval(-INF,INF)];
   return result.split(/\s+o\s+/).map(part=>{
+    const point=/^x\s*=\s*(.+)$/.exec(part);
+    if(point){const x=inEndpoint(point[1]);return interval(x,x,true,true);}
     const chain=/^(.+?)\s*(<=|<)\s*x\s*(<=|<)\s*(.+)$/.exec(part);
     if(chain)return interval(inEndpoint(chain[1]),inEndpoint(chain[4]),chain[2]==="<=",chain[3]==="<=");
     const ray=/^x\s*(<=|>=|<|>)\s*(.+)$/.exec(part);
@@ -336,4 +346,60 @@ it("LER inequality route does not treat an unrecognized function as a known redu
   const p=parseExpression(String.raw`\log_{1/2}x>2`,"RAD");
   expect(p.isInequality).toBe(true);
   expect(p.freeVariables).toEqual(["x"]);
+});
+
+
+// IN-R/M/T: real branches, excluded poles, isolated points and explicitly
+// bounded periodic sets. Preserve the literal input, even if unsupported;
+// the test must not strip an interval or supply missing solver logic.
+const angleA=Math.asin(1/4),hyperBound=Math.log(2+Math.sqrt(3));
+const inRmtCases:{id:string,input:string,expected:InSegment[]}[]=[
+ {id:"IN-R-01",input:"\\sqrt{x-2}<3",expected:[interval(2,11,true,false)]},
+ {id:"IN-R-02",input:"\\sqrt[3]{x}<2",expected:[interval(-INF,8)]},
+ {id:"IN-R-03",input:"\\frac{1}{\\sqrt{x}}<\\frac{1}{2}",expected:[interval(4,INF)]},
+ {id:"IN-R-04",input:"\\sqrt{x^{2}-1}\\ge 2",expected:[interval(-INF,-Math.sqrt(5),false,true),interval(Math.sqrt(5),INF,true,false)]},
+ {id:"IN-R-05",input:"\\sqrt{x+1}>x-1",expected:[interval(-1,3,true,false)]},
+ {id:"IN-R-06",input:"\\sqrt{4-x^{2}}>x",expected:[interval(-2,Math.sqrt(2),true,false)]},
+ {id:"IN-R-07",input:"\\sqrt{x^{2}+1}<x+1",expected:[interval(0,INF)]},
+ {id:"IN-R-08",input:"\\sqrt{x}+\\sqrt{x+3}<3",expected:[interval(0,1,true,false)]},
+ {id:"IN-R-09",input:"x^{2/3}>1",expected:[interval(-INF,-1),interval(1,INF)]},
+ {id:"IN-M-01",input:"\\left(x^{2}-4\\right)\\ln x>0",expected:[interval(0,1),interval(2,INF)]},
+ {id:"IN-M-02",input:"\\frac{\\ln x}{x^{2}-1}>0",expected:[interval(0,1),interval(1,INF)]},
+ {id:"IN-M-03",input:"\\frac{e^{x}-1}{x^{2}-1}\\ge 0",expected:[interval(-1,0,false,true),interval(1,INF)]},
+ {id:"IN-M-04",input:"\\sqrt{x}\\,(x-1)(x-3)\\le 0",expected:[interval(0,0,true,true),interval(1,3,true,true)]},
+ {id:"IN-M-05",input:"\\left(x^{2}-1\\right)e^{x}<0",expected:[interval(-1,1)]},
+ {id:"IN-M-06",input:"\\frac{e^{x}-1}{x}>0",expected:[interval(-INF,0),interval(0,INF)]},
+ {id:"IN-M-07",input:"x\\ln x-x+1\\ge 0",expected:[interval(0,INF)]},
+ {id:"IN-M-08",input:"\\ln x<\\sqrt{x}",expected:[interval(0,INF)]},
+ {id:"IN-M-09",input:"\\sqrt{x}\\,\\ln x<0",expected:[interval(0,1)]},
+ {id:"IN-T-01",input:"\\ln(\\sin x)<0,\\quad x\\in(0,\\pi)",expected:[interval(0,Math.PI/2),interval(Math.PI/2,Math.PI)]},
+ {id:"IN-T-02",input:"e^{\\cos x}>1,\\quad x\\in[0,2\\pi]",expected:[interval(0,Math.PI/2,true,false),interval(3*Math.PI/2,2*Math.PI,false,true)]},
+ {id:"IN-T-03",input:"\\sqrt{\\cos x}\\ge\\frac{\\sqrt{2}}{2},\\quad x\\in[-\\pi,\\pi]",expected:[interval(-Math.PI/3,Math.PI/3,true,true)]},
+ {id:"IN-T-04",input:"e^{x}\\sin x>0,\\quad x\\in(0,2\\pi)",expected:[interval(0,Math.PI)]},
+ {id:"IN-T-05",input:"\\sqrt{\\lvert\\sin x\\rvert}<\\frac{1}{2},\\quad x\\in[0,2\\pi)",expected:[interval(0,angleA,true,false),interval(Math.PI-angleA,Math.PI+angleA),interval(2*Math.PI-angleA,2*Math.PI)]},
+ {id:"IN-T-06",input:"\\ln(\\cosh x)<\\ln 2",expected:[interval(-hyperBound,hyperBound)]},
+ {id:"IN-T-07",input:"\\arctan\\left(e^{x}\\right)>\\frac{\\pi}{4}",expected:[interval(0,INF)]},
+];
+describe("LER IN-R/M/T real interval and domain witnesses",()=>{
+ for(const c of inRmtCases)it(c.id+": original literal, complete real set and boundary membership",()=>{
+   expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
+   expect(source.split("\n").find(l=>l.includes("| "+c.id+" |"))).toContain(c.input);
+   const intent=detectIntervalInequalityIntent(c.input);
+   const p=parseExpression(intent?intent.equationLatex:c.input,"RAD");
+   expect(p.isInequality).toBe(true);
+   expect(p.freeVariables).toEqual(["x"]);
+   const r=intent?solveBoundedInequality(p.algebrite,p.inequalityOperator!,"x",intent):solveInequality(p.algebrite,p.inequalityOperator!,"x");
+   expect(r).not.toBeNull();
+   if(!r)throw Error("Bounded inequality unsupported");
+   const actual=decodeInSet(r.resultText);
+   expect(actual,r.resultText).toHaveLength(c.expected.length);
+   for(let i=0;i<actual.length;i++){
+     const a=actual[i],b=c.expected[i];
+     expect(a.slice(2),r.resultText).toEqual(b.slice(2));
+     for(let j=0;j<2;j++){
+       if(!Number.isFinite(b[j] as number))expect(a[j]).toBe(b[j]);
+       else expect(Math.abs((a[j] as number)-(b[j] as number)),r.resultText).toBeLessThan(1e-8);
+     }
+   }
+ });
 });
