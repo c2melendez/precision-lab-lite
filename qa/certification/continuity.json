@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 671,
+  "revision": 672,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -55,9 +55,9 @@
     }
   },
   "next_action": {
-    "id": "LER-LM-LER-DIAGNOSE",
+    "id": "SCI-DEP-04-03",
     "status": "IN_PROGRESS",
-    "action": "179/540 observaciones integradas; revisar LM-L/E/R #103 y reparar causas raíz sin bajar oráculos."
+    "action": "Priorizar adjudicación contractual y deduplicación CI; preservar PR103 y verificación LER; huellas H1d solo sombra."
   },
   "blockers": [
     {
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T05:06:15Z",
+  "updated_utc": "2026-12-03T07:10:44Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1257,7 +1257,7 @@
       "status": "IN_PROGRESS"
     },
     "sci_dep_control_plane": {
-      "status": "CORREGIDA_CANDIDATA",
+      "status": "INTEGRATED_VERIFIED_CONTROL_PLANE",
       "scope": [
         "SCI-DEP-01 shadow",
         "SCI-DEP-02",
@@ -1268,7 +1268,13 @@
       "accepted_baseline_preserved": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
       "shadow_active": false,
       "certification_pass_count": 0,
-      "next": "Verify actual candidate gates; reconcile new technical HEAD after integration; do not activate shadow until equivalence validated."
+      "next": "Verify actual candidate gates; reconcile new technical HEAD after integration; do not activate shadow until equivalence validated.",
+      "integrated_sha": "1c21c64a3e45e265c7368f1aeb7e0c18157fd1da",
+      "tested_checkout": "244bb8e4a850a1fc41fe4e887ea1f6493a132b8f",
+      "workflow_run": 47048702170,
+      "certification_tests": 70,
+      "product_tests": 3346,
+      "workflows_success": 12
     }
   },
   "pending_tr324_v2": {
@@ -1866,5 +1872,5 @@
       }
     }
   },
-  "reconciled_head_sha": "8f334e961974b7b5d522b97fd118dcb223051878"
+  "reconciled_head_sha": "1c21c64a3e45e265c7368f1aeb7e0c18157fd1da"
 }
