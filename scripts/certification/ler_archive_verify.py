@@ -87,18 +87,19 @@ def verify_provider(repo, spec, fetch=get_bytes):
          r.get("event")==spec["event"] and r.get("head_branch")==spec["branch"] and
          r.get("path","").split("@",1)[0]==cfg["workflow"] and
          r.get("run_attempt")==1 and r.get("status")=="completed" and
-         r.get("conclusion")=="success" and
+         r.get("conclusion")==("failure" if spec.get("expected_failure") else "success") and
          (r.get("repository") or {}).get("full_name")==repo,"run identity mismatch")
     page=read_json(repo,f"actions/runs/{run}/attempts/1/jobs?per_page=100",fetch)
     need(page["total_count"]==len(page["jobs"]),"incomplete jobs")
     jobs=[j for j in page["jobs"] if j.get("name")==cfg["job"]]
     need(len(jobs)==1 and jobs[0]["id"]==job and jobs[0]["status"]=="completed"
-         and jobs[0]["conclusion"]=="success","native job mismatch")
+         and jobs[0]["conclusion"]==r["conclusion"],"native job mismatch")
     steps=jobs[0]["steps"]
     for step in cfg["steps"]:
         found=[s for s in steps if s.get("name")==step]
+        allowed=("success","failure") if spec.get("expected_failure") and step in ("Execute reviewed LER evaluation and equation suites","Generate observations (not certification)","Execute native tests and generate observations") else ("success",)
         need(len(found)==1 and found[0]["status"]=="completed" and
-             found[0]["conclusion"]=="success","native step not executed: "+step)
+             found[0]["conclusion"] in allowed,"native step not executed: "+step)
     log=fetch(repo,f"actions/jobs/{job}/logs").decode("utf-8")
     lines=log.splitlines()
     hits=[lines[i+1].split()[-1] for i,line in enumerate(lines[:-1])
@@ -127,22 +128,31 @@ def reconstruct(target, spec, product, members, report, adjudicate):
     need(obs.get("schema")=="certification-observation-v2" and
          obs.get("product")==product and obs.get("matrix")=="LER" and
          obs.get("sha")==spec["checkout"] and str(obs.get("run"))==str(spec["run"]) and
-         str(obs.get("attempt"))=="1" and obs.get("test_exit_code")==0 and
+         str(obs.get("attempt"))=="1" and type(obs.get("test_exit_code")) is int and obs["test_exit_code"]>=0 and
+         (obs["test_exit_code"]>0)==bool(spec.get("expected_failure")) and
          obs.get("certification_pass_count")==0,"observation identity mismatch")
     need(obs.get("junit_sha256")==sha(members[xml_name]),"JUnit digest mismatch")
     with tempfile.TemporaryDirectory() as temp:
         xml=Path(temp)/"ler.xml"
         xml.write_bytes(members[xml_name])
-        actual=report(target,xml,product,spec["checkout"],str(spec["run"]),"1",0,"LER")
+        actual=report(target,xml,product,spec["checkout"],str(spec["run"]),"1",obs["test_exit_code"],"LER")
         need(actual==obs,"observation reconstruction mismatch")
         actual_review=adjudicate(target,obs,xml,[],[])
         need(actual_review==review,"adjudication reconstruction mismatch")
     ids=[r["id"] for r in obs["rows"]]
     need(len(ids)==len(set(ids))==540 and all(r["certification"]=="REVIEW" for r in obs["rows"]),
          "wrong LER cohort or authority")
-    need(review["certification_pass_count"]==0 and review["counts"]=={"REVIEW":540},
+    need(review["certification_pass_count"]==0 and set(review["counts"])<={"REVIEW","FAIL"} and sum(review["counts"].values())==540,
          "unexpected proposal in gap-only review")
-    return {"counts":obs["counts"],"junit_sha256":obs["junit_sha256"],
+    failures=[r["id"] for r in obs["rows"] if r["observation"]=="FAIL_OBSERVED"]
+    if spec.get("expected_failure"):
+        need(bool(failures),"expected observed failing ID")
+    else:
+        need(not failures and review["counts"]=={"REVIEW":540},"unexpected observed failure")
+    import xml.etree.ElementTree as ET
+    failed_tests=[{"classname":t.get("classname"),"name":t.get("name"),"message":str(f.get("message",""))[:600],"detail":str(f.text or "")[:1000]}
+                  for t in ET.fromstring(members[xml_name]).iter("testcase") for f in t if f.tag in ("failure","error")]
+    return {"counts":obs["counts"],"fail_ids":failures,"failed_tests":failed_tests,"junit_sha256":obs["junit_sha256"],
             "mapping_sha256":obs["mapping_sha256"],"review_counts":review["counts"],
             "per_id":[{"id":r["id"],"source_sha256":r["source_sha256"],
                        "fixture_row_sha256":r["fixture_row_sha256"],"observation":r["observation"]}
@@ -156,6 +166,7 @@ def main():
         p.add_argument("--"+key,type=int,required=True)
     for key in ("head","checkout","event","branch","digest"):
         p.add_argument("--"+key,required=True)
+    p.add_argument("--expected-failure",action="store_true")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     target=a.target.resolve()

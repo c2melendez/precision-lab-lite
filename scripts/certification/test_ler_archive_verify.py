@@ -95,5 +95,20 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check_provider(changed)
 
+    def test_failing_native_archive_is_reconstructed_without_pass(self):
+        xml=self.xml
+        xml.write_text('<testsuite><testcase classname="tests/logExpEcM01to14.audit.test.ts" name="group &gt; LM-M-01: native"><failure message="wrong value">diagnostic</failure></testcase></testsuite>')
+        if self.product!="lite":
+            self.skipTest("Lite-specific exact module fixture")
+        spec=dict(self.spec,expected_failure=True)
+        obs=report(ROOT,xml,"lite",spec["checkout"],"42","1",1,"LER")
+        review=adjudicate(ROOT,obs,xml,[],[])
+        members=dict(zip(self.cfg["members"],(xml.read_bytes(),json.dumps(obs).encode(),json.dumps(review).encode())))
+        result=reconstruct(ROOT,spec,"lite",members,report,adjudicate)
+        self.assertEqual(result["fail_ids"],["LM-M-01"])
+        self.assertEqual(result["failed_tests"][0]["message"],"wrong value")
+        with self.assertRaises(ValueError):
+            reconstruct(ROOT,self.spec,"lite",members,report,adjudicate)
+
 if __name__=="__main__":
     unittest.main()
