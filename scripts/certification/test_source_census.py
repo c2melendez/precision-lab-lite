@@ -1,5 +1,5 @@
 import unittest
-from source_census import scan_text, census, ROOT, mapped_ler_ids
+from source_census import scan_text, census, ROOT, mapped_ler_ids, ler_unmapped_queue, sha
 
 class SourceCensusTests(unittest.TestCase):
     def test_first_cell_only_and_recording_section(self):
@@ -37,6 +37,41 @@ class SourceCensusTests(unittest.TestCase):
         self.assertEqual(mapped_ler_ids({"module":{"test":["LM-M-01"]}}),{"LM-M-01"})
         with self.assertRaises(ValueError):
             mapped_ler_ids({"a":["LM-M-01"],"b":["LM-M-01"]})
+
+    def test_queue_exact_source_identity_and_no_capability_claim(self):
+        raw=b"# Operations\n| LM-T-01 | a |\n| LM-T-02 | b |\n| LM-V-01 | c |\n"
+        rows=scan_text(raw.decode())
+        q=ler_unmapped_queue(raw,rows,{"LM-T-01"})
+        self.assertEqual([r["id"] for r in q],["LM-T-02","LM-V-01"])
+        for row in q:
+            self.assertEqual(row["row_sha256"],sha(row["source_row"].encode()))
+            self.assertEqual(row["source_row"],raw.decode().splitlines()[row["line"]-1])
+            self.assertEqual(row["status"],"NO_DECLARED_NATIVE_WITNESS")
+        with self.assertRaises(ValueError):
+            ler_unmapped_queue(raw,rows,{"UNKNOWN-01"})
+        with self.assertRaises(ValueError):
+            ler_unmapped_queue(raw,rows+[rows[0]],set())
+        with self.assertRaises(ValueError):
+            ler_unmapped_queue(raw.replace(b"| b |",b"| d |"),rows,{"LM-T-01"})
+
+    def test_real_queue_partitions_source_manifest_without_duplicate_ledger(self):
+        from collections import Counter
+        from batch_v2 import LER_MANIFEST
+        result=census(ROOT)
+        ler=result["matrices"]["LER"]
+        q=ler["unmapped_native_work_queue"]
+        ids=[r["id"] for r in q["rows"]]
+        self.assertEqual(len(ids),264)
+        self.assertEqual(len(set(ids)),264)
+        self.assertFalse(set(ids)&mapped_ler_ids(LER_MANIFEST))
+        self.assertEqual(q["count"],ler["without_declared_witness"])
+        self.assertEqual(q["source_sha256"],ler["source_sha256"])
+        self.assertEqual(q["authority"],"SOURCE_BACKED_CANDIDATE_QUEUE_ONLY_NO_PASS")
+        counts=Counter(r["family"] for r in q["rows"])
+        for name,f in ler["source_families"].items():
+            self.assertEqual(counts[name],f["without_declared_witness"])
+        self.assertIsNone(result["contractual_denominator"])
+        self.assertIsNone(result["contractual_pass_count"])
 
 if __name__=="__main__":
     unittest.main()

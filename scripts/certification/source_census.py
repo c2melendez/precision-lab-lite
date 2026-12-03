@@ -59,6 +59,26 @@ def mapped_ler_ids(manifest):
         raise ValueError("Duplicate native witness ID")
     return set(ids)
 
+def ler_unmapped_queue(raw, cases, mapped):
+    """Exact source-backed work queue, not a ledger or capability decision."""
+    lines=raw.decode("utf-8-sig").splitlines()
+    if len({r["id"] for r in cases})!=len(cases):
+        raise ValueError("Duplicate LER source IDs")
+    if not mapped<={r["id"] for r in cases}:
+        raise ValueError("Native manifest contains unknown source ID")
+    queue=[]
+    for row in cases:
+        if row["id"] in mapped:
+            continue
+        source_row=lines[row["line"]-1]
+        if sha(source_row.encode("utf-8"))!=row["row_sha256"]:
+            raise ValueError("Source row provenance mismatch")
+        queue.append({"id":row["id"],"family":family(row["id"]),
+                      "line":row["line"],"heading":row["heading"],
+                      "row_sha256":row["row_sha256"],"source_row":source_row,
+                      "status":"NO_DECLARED_NATIVE_WITNESS"})
+    return sorted(queue,key=lambda r:(r["family"],r["line"]))
+
 def authority_census(root,product,verified,source_ids):
     """Inspect existing local specifications, never infer authority from filenames.
 
@@ -145,6 +165,14 @@ def census(root):
                 record["without_declared_witness"]=record["source_cases"]-record["declared_native_witnesses"]
             groups[key]["declared_native_witnesses"]=len(mapped)
             groups[key]["without_declared_witness"]=len(source_ids[key]-mapped)
+            queue=ler_unmapped_queue(raw,cases,mapped)
+            groups[key]["unmapped_native_work_queue"]={
+                "authority":"SOURCE_BACKED_CANDIDATE_QUEUE_ONLY_NO_PASS",
+                "source_sha256":meta["sha256"],
+                "count":len(queue),
+                "queue_sha256":sha(json.dumps(queue,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")),
+                "rows":queue,
+            }
         for row in cases:
             spellings.setdefault(row["id"],set()).add(key)
             all_cases.append([key,row["id"],meta["sha256"],row["row_sha256"]])
