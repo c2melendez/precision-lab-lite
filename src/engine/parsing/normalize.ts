@@ -421,7 +421,7 @@ function readFunctionArgument(input: string, fromIndex: number): [string, number
 }
 
 function normalizeUnparenthesizedFunctions(input: string): string {
-  const fnPattern = /\\(arccsc|arccot|arcsec|arcsin|arccos|arctan|asinh|acosh|atanh|sinh|cosh|tanh|csch|sech|coth|sin|cos|tan|csc|sec|cot|log|ln|exp)(?![A-Za-z^])/g;
+  const fnPattern = /\\(arccsc|arccot|arcsec|arcsin|arccos|arctan|asinh|acosh|atanh|sinh|cosh|tanh|csch|sech|coth|sin|cos|tan|csc|sec|cot|log|ln|exp)(?=abs\(|[^A-Za-z^]|$)/g;
   let expr = input;
   let guard = 0;
 

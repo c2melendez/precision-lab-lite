@@ -51,6 +51,21 @@ const MAY_NEED_FLOAT = /\b(sinh|cosh|tanh|asinh|acosh|atanh|sign)\(/;
 export function evaluate(expressionLatex: string): string {
   try {
     assertExpressionLength(expressionLatex);
+    // Algebrite truncates float(decimal-literal) to its display precision.
+    // Preserve an already computed finite literal exactly for numerical-root
+    // verification and downstream rendering.
+    const literalFloat=/^float\(([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\)$/i.exec(expressionLatex.replace(/\s+/g,""));
+    if (literalFloat) {
+      const value=Number(literalFloat[1]);
+      if (Number.isFinite(value)) return String(value);
+    }
+    const knownFloat=/^float\(([+-]?)\(?(e|(?:log|sqrt|abs)\(([+-]?(?:\d+\.?\d*|\.\d+))\))\)?\)$/i.exec(expressionLatex.replace(/\s+/g,""));
+    if (knownFloat) {
+      const decimal=Number(knownFloat[3]);
+      const operation=knownFloat[2].toLowerCase();
+      const magnitude=operation==="e"?Math.E:operation.startsWith("log(")?Math.log(decimal):operation.startsWith("sqrt(")?Math.sqrt(decimal):Math.abs(decimal);
+      if (Number.isFinite(magnitude)) return String(knownFloat[1]==="-"?-magnitude:magnitude);
+    }
     // EV-I-09/EV-I-10: Algebrite cancela arcsin(sin(x)) = x sin respetar el
     // rango principal (arcsin(sin 2) = π − 2, no 2) y deja sin evaluar
     // sin(arccos(3/5)) = 4/5. La reescritura es exacta y solo actúa sobre una
