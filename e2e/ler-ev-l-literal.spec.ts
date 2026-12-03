@@ -56,14 +56,25 @@ for (const [id,expected] of cases) {
     }else{
       const status=region.locator('[data-result-request-id]').first();
       await expect(status).toBeVisible();
-      const math=status.locator("math-field[read-only]").first();
-      await expect(math).toBeVisible();
-      rendered=await math.evaluate(n=>(n as HTMLElement & {value:string}).value);
       const reentry=await status.getAttribute("data-result-reentry-latex");
       expect(reentry).toBeTruthy();
       expect(numericLatex(reentry!)).toBeCloseTo(expected,12);
-      expect(numericLatex(rendered)).toBeCloseTo(expected,12);
-      if(!Number.isInteger(expected))expect(reentry).toMatch(/frac|\//);
+      // The default numeric view intentionally renders a text span, not MathLive.
+      const plain=status.locator("span.a11y-scale-result-3xl").first();
+      await expect(plain).toBeVisible();
+      const decimal=await plain.innerText();
+      expect(Math.abs(Number(decimal.replace(/…|\.\.\.$/g,""))-expected)).toBeLessThanOrEqual(1e-6);
+      rendered=decimal;
+      if(!Number.isInteger(expected)){
+        expect(reentry).toMatch(/frac|\//);
+        await status.getByRole("button",{name:"frac",exact:true}).click();
+        const improper=status.getByRole("button",{name:"ver como impropia",exact:true});
+        if(await improper.isVisible())await improper.click();
+        const math=status.locator("math-field[read-only]").first();
+        await expect(math).toBeVisible();
+        rendered=await math.evaluate(n=>(n as HTMLElement & {value:string}).value);
+        expect(numericLatex(rendered)).toBeCloseTo(expected,12);
+      }
       await expect(region.locator('[role="alert"]')).toHaveCount(0);
     }
     expect(errors).toEqual([]);
