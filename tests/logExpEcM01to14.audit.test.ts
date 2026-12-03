@@ -329,3 +329,11 @@ describe("LER IN-L/E complete inequality sets",()=>{
    }
  });
 });
+
+
+it("LER inequality route does not treat an unrecognized function as a known reduction",()=>{
+  expect(solveInequality("(x^2)-(4)","<","x").resultText).toBe("-2 < x < 2");
+  const p=parseExpression(String.raw`\log_{1/2}x>2`,"RAD");
+  expect(p.isInequality).toBe(true);
+  expect(p.freeVariables).toEqual(["x"]);
+});
