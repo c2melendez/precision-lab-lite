@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 678,
+  "revision": 679,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -57,7 +57,7 @@
   "next_action": {
     "id": "SCI-DEP-DERIVATIVE-S19-RECONCILIATION",
     "status": "IN_PROGRESS",
-    "action": "Revisar brecha LER de 264 IDs sin mapa y requisitos de adjudicación; avanzar familia nativa independiente tras reconciliar #112. Verificar Plus 47128907558 y recuperación histórica 47129170063 sin duplicar; aislar mutante índice 6 y consolidar candidatos con gates exactos."
+    "action": "Avanzar familias LER restantes y adjudicación de 276 observaciones; Plus f173bb9 focal SUCCESS, revisar consolidación PR65/68/70 y S19 47129170063 sin repetir evidencia."
   },
   "blockers": [
     {
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T14:39:19Z",
+  "updated_utc": "2026-12-03T14:41:00.757Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1667,8 +1667,26 @@
         "artifact_zip_verified_locally": false,
         "repair_candidate": "f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf",
         "repair_run": 47128907558,
-        "repair_status": "WAIT",
-        "repair_scope": "unevaluated rational affine AST; non-affine/domain-hole negatives"
+        "repair_status": "SUCCESS_FOCAL_REVIEW_ONLY",
+        "repair_scope": "unevaluated rational affine AST; non-affine/domain-hole negatives",
+        "repair_job": 144332872343,
+        "repair_frontend_job": 144332873065,
+        "repair_tests_passed": 526,
+        "repair_xfailed": 4,
+        "repair_failures": 0,
+        "repair_artifact_id": 15734292889,
+        "repair_artifact_sha256": "ce4eb4adfad453e9e821b84c281e881e2160b0e1cd07cbff40f3dee630103c06",
+        "repair_artifact_zip_verified_locally": false,
+        "consolidation": {
+          "ancestor_prs": [
+            65,
+            68,
+            70
+          ],
+          "commits_ahead_of_pr65": 20,
+          "files_vs_canonical": 65,
+          "acceptance": "REVIEW_REQUIRED_FULL_GATES_NOT_MERGED"
+        }
       },
       "s19_historical": {
         "checkout": "6ec12a677fc81822305303de1ed47d41900a7644",
