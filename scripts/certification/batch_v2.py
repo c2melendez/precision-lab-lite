@@ -82,6 +82,8 @@ LER_MANIFEST = {
         +ler_ids("IN-L",9)+ler_ids("IN-E",10)+ler_ids("IN-R",9)
         +ler_ids("IN-M",9)+ler_ids("IN-T",7)
         +ler_ids("LM-L",15)+ler_ids("LM-E",17,(2,5))+ler_ids("LM-R",15)
+        +["LM-M-%02d"%i for i in (1,2,6,7,8,9,17,18)]
+        +["LM-T-%02d"%i for i in (1,2,3,5,7,16,17,20)]
     ),
 }
 LER_SUITES = {p.rsplit("/",1)[-1] for p in LER_MANIFEST}
