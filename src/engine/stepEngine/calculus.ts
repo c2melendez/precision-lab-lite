@@ -100,7 +100,7 @@ function positiveQuadraticLogRootDerivative(operand:string,v:string):string|null
   ] as const){
     const prototype=realLimitKey(form.replace(/@/g,v));
     if(!prototype)continue;
-    const escaped=prototype.replace(/[.*+?^${}()|[\]\\]/g,"\\export function calcDerivative(exprAlgebrite:");
+    const escaped=prototype.replace(/[.*+?^$()|[\]\\{}]/g,"\\$&");
     const match=key.match(new RegExp("^"+escaped.replace(/sci[AB]/g,"([1-9][0-9]{0,2})")+"$"));
     if(!match)continue;
     const a=unit?"1":match[reverse?2:1],c=match[unit?1:reverse?1:2];
