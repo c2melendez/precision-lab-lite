@@ -1,7 +1,7 @@
 name: Certification Batch v2 - LER
 on:
   push:
-    branches: [qa/syntax-audit-in625-a1, sci/dep09-ler-manifest-lite-20261203, sci/ler-lm-mt-lite-20261203, sci/ler-lm-mt-diagnosis-20261203, sci/ler-lm-mt-final-lite-20261203, sci/ler-derivatives-lite-20261203, sci/ler-derivatives-mtr-lite-20261203]
+    branches: [qa/syntax-audit-in625-a1, sci/dep09-ler-manifest-lite-20261203, sci/ler-lm-mt-lite-20261203, sci/ler-lm-mt-diagnosis-20261203, sci/ler-lm-mt-final-lite-20261203, sci/ler-derivatives-lite-20261203, sci/ler-derivatives-mtr-lite-20261203, sci/dep04-ev-l-exact-oracle-lite-20261203]
     paths:
       - 'scripts/certification/batch_v2.py'
       - 'scripts/certification/test_batch_v2.py'
