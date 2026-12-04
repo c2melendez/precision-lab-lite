@@ -130,14 +130,19 @@ def authority_census(root,product,verified,source_ids):
             "historical_acceptance_named_documents":len(list(base.rglob("*ACCEPTANCE*.md"))),
             "unreadable_json":unreadable,"contractual_scope_complete":None}
 
-def census(root):
+def census(root, *, use_native_manifest=True):
+    # Do not project Lite witness declarations into a foreign checkout.
+    product="plus" if (root/"backend/app").is_dir() else "lite"
+    native_product="plus" if (ROOT/"backend/app").is_dir() else "lite"
+    if use_native_manifest and product!=native_product:
+        raise ValueError("Foreign product native manifest")
     verified=sources(root)
     base=root/"qa/certification/legacy_sources"
     groups={}
     all_cases=[]
     source_ids={}
     spellings={}
-    mapped=mapped_ler_ids(LER_MANIFEST)
+    mapped=mapped_ler_ids(LER_MANIFEST) if use_native_manifest else None
     for key,meta in sorted(verified.items()):
         raw=gzip.decompress((base/meta["file"]).read_bytes())
         rows=scan_text(raw.decode("utf-8-sig"))
@@ -157,7 +162,7 @@ def census(root):
         groups[key]["source_families"]={name:{"source_cases":n,"declared_native_witnesses":None,
                                                 "contractual_accepted":None}
                                         for name,n in sorted(families.items())}
-        if key=="LER":
+        if key=="LER" and mapped is not None:
             if not mapped<=source_ids[key]:
                 raise ValueError("LER manifest outside frozen source")
             for name,record in groups[key]["source_families"].items():
@@ -180,7 +185,27 @@ def census(root):
     candidate_count=sum(g["candidate_case_rows"] for g in groups.values())
     valid=(raw_count==3457 and candidate_count==3451 and
            all(g["candidate_case_rows"]==g["expected_source_rows"] and not g["duplicates"] and g["example_scope_ok"] for g in groups.values()))
-    product="plus" if (root/"backend/app").is_dir() else "lite"
+    authority=authority_census(root,product,verified,source_ids)
+    membership={}
+    for spec in authority["structured_specifications"]:
+        if spec["status"]=="STRUCTURED_SCOPE_VALID_NOT_ACCEPTED":
+            for id_ in spec["ids"]:
+                membership.setdefault((spec["matrix"],id_),[]).append(spec["path"])
+    queue=[]
+    for key,id_,source_digest,row_digest in sorted(all_cases):
+        paths=membership.get((key,id_),[])
+        status=("STRUCTURED_AUTHORITY_REQUIRED" if not paths else
+                "RECONCILE_OVERLAPPING_AUTHORITY" if len(paths)>1 else
+                "REVIEW_CONTRACT_AND_LAYER_RECEIPTS")
+        queue.append({"matrix":key,"id":id_,"source_sha256":source_digest,
+                      "row_sha256":row_digest,"status":status,
+                      "contract_candidates":paths})
+    for key,group in groups.items():
+        group["authority_review_counts"]=dict(Counter(r["status"] for r in queue if r["matrix"]==key))
+    authority["case_review_queue"]={"authority":"SOURCE_SCOPE_TRIAGE_ONLY_NO_PASS",
+        "count":len(queue),"counts":dict(Counter(r["status"] for r in queue)),
+        "sha256":sha(json.dumps(queue,sort_keys=True,separators=(",",":")).encode()),
+        "rows":queue}
     collisions=[{"id":id_,"matrices":sorted(keys)} for id_,keys in sorted(spellings.items()) if len(keys)>1]
     return {"schema":"sci-source-census-v1","authority":"DIAGNOSTIC_ONLY_NO_PASS",
             "status":"SOURCE_CENSUS_RECONSTRUCTED" if valid else "SOURCE_CENSUS_REVIEW_REQUIRED",
@@ -189,7 +214,8 @@ def census(root):
             "product":product,"matrices":groups,
             "namespaced_unique_source_ids":len({(x[0],x[1]) for x in all_cases}),
             "cross_matrix_id_collisions":collisions,
-            "local_authority_inventory":authority_census(root,product,verified,source_ids),
+            "local_authority_inventory":authority,
+            "native_manifest_projection":"LOCAL_DECLARATION_ONLY" if use_native_manifest else "NOT_PROJECTED_FOREIGN_CHECKOUT",
             "contractual_denominator":None,"contractual_pass_count":None,
             "global_percentage":None,"net_accepted_delta":None}
 
