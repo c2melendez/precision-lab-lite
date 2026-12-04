@@ -1,0 +1,26 @@
+name: SCI DEP06 normalization oracle diagnostic
+on:
+  push:
+    branches: [sci/dep06-normalize-oracles-20261204]
+    paths: ['tests/sci-normalize-regressions.test.ts','.github/workflows/sci-normalize-regressions.yml']
+permissions:
+  contents: read
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Run independent exact stage-local oracles
+        run: npx vitest run tests/sci-normalize-regressions.test.ts --reporter=default --reporter=junit --outputFile.junit=normalization-regression.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-normalization-regression
+          path: normalization-regression.xml
+          if-no-files-found: error
