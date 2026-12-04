@@ -1,0 +1,51 @@
+name: SCI DEP04 historical native anchor reconciliation
+on:
+  push:
+    branches: [sci/dep04-bilateral-authority-census-20261204]
+    paths: ['.github/workflows/sci-historical-native-anchor.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: lite
+            ref: b63d9c5909d799ce825ff13abeb588fcccab5946
+          - product: plus
+            ref: f49ab0f8072064fbf1c2f31486de0081d6a4596f
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-${{ matrix.product }}
+          ref: ${{ matrix.ref }}
+          path: canonical
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/certification -p 'test_historical_native_anchor.py' -v
+      - name: Reuse exact audited document manifest
+        run: |
+          gh api repos/c2melendez/precision-lab-lite/actions/artifacts/15833076681/zip > historical.zip
+          echo 'e31931092c776638ad02bd66b79620bb55a9d84a01c940b096b8a480089c1143  historical.zip' | sha256sum -c
+          unzip -q historical.zip -d historical
+      - name: Verify original source rows, test blobs and native test result lines
+        run: |
+          mkdir -p native-report
+          python scripts/certification/historical_native_anchor.py canonical historical/${{ matrix.product }}.json ${{ matrix.ref }} native-report/${{ matrix.product }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-historical-native-anchor-${{ matrix.product }}
+          path: native-report/
+          if-no-files-found: error
