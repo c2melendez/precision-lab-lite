@@ -165,3 +165,29 @@ class AdjudicationTests(unittest.TestCase):
         self.review["contract"].update(source_sha256="c"*64,sha256=digest(path))
         with self.assertRaises(ValueError):
             self.propose([self.review])
+
+    def test_required_step_identity_is_unique_before_outcome_filter(self):
+        good={"name":"Test","status":"completed","conclusion":"success"}
+        receipt=self.receipt
+        for duplicate in (dict(good,conclusion="failure"),
+                          dict(good,conclusion="skipped"),
+                          dict(good,status="in_progress",conclusion=None),
+                          dict(good)):
+            with self.subTest(duplicate=duplicate):
+                live=copy.deepcopy(self.live)
+                live[0]["jobs"][0]["steps"]=[good,duplicate]
+                self.assertFalse(reviewed_receipt(receipt,live,"a"*40,"lite","v1"))
+        self.assertTrue(reviewed_receipt(receipt,self.live,"a"*40,"lite","v1"))
+        live=copy.deepcopy(self.live)
+        live[0]["jobs"][0]["steps"].append(dict(good,name="Other",conclusion="failure"))
+        self.assertTrue(reviewed_receipt(receipt,live,"a"*40,"lite","v1"))
+
+    def test_duplicate_required_step_never_proposes_acceptance(self):
+        self.live[0]["jobs"][0]["steps"].append(
+            {"name":"Test","status":"completed","conclusion":"failure"})
+        result=self.propose([self.review])
+        row=result["rows"][0]
+        self.assertEqual(row["proposed_status"],"REVIEW")
+        self.assertEqual(row["verified_layers"],[])
+        self.assertEqual(row["verified_gates"],[])
+        self.assertEqual(result["certification_pass_count"],0)

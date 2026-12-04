@@ -100,13 +100,17 @@ def reviewed_receipt(receipt, live, expected_sha, product, revision):
     if not isinstance(steps,list) or not steps or len(steps)!=len(set(steps)):
         return False
     actual=job.get("steps",[])
+    # Count every matching step before testing its outcome. A successful
+    # duplicate cannot mask a failed, skipped or unfinished required step.
+    for name in steps:
+        matches=[s for s in actual if s.get("name")==name]
+        if (len(matches)!=1 or matches[0].get("status")!="completed"
+                or matches[0].get("conclusion")!="success"):
+            return False
     return (job.get("status")=="completed" and job.get("conclusion")=="success"
             and artifact.get("expired") is False
             and artifact.get("digest")==receipt["artifact_sha256"]
-            and artifact.get("bytes_verified") is True
-            and all(len([s for s in actual if s.get("name")==name and
-                         s.get("status")=="completed" and s.get("conclusion")=="success"])==1
-                    for name in steps))
+            and artifact.get("bytes_verified") is True)
 
 
 
