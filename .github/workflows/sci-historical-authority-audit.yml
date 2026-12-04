@@ -1,0 +1,50 @@
+name: SCI DEP04 historical acceptance evidence audit
+on:
+  push:
+    branches: [sci/dep04-bilateral-authority-census-20261204]
+    paths: ['.github/workflows/sci-historical-authority-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-lite
+          ref: f2cadaf9f7aedf2397be0a1d843901a51b401a9e
+          path: canonical-lite
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-plus
+          ref: f49ab0f8072064fbf1c2f31486de0081d6a4596f
+          path: canonical-plus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/certification -p 'test_historical_authority_audit.py' -v
+      - name: Audit exact historical documents independently for both products
+        run: |
+          mkdir -p historical-report
+          python scripts/certification/historical_authority_audit.py canonical-lite historical-report/lite.json --local
+          python scripts/certification/historical_authority_audit.py canonical-plus historical-report/plus.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for product,expected in [('lite',122),('plus',100)]:
+              data=json.loads(Path(f"historical-report/{product}.json").read_text())
+              assert data["product"]==product and data["documents_read"]==expected
+              assert len({(x["matrix"],x["id"]) for x in data["queue"]})==3451
+              assert data["contractual_denominator"] is None and data["contractual_pass_count"] is None
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-historical-authority-reference-audit
+          path: historical-report/
+          if-no-files-found: error
