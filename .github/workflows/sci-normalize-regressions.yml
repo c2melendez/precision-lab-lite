@@ -2,7 +2,7 @@ name: SCI DEP06 normalization oracle diagnostic
 on:
   push:
     branches: [sci/dep06-normalize-oracles-20261204]
-    paths: ['src/engine/parsing/sci-normalize-regressions.test.ts','.github/workflows/sci-normalize-regressions.yml']
+    paths: ['tests/sci-normalize-regressions.test.ts','.github/workflows/sci-normalize-regressions.yml']
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run independent exact stage-local oracles
-        run: npx vitest run src/engine/parsing/sci-normalize-regressions.test.ts --reporter=default --reporter=junit --outputFile.junit=normalization-regression.xml
+        run: npx vitest run tests/sci-normalize-regressions.test.ts --reporter=default --reporter=junit --outputFile.junit=normalization-regression.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
