@@ -1,0 +1,76 @@
+name: SCI DEP04 explicit scoped decision reconciliation
+on:
+  push:
+    branches: [sci/dep04-bilateral-authority-census-20261204]
+    paths: ['.github/workflows/sci-historical-scoped-decisions.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-lite
+          ref: f2cadaf9f7aedf2397be0a1d843901a51b401a9e
+          path: canonical-lite
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-plus
+          ref: f49ab0f8072064fbf1c2f31486de0081d6a4596f
+          path: canonical-plus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reuse verified historical audit artifact
+        run: |
+          gh api repos/c2melendez/precision-lab-lite/actions/artifacts/15833076681/zip > historical.zip
+          echo 'e31931092c776638ad02bd66b79620bb55a9d84a01c940b096b8a480089c1143  historical.zip' | sha256sum -c
+          unzip -q historical.zip -d historical
+      - name: Extract exact product-scoped decisions and verify historical provider run references
+        run: |
+          mkdir -p scoped-report
+          python scripts/certification/historical_scoped_decisions.py canonical-lite historical/lite.json scoped-report/lite.json
+          python scripts/certification/historical_scoped_decisions.py canonical-plus historical/plus.json scoped-report/plus.json
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          for product in ('lite','plus'):
+              path=Path(f"scoped-report/{product}.json")
+              d=json.loads(path.read_text())
+              runs={}
+              for c in d["candidates"]:
+                  for ref in c["run_references"]:
+                      run=ref["run"]
+                      if run not in runs:
+                          p=subprocess.run(["gh","api",f"repos/c2melendez/precision-lab-{product}/actions/runs/{run}"],capture_output=True,text=True)
+                          if p.returncode:
+                              runs[run]={"status":"API_UNAVAILABLE","error":p.stderr[:500]}
+                          else:
+                              a=json.loads(p.stdout)
+                              runs[run]={k:a.get(k) for k in ("id","head_sha","event","status","conclusion","run_attempt","name")}
+                      a=runs[run]
+                      ref["provider"]=a
+                      ref["same_sha_terminal_first_attempt"]=a.get("head_sha")==c["technical_sha"] and a.get("status")=="completed" and a.get("run_attempt")==1
+                  c["provider_anchor_reviewed"]=any(r["same_sha_terminal_first_attempt"] and r["provider"].get("conclusion")=="success" for r in c["run_references"])
+                  assert c["current_acceptance"] is None
+              d["provider_metadata_runs"]=len(runs)
+              d["candidates_with_success_anchor"]=sum(c["provider_anchor_reviewed"] for c in d["candidates"])
+              d["provider_api_unavailable"]=sum(a.get("status")=="API_UNAVAILABLE" for a in runs.values())
+              path.write_text(json.dumps(d,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
+              print(product,{k:v for k,v in d.items() if k not in {"candidates","deferred"}})
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-historical-scoped-decisions-review
+          path: scoped-report/
+          if-no-files-found: error
