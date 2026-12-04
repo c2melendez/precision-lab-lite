@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 683,
+  "revision": 684,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -55,9 +55,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-DEP04-UI-EV-L-04-AND-STRUCTURED-AUTHORITY",
+    "id": "SCI-AUDIT-WIDE-CAMPAIGNS-VERIFIED-REUSE",
     "status": "IN_PROGRESS",
-    "action": "Inspect corrected literal UI run47227984649 and canonical scientific47226898656. Fix only confirmed failure; no new PASS from observations. Recover exact current layer receipts and structure 67 original scoped authorities without weakening requirements."
+    "action": "Preserve integrated LER305 and verify syntax receipts by applicable criterion; reconcile full eligible result families and adjudicate existing complete evidence, not repeated syntax or fixed micro-batches. Coordinate Plus independent control plane and S19 adaptive recovery."
   },
   "blockers": [
     {
@@ -2039,6 +2039,34 @@
         "S19 native failed shard no receipt, active full run not restarted",
         "UI candidates not integrated"
       ]
+    },
+    "sci_campaign_policy_20261203": {
+      "authority": "OWNER_EXECUTION_POLICY_ONLY_NO_ACCEPTANCE_CHANGE",
+      "source_inventory": {
+        "all": 3451,
+        "syntax_centered": 934,
+        "other_matrices": 2517,
+        "contractual_denominator": null
+      },
+      "campaign_scope": "ALL_ELIGIBLE_FAMILIES_OR_FULL_COMPATIBLE_MATRICES",
+      "reuse": "ONLY_VERIFIED_LOCAL_EQUIVALENT_SYNTAX_EVIDENCE",
+      "regression": "IMPACT_OR_CONTRACT_REQUIRED; UNKNOWN_FAIL_CLOSED",
+      "concurrency": {
+        "preferred": 20,
+        "alternatives": [
+          12,
+          16
+        ],
+        "standard_public_runners_only": true
+      },
+      "partition_strategy": "ADAPTIVE_BY_OBSERVED_COST_AND_RISK; NO_RIGID_MICROBATCH_CAP",
+      "acceptance": "BATCH_COMPLETE_ELIGIBLE_IDS_WITH_EXISTING_AUTHORITY",
+      "s19_candidate": "62d3ee6c8f5c13ce2e57524b4bee20858ace2648",
+      "s19_active_source": 47152877197,
+      "previous_scheduler_verified_run": 47231377751,
+      "new_profile_validation": "PENDING",
+      "audit": "STEM-LECCIONES-SCI-001",
+      "new_pass": 0
     }
   },
   "pending_tr324_v2": {
