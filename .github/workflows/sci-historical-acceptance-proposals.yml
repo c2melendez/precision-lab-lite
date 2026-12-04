@@ -2,7 +2,7 @@ name: SCI DEP04 review-only acceptance proposals
 on:
   push:
     branches: [sci/dep04-bilateral-authority-census-20261204]
-    paths: ['.github/workflows/sci-historical-acceptance-proposals.yml']
+    paths: ['scripts/certification/historical_acceptance_proposals.py','.github/workflows/sci-historical-acceptance-proposals.yml']
 permissions:
   contents: read
   actions: read
@@ -63,6 +63,7 @@ jobs:
           reject("missing job",lambda:proposal(c,"lite",doc,{},DISCREPANCIES))
           reject("wrong historical job",lambda:proposal(c,"lite",doc,{c["id"]:999},DISCREPANCIES))
           reject("source mismatch",lambda:proposal(dict(c,historical_row_matches=False),"lite",doc,LITE_JOBS,DISCREPANCIES))
+          reject("missing ordinary historical test",lambda:proposal(dict(c,historical_test=None),"lite",doc,LITE_JOBS,DISCREPANCIES))
           reject("changed declaration",lambda:proposal(dict(c,historical_declaration="PASS"),"lite",doc,LITE_JOBS,DISCREPANCIES))
           b=copy.deepcopy(a);b["candidates"][1]=b["candidates"][0]
           reject("duplicate case",lambda:build(root,b))
