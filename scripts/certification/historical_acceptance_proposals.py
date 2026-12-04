@@ -47,7 +47,7 @@ def proposal(c, product, doc, jobs, discrepancies):
     require(c["product"]==product,"foreign product")
     require(sha(doc)==c["document_sha256"],"document drift")
     require(c["historical_row_matches"] is True,"source row mismatch")
-    require(c["historical_test"] and c["current_test"],"test identity missing")
+    require(c["current_test"] and (c["historical_test"] or c["id"] in discrepancies),"test identity missing")
     require(c["declared_test_blob_matches"] is not False,"declared blob mismatch")
     lines=doc.decode("utf-8-sig").splitlines()
     require(lines[c["decision_line"]-1]==c["historical_declaration"],"declaration drift")
@@ -71,6 +71,7 @@ def proposal(c, product, doc, jobs, discrepancies):
         "document":c["document"],"document_sha256":c["document_sha256"],"authority_text":doc.decode("utf-8-sig"),
         "historical_declaration":c["historical_declaration"],"declared_historical_sha":c["technical_sha"],
         "historical":historical,"test_path":c["test_path"],"historical_test":c["historical_test"],
+        "declared_sha_test_missing":c["historical_test"] is None,
         "current_test":c["current_test"],"test_blob_unchanged":c["test_blob_unchanged"],
         "current_observation":{**CURRENT[product],"observed_passing_test_count":count},
         "log_review_method":"AUTHENTICATED_CONNECTOR_DIRECT_RESULT_LINES_NOT_RAW_LOG_ARCHIVE",
