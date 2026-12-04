@@ -1,0 +1,80 @@
+name: SCI DEP04 review-only acceptance proposals
+on:
+  push:
+    branches: [sci/dep04-bilateral-authority-census-20261204]
+    paths: ['.github/workflows/sci-historical-acceptance-proposals.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proposals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-lite
+          ref: b63d9c5909d799ce825ff13abeb588fcccab5946
+          path: canonical-lite
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-plus
+          ref: f49ab0f8072064fbf1c2f31486de0081d6a4596f
+          path: canonical-plus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact native anchor artifacts
+        run: |
+          gh api repos/c2melendez/precision-lab-lite/actions/artifacts/15840502425/zip > lite.zip
+          gh api repos/c2melendez/precision-lab-lite/actions/artifacts/15840062625/zip > plus.zip
+          echo '1c175334f8d225ff4027530225757c93917ecf0db575c94eef9a7c4710cf33a8  lite.zip' | sha256sum -c
+          echo '1f541617f555cf33a08c7b92f2e60bb10e9ccfbbb41bbe22244128396863935a  plus.zip' | sha256sum -c
+          unzip -q lite.zip
+          unzip -q plus.zip
+      - name: Materialize source-bound proposals and negative controls
+        run: |
+          mkdir -p proposals
+          python scripts/certification/historical_acceptance_proposals.py canonical-lite lite.json proposals/lite.json
+          python scripts/certification/historical_acceptance_proposals.py canonical-plus plus.json proposals/plus.json
+          python - <<'PY'
+          import copy,json,sys
+          from pathlib import Path
+          sys.path.insert(0,"scripts/certification")
+          from historical_acceptance_proposals import build,proposal,LITE_JOBS,DISCREPANCIES
+          root=Path("canonical-lite")
+          a=json.loads(Path("lite.json").read_text())
+          c=a["candidates"][0]
+          doc=(root/c["document"]).read_bytes()
+          controls=[]
+          def reject(label,fn):
+              try: fn()
+              except ValueError: controls.append(label)
+              else: raise AssertionError("accepted "+label)
+          reject("foreign product",lambda:proposal(c,"plus",doc,LITE_JOBS,DISCREPANCIES))
+          reject("tampered document",lambda:proposal(c,"lite",doc+b"\n",LITE_JOBS,DISCREPANCIES))
+          reject("missing job",lambda:proposal(c,"lite",doc,{},DISCREPANCIES))
+          reject("wrong historical job",lambda:proposal(c,"lite",doc,{c["id"]:999},DISCREPANCIES))
+          reject("source mismatch",lambda:proposal(dict(c,historical_row_matches=False),"lite",doc,LITE_JOBS,DISCREPANCIES))
+          reject("changed declaration",lambda:proposal(dict(c,historical_declaration="PASS"),"lite",doc,LITE_JOBS,DISCREPANCIES))
+          b=copy.deepcopy(a);b["candidates"][1]=b["candidates"][0]
+          reject("duplicate case",lambda:build(root,b))
+          for product,count in [("lite",38),("plus",22)]:
+              result=json.loads(Path(f"proposals/{product}.json").read_text())
+              assert len(result["proposals"])==count and result["new_pass"]==0
+              assert all(p["approval"] is None and p["required_layers"] is None and p["required_gates"] is None and p["current_acceptance"] is None for p in result["proposals"])
+          Path("proposals/controls.json").write_text(json.dumps({"passed":controls,"count":len(controls)},indent=2))
+          print("Negative controls",len(controls))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-historical-acceptance-proposals-review-only
+          path: proposals/
+          if-no-files-found: error
