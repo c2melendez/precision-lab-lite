@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 const raw = gunzipSync(readFileSync(new URL("../qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz", import.meta.url)));
@@ -46,7 +46,7 @@ for (const [id,expected] of cases) {
     await page.evaluate(()=>window.mathVirtualKeyboard?.hide());
     await page.getByRole("region",{name:"Entrada"}).getByRole("button",{name:"Calcular",exact:true}).click();
     const region=page.locator('section[aria-label="Resultado"]').first();
-    let rendered:string|null=null,notice:string|null=null;
+    let rendered:string|null=null,notice:string|null=null,decimalRendered:string|null=null,exactReentry:string|null=null;
     if(expected===null){
       const alert=region.locator('[role="alert"]').first();
       await expect(alert).toBeVisible();
@@ -58,6 +58,7 @@ for (const [id,expected] of cases) {
       await expect(status).toBeVisible();
       const reentry=await status.getAttribute("data-result-reentry-latex");
       expect(reentry).toBeTruthy();
+      exactReentry=reentry;
       expect(numericLatex(reentry!)).toBeCloseTo(expected,12);
       // The default numeric view intentionally renders a text span, not MathLive.
       const plain=status.locator("span.a11y-scale-result-3xl").first();
@@ -65,6 +66,7 @@ for (const [id,expected] of cases) {
       const decimal=await plain.innerText();
       expect(Math.abs(Number(decimal.replace(/…|\.\.\.$/g,""))-expected)).toBeLessThanOrEqual(1e-6);
       rendered=decimal;
+      decimalRendered=decimal;
       if(!Number.isInteger(expected)){
         expect(reentry).toMatch(/frac|\//);
         await status.getByRole("button",{name:"frac",exact:true}).click();
@@ -78,6 +80,20 @@ for (const [id,expected] of cases) {
       await expect(region.locator('[role="alert"]')).toHaveCount(0);
     }
     expect(errors).toEqual([]);
-    await testInfo.attach(id+"-literal-ui",{body:JSON.stringify({id,...f,serialized,rendered,notice,expected,project:testInfo.project.name,errors}),contentType:"application/json"});
+    const receipt = {
+      schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY",
+      repository: process.env.GITHUB_REPOSITORY ?? null,
+      checkout: process.env.GITHUB_SHA ?? null,
+      runId: process.env.GITHUB_RUN_ID ?? null,
+      runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+      retry: testInfo.retry,
+      sourceSha256: createHash("sha256").update(raw).digest("hex"),
+      id, ...f, serialized, rendered, notice, decimalRendered, exactReentry,
+      expected, project: testInfo.project.name, errors,
+    };
+    mkdirSync(testInfo.outputDir, { recursive: true });
+    const receiptPath = testInfo.outputPath("sci-literal-ui-receipt.json");
+    writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
+    await testInfo.attach(id+"-literal-ui",{path:receiptPath,contentType:"application/json"});
   });
 }
