@@ -1,0 +1,53 @@
+name: SCI DEP04 bilateral source authority inventory
+on:
+  push:
+    branches: [sci/dep04-bilateral-authority-census-20261204]
+    paths: ['scripts/certification/source_census.py','scripts/certification/test_bilateral_authority.py','.github/workflows/sci-bilateral-authority-census.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/precision-lab-plus
+          ref: a36865a755fa31a5cdde4f207335559bc1098f1b
+          path: peer-plus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/certification -p 'test_bilateral_authority.py' -v
+      - name: Reconcile all source IDs and local authorities without cross-product witnesses
+        run: |
+          python - <<'PY'
+          import json,subprocess,sys
+          from pathlib import Path
+          sys.path.insert(0,"scripts/certification")
+          from source_census import census
+          out=Path("authority-report")
+          out.mkdir()
+          summary={}
+          for label,root,local in [("lite",Path.cwd(),True),("plus",Path.cwd()/"peer-plus",False)]:
+              r=census(root,use_native_manifest=local)
+              assert r["product"]==label and r["status"]=="SOURCE_CENSUS_RECONSTRUCTED"
+              assert r["contractual_denominator"] is None and r["contractual_pass_count"] is None
+              q=r["local_authority_inventory"]["case_review_queue"]
+              assert q["count"]==len({(x["matrix"],x["id"]) for x in q["rows"]})==3451
+              assert sum(q["counts"].values())==3451
+              r["checkout"]=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()
+              (out/f"{label}.json").write_text(json.dumps(r,indent=2,sort_keys=True)+"\n")
+              summary[label]={"checkout":r["checkout"],"cohort":r["candidate_cohort_sha256"],"counts":q["counts"],"queue_sha256":q["sha256"],"native_manifest":r["native_manifest_projection"],"matrices":{k:v["authority_review_counts"] for k,v in r["matrices"].items()}}
+          print(json.dumps(summary,sort_keys=True))
+          (out/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-bilateral-authority-census
+          path: authority-report/
+          if-no-files-found: error
