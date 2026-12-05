@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from adjudicate import adjudicate, reviewed_receipt, validate_contract, digest, ROOT
+from adjudicate import adjudicate, reviewed_receipt, validate_contract, digest, strict_json, ROOT
 from batch_v2 import report
 
 class AdjudicationTests(unittest.TestCase):
@@ -191,3 +191,32 @@ class AdjudicationTests(unittest.TestCase):
         self.assertEqual(row["verified_layers"],[])
         self.assertEqual(row["verified_gates"],[])
         self.assertEqual(result["certification_pass_count"],0)
+
+    def test_duplicate_authority_fields_are_rejected_even_with_matching_digest(self):
+        path=self.authority_root/self.review["contract"]["path"]
+        original=path.read_text(encoding="utf-8")
+        for duplicate in ('"required_gates": [], ', '"required_layers": [], ',
+                          '"product": "plus", ', '"authority": "ambiguous", '):
+            with self.subTest(duplicate=duplicate):
+                path.write_text("{"+duplicate+original[1:],encoding="utf-8")
+                review=copy.deepcopy(self.review)
+                review["contract"]["sha256"]=digest(path)
+                # A fresh hash and exact parsed values cannot authorize ambiguous bytes.
+                for section in ("layers","gates"):
+                    for receipt in review[section].values():
+                        receipt["scope"]["contract_sha256"]=review["contract"]["sha256"]
+                with self.assertRaisesRegex(ValueError,"Duplicate JSON key"):
+                    self.propose([review])
+        path.write_text(original,encoding="utf-8")
+        self.assertEqual(self.propose([self.review])["rows"][0]["proposed_status"],
+                         "PASS_PROPOSAL")
+
+    def test_strict_json_rejects_nested_receipt_ambiguity_and_nonstandard_constants(self):
+        for raw in ('{"run_attempt": 2, "run_attempt": 1}',
+                    '[{"scope":{"id":"wrong","id":"MV-A-01"}}]',
+                    '{"artifact":{"bytes_verified":false,"bytes_verified":true}}',
+                    '{"a":NaN}', '{"a":Infinity}', '{"a":-Infinity}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                strict_json(raw)
+        self.assertEqual(strict_json('{"a":{"id":1},"b":{"id":2}}'),
+                         {"a":{"id":1},"b":{"id":2}})
