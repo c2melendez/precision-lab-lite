@@ -22,6 +22,21 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def strict_json(text):
+    """Reject ambiguous JSON at every depth, before any authority comparison."""
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, "Duplicate JSON key: " + key)
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise ValueError("Non-standard JSON constant: " + value)
+
+    return json.loads(text, object_pairs_hook=unique, parse_constant=reject_constant)
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -46,7 +61,7 @@ def validate_contract(root, contract, matrix, product, source_sha256):
     # field equality. This adapter never creates authority or a PASS ledger.
     require(absolute.suffix==".json","No explicit structured acceptance specification")
     try:
-        declared=json.loads(absolute.read_text(encoding="utf-8"))
+        declared=strict_json(absolute.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError("Invalid structured acceptance specification") from exc
     required={"schema","matrix","product","ids","authority","acceptance_revision",
@@ -224,7 +239,7 @@ def main():
     p.add_argument("--live",type=Path)
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
-    read=lambda path:json.loads(path.read_text()) if path else []
+    read=lambda path:strict_json(path.read_text(encoding="utf-8")) if path else []
     result=adjudicate(ROOT,read(a.observation),a.xml,read(a.reviews),read(a.live))
     a.output.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print(json.dumps(result["counts"],sort_keys=True))
