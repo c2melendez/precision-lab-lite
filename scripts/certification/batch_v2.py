@@ -158,6 +158,9 @@ def trig_context(case, leaf, ids):
         if not re.search(r"\.\.|through|to\d|–|—|\bto\b",group,re.I):
             suite |= trig_matches(group, ids)
     if direct:
+        # A single-case context cannot silently contradict the explicit ID.
+        if len(suite)==1 and direct!=suite:
+            return set(), "conflicting_case_identity"
         return direct, "explicit_leaf"
     return suite, "single_case_context"
 
@@ -202,7 +205,7 @@ def observations(xml, ids, matrix='MV153'):
             mapped[next(iter(matches))].append(item)
         else:
             unmapped.append(item)
-    if matrix == "LER":
+    if matrix in ("LER", "TR324", "MV153"):
         for items in mapped.values():
             keys = [(i["classname"],i["name"]) for i in items]
             if len(keys)!=len(set(keys)):
