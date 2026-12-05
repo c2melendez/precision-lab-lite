@@ -1,0 +1,41 @@
+name: SCI S25 regenerate minimatch lock from npm registry
+on:
+  push:
+    branches: [sci/s25-minimatch-1110-lock-20261205]
+    paths: ['.github/workflows/sci-minimatch-1110-lock.yml']
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5cbde1d1fa814c79dcb0c4bf613e13b30c496944
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regenerate lock from official registry without forced upgrades
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package-lock.json","utf8")); const m=p.packages["node_modules/minimatch"]; if(m.version!=="11.0.10") throw Error("wrong version"); console.log("SCI_MINIMATCH_LOCK "+JSON.stringify(m))'
+          git diff --stat
+          git diff -- package-lock.json
+      - name: Preserve exact lock and diff
+        run: |
+          mkdir -p lock-evidence
+          cp package-lock.json lock-evidence/
+          git diff -- package-lock.json > lock-evidence/lock.patch
+          sha256sum package-lock.json > lock-evidence/sha256.txt
+      - name: Verify install and strict audit
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm audit --package-lock-only --json > lock-evidence/npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-minimatch-1110-lock-evidence
+          path: lock-evidence/
+          if-no-files-found: error
