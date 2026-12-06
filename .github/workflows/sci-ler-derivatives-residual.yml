@@ -1,0 +1,55 @@
+name: SCI LER residual derivative native diagnostics
+on:
+  push:
+    branches: [sci/dep09-ler-derivatives-residual-20261206]
+    paths: ['.github/workflows/sci-ler-derivatives-residual.yml']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6a54e2bc0b641441642cb8b26ed2b0e655b27f93
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Execute six source-backed native diagnostics
+        id: batch
+        run: |
+          mkdir -p evidence
+          set +e
+          npx --no-install vitest run tests/lerDerivativesResidual.audit.test.ts --reporter=default --reporter=junit --outputFile.junit=evidence/junit.xml
+          code=$?
+          echo "$code" > evidence/exit-code.txt
+          exit "$code"
+      - name: Extract actual individual observations without certification
+        if: always() && steps.batch.outcome != 'skipped'
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,re,xml.etree.ElementTree as ET
+          from pathlib import Path
+          p=Path("evidence/junit.xml")
+          ids={"DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"}
+          rows={}
+          for t in ET.parse(p).iter("testcase"):
+              leaf=t.get("name","").rsplit(" > ",1)[-1]
+              matches=set(re.findall(r"DV-[A-Z]-\d{2}",leaf))
+              assert len(matches)==1 and matches<=ids
+              i=next(iter(matches)); assert i not in rows
+              rows[i]="FAIL_OBSERVED" if t.find("failure") is not None or t.find("error") is not None else "REVIEW_SKIPPED" if t.find("skipped") is not None else "REVIEW_TEST_OK"
+          assert set(rows)==ids
+          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"6a54e2bc0b641441642cb8b26ed2b0e655b27f93","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
+          Path("evidence/observations.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("SCI_LER_RESIDUAL "+json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-ler-derivatives-residual-diagnostic
+          path: evidence/
+          if-no-files-found: error
