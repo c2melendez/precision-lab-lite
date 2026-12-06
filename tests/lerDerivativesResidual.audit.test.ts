@@ -86,3 +86,13 @@ describe("LER residual derivative source-backed diagnostic",()=>{
     }
   });
 });
+
+it("finite decimal derivative points retain exact reentrant mathematical values",()=>{
+  for(const [point,x] of [["0.50",0.5],["-0.50",-0.5],["2.125",2.125],["-0.000",0],["+1.25",1.25]] as const){
+    const result=calcDerivative(parseExpression("x^3","RAD").algebrite,"x",1,point);
+    expect(result.confidence).toBe("SYMBOLIC");
+    expect(result.resultLatex).not.toContain("...");
+    compare(compileNumeric(native(result.resultLatex),"x")(0),3*x*x);
+  }
+});
+
