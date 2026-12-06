@@ -118,7 +118,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
         from batch_v2 import LER_MANIFEST
         rows,_=ler_fixture(ROOT)
-        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),305)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),311)
         xml="""<testsuite>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
@@ -179,6 +179,18 @@ class BatchV2Tests(unittest.TestCase):
                 self.assertEqual(row_state(mapped[f"{prefix}-01"]),"REVIEW_DUPLICATE")
                 self.assertEqual(row_state(mapped[f"{prefix}-02"]),"FAIL_OBSERVED")
                 self.assertEqual(row_state(mapped[f"{prefix}-03"]),"REVIEW_TEST_OK")
+
+    def test_ler_residual_derivatives_exact_native_scope(self):
+        ids=["DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"]
+        xml="<testsuite>"+"".join(f'<testcase classname="tests/lerDerivativesResidual.audit.test.ts" name="group &gt; {i}: native witness"/>' for i in ids)
+        xml+='<testcase classname="tests/lerDerivativesResidual.audit.test.ts" name="group &gt; DV-L-01: wrong suite"/><testcase classname="tests/lerDerivativesResidual.audit.test.ts" name="decimal roundtrip control"/></testsuite>'
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml";path.write_text(xml)
+            mapped,other=observations(path,ids+["DV-L-01"],"LER")
+        self.assertTrue(all(row_state(mapped[i])=="REVIEW_TEST_OK" for i in ids))
+        self.assertTrue(all(mapped[i][0]["channel"]=="native_engine_call" and mapped[i][0]["layer"]=="engine" for i in ids))
+        self.assertEqual(row_state(mapped["DV-L-01"]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(len(other),2)
 
 if __name__=="__main__":
     unittest.main()

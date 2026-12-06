@@ -132,7 +132,17 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
     if (!Number.isFinite(originalValue) || !Number.isFinite(slope)) {
       throw { code: ErrorCode.DOMAIN_ERROR, message: "La derivada no está definida en este punto del dominio real." } as AppError;
     }
-    resultLatex = toLatex(substituteExact(result,variable,realPoint));
+    // Algebrite evaluates decimal substitutions as floats and may serialize
+    // a truncated decimal with "...". Convert only a finite decimal literal
+    // to its exact rational form; preserve all other validated point syntax.
+    const decimal = /^([+-]?)(\d+)\.(\d+)$/.exec(realPoint);
+    let exactPoint = realPoint;
+    if (decimal) {
+      const [,sign,whole,fraction] = decimal;
+      const numerator = (whole+fraction).replace(/^0+(?=\d)/,"");
+      exactPoint = "("+(sign==="-"?"-":"")+numerator+"/1"+"0".repeat(fraction.length)+")";
+    }
+    resultLatex = toLatex(substituteExact(result,variable,exactPoint));
   }
   return {
     resultLatex,
