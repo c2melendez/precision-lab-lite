@@ -838,6 +838,33 @@ export function calcLimit(
   }
 }
 
+/** Whole-expression parameter families; no assumptions are silently inferred. */
+function parameterizedPrimitive(key: string | null, variable: string): {primitive:string; condition:string} | null {
+  if (!key || !/^[A-Za-z]$/.test(variable) || /^[eEiIzZ]$/.test(variable)) return null;
+  const x=variable;
+  // Structural keys preserve precedence and distinguish natural logs from
+  // base-ten log expressions after the parser's change-of-base rewrite.
+  const parameters=[...new Set(key.match(/\b[A-Za-z]\b/g) ?? [])]
+    .filter(p=>p!==x && !/^[eEiIzZ]$/.test(p));
+  const same=(forms:string[])=>forms.some(form=>realLimitKey(form)===key);
+  for(const n of parameters){
+    if(same([x+"^"+n+"*ln("+x+")","ln("+x+")*"+x+"^"+n])){
+      return {primitive:x+"^("+n+"+1)/("+n+"+1)*(log("+x+")-1/("+n+"+1))",
+        condition:"Válida para "+x+">0 y "+n+" real distinto de -1; si "+n+"=-1, la primitiva es (ln("+x+"))²/2+C."};
+    }
+  }
+  for(const a of parameters)for(const b of parameters){
+    if(a===b)continue;
+    const exponential=["exp("+a+"*"+x+")","exp("+x+"*"+a+")"];
+    const sine=["sin("+b+"*"+x+")","sin("+x+"*"+b+")"];
+    if(same(exponential.flatMap(E=>sine.flatMap(S=>[E+"*"+S,S+"*"+E])))){
+      return {primitive:"exp("+a+"*"+x+")*("+a+"*sin("+b+"*"+x+")-"+b+"*cos("+b+"*"+x+"))/("+a+"^2+"+b+"^2)",
+        condition:"Válida para parámetros reales con "+a+"²+"+b+"²>0; si ambos son cero, el integrando es cero y la primitiva es C."};
+    }
+  }
+  return null;
+}
+
 export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string): CalculusResult {
   const operand = operandOf(exprAlgebrite, ["integral"]);
   assertNoBareFunction(operand, variable);
@@ -848,7 +875,10 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
   let nativeResult: string;
   const key = realLimitKey(exprAlgebrite);
   const validVariable = /^[A-Za-z]$/.test(variable) && !/^[eEiIzZ]$/.test(variable);
-  if (validVariable && key && [
+  const parameterized = parameterizedPrimitive(key, variable);
+  if (parameterized) {
+    nativeResult = parameterized.primitive;
+  } else if (validVariable && key && [
     "1/("+variable+"*(1+ln("+variable+")))",
     "1/((1+ln("+variable+"))*"+variable+")",
     "1/("+variable+"*(ln("+variable+")+1))",
@@ -867,7 +897,7 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
     confidence: "SYMBOLIC",
     steps: [
       { id: "original", latex: `\\int ${exprAlgebrite}\\,d${variable}`, explanation: "Integral planteada." },
-      { id: "result", latex: `${result} + C`, explanation: "Antiderivada calculada simbólicamente (+ constante de integración)." },
+      { id: "result", latex: `${result} + C`, explanation: "Antiderivada calculada simbólicamente (+ constante de integración)." + (parameterized ? " "+parameterized.condition : "") },
     ],
   };
 }
