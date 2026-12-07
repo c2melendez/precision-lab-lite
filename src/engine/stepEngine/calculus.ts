@@ -20,6 +20,7 @@ import {
   toLatex,
   ErrorCode,
 } from "../algebriteClient";
+import { realLimitKey } from "../realExpressionKey";
 import { assertInverseHyperbolicIntegralDomain, inverseHyperbolicEndpointIntegral } from "./itHiDomainGuards";
 import { reciprocalPoleLimit, reciprocalLimitAtInfinity } from "../reciprocalLimit";
 import { compileNumeric, numericLimit, numericLimitAtInfinity, simpsonIntegral } from "../numericFallback";
@@ -170,30 +171,6 @@ export type LimitDirection = "both" | "left" | "right";
 // A structural key for the small real-limit grammar. Parentheses are
 // parsed, never discarded blindly; this is not algebraic simplification.
 // Bounds avoid recursion/work amplification on untrusted input.
-function realLimitKey(source:string):string|null {
-  if(source.length>400)return null;
-  const tokens=source.match(/[A-Za-z][A-Za-z0-9]*|\d+(?:\.\d+)?|[()+\-*/^]/g);
-  if(!tokens||tokens.join("")!==source.replace(/\s/g,"")||tokens.length>160)return null;
-  let i=0;
-  function parse(min:number,depth:number):string {
-    if(depth>40)throw Error("depth");
-    const t=tokens![i++];let left:string;
-    if(t==="("){left=parse(0,depth+1);if(tokens![i++]!==")")throw Error("group");}
-    else if(t==="-"||t==="+"){const value=parse(3,depth+1);left=t==="-"?"neg("+value+")":value;}
-    else if(t&&/^[A-Za-z]/.test(t)&&tokens![i]==="("){
-      i++;const arg=parse(0,depth+1);if(tokens![i++]!==")")throw Error("call");
-      left=t==="exp"?"^(e,"+arg+")":(t==="log"?"ln":t)+"("+arg+")";
-    }else if(t&&/^(?:[A-Za-z][A-Za-z0-9]*|\d+(?:\.\d+)?)$/.test(t))left=t;
-    else throw Error("atom");
-    const prec:Record<string,number>={"+":1,"-":1,"*":2,"/":2,"^":4};
-    while(i<tokens!.length){
-      const op=tokens![i],p=prec[op];if(p===undefined||p<min)break;
-      i++;const right=parse(op==="^"?p:p+1,depth+1);left=op+"("+left+","+right+")";
-    }
-    return left;
-  }
-  try{const key=parse(0,0);return i===tokens.length?key:null;}catch{return null;}
-}
 function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirection):{value:string;reason:string}|null{
   if(!/^[A-Za-z]$/.test(v)||/^[eEiIzZ]$/.test(v))return null;
   const key=realLimitKey(expr);if(!key)return null;
@@ -838,17 +815,66 @@ export function calcLimit(
   }
 }
 
+/** Whole-expression parameter families; no assumptions are silently inferred. */
+function parameterizedPrimitive(key: string | null, variable: string): {primitive:string; condition:string} | null {
+  if (!key || !/^[A-Za-z]$/.test(variable) || /^[eEiIzZ]$/.test(variable)) return null;
+  const x=variable;
+  // Structural keys preserve precedence and distinguish natural logs from
+  // base-ten log expressions after the parser's change-of-base rewrite.
+  const parameters=[...new Set(key.match(/\b[A-Za-z]\b/g) ?? [])]
+    .filter(p=>p!==x && !/^[eEiIzZ]$/.test(p));
+  const same=(forms:string[])=>forms.some(form=>realLimitKey(form)===key);
+  for(const n of parameters){
+    if(same([x+"^"+n+"*ln("+x+")","ln("+x+")*"+x+"^"+n])){
+      return {primitive:x+"^("+n+"+1)/("+n+"+1)*(log("+x+")-1/("+n+"+1))",
+        condition:"Válida para "+x+">0 y "+n+" real distinto de -1; si "+n+"=-1, la primitiva es (ln("+x+"))²/2+C."};
+    }
+  }
+  for(const a of parameters)for(const b of parameters){
+    if(a===b)continue;
+    const exponential=["exp("+a+"*"+x+")","exp("+x+"*"+a+")"];
+    const sine=["sin("+b+"*"+x+")","sin("+x+"*"+b+")"];
+    if(same(exponential.flatMap(E=>sine.flatMap(S=>[E+"*"+S,S+"*"+E])))){
+      return {primitive:"exp("+a+"*"+x+")*("+a+"*sin("+b+"*"+x+")-"+b+"*cos("+b+"*"+x+"))/("+a+"^2+"+b+"^2)",
+        condition:"Válida para parámetros reales con "+a+"²+"+b+"²>0; si ambos son cero, el integrando es cero y la primitiva es C."};
+    }
+  }
+  return null;
+}
+
 export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string): CalculusResult {
   const operand = operandOf(exprAlgebrite, ["integral"]);
   assertNoBareFunction(operand, variable);
   exprAlgebrite = rewriteReciprocalFunctions(operand);
-  const result = indefiniteIntegral(exprAlgebrite, variable);
+  // The native CAS can omit abs in log(1+log(x)); structural equality
+  // preserves the original reciprocal on both real components without
+  // depending on a CAS simplification of ln versus log.
+  let nativeResult: string;
+  const key = realLimitKey(exprAlgebrite);
+  const validVariable = /^[A-Za-z]$/.test(variable) && !/^[eEiIzZ]$/.test(variable);
+  const parameterized = parameterizedPrimitive(key, variable);
+  if (parameterized) {
+    nativeResult = parameterized.primitive;
+  } else if (validVariable && key && [
+    "1/("+variable+"*(1+ln("+variable+")))",
+    "1/((1+ln("+variable+"))*"+variable+")",
+    "1/("+variable+"*(ln("+variable+")+1))",
+    "1/((ln("+variable+")+1)*"+variable+")",
+  ].some(form => realLimitKey(form) === key)) {
+    nativeResult = "log(abs(1+log("+variable+")))";
+  } else {
+    nativeResult = indefiniteIntegral(exprAlgebrite, variable);
+  }
+  // Native Algebrite log is natural, whereas a calculator input log is base
+  // ten. Serialize this token explicitly, leaving the native CAS value used
+  // by definite integration unchanged.
+  const result = nativeResult.replace(/\blog\s*\(/g, "ln(");
   return {
     resultLatex: `${result} + C`,
     confidence: "SYMBOLIC",
     steps: [
       { id: "original", latex: `\\int ${exprAlgebrite}\\,d${variable}`, explanation: "Integral planteada." },
-      { id: "result", latex: `${result} + C`, explanation: "Antiderivada calculada simbólicamente (+ constante de integración)." },
+      { id: "result", latex: `${result} + C`, explanation: "Antiderivada calculada simbólicamente (+ constante de integración)." + (parameterized ? " "+parameterized.condition : "") },
     ],
   };
 }

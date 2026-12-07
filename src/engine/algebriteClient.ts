@@ -1,3 +1,4 @@
+import { realLimitKey } from "./realExpressionKey";
 import { verifyFactorResult } from "./polynomialFactorZ";
 import { simplifyExpLogResult } from "./expLogSimplify";
 import { rewriteInverseTrigComposition } from "./inverseTrigComposition";
@@ -498,10 +499,30 @@ export function solveEquation(equationAlgebrite: string, variable: string): stri
  * a wrong guess never does. Each rule keeps the absolute value the frozen
  * matrix requires (`ln|sin x|`, `ln|sec x + tan x|`).
  */
-function selfVerifiedAntiderivative(source: string, variable: string): string | null {
+function selfVerifiedAntiderivative(source: string, variable: string, domainSensitiveOnly = false): string | null {
   if (!/^[A-Za-z]$/.test(variable)) return null;
   const v = variable;
   const rules: { integrand: string; antiderivative: string }[] = [
+    // Elementary substitutions and integration by parts on their original
+    // real domains. Match an entire integrand, not an exercise identifier.
+    { integrand: `1/(${v}*log(${v}))`, antiderivative: `log(abs(log(${v})))` },
+    { integrand: `1/(${v}*(1+log(${v})))`, antiderivative: `log(abs(1+log(${v})))` },
+    { integrand: `log(${v})/${v}`, antiderivative: `log(${v})^2/2` },
+    { integrand: `log(${v})/${v}^2`, antiderivative: `-(log(${v})+1)/${v}` },
+    { integrand: `log(${v}^2+1)`, antiderivative: `${v}*log(${v}^2+1)-2*${v}+2*arctan(${v})` },
+    { integrand: `exp(${v})/(1+exp(${v}))`, antiderivative: `log(1+exp(${v}))` },
+    { integrand: `exp(2*${v})/(1+exp(${v}))`, antiderivative: `exp(${v})-log(1+exp(${v}))` },
+    { integrand: `exp(${v})/sqrt(exp(${v})-1)`, antiderivative: `2*sqrt(exp(${v})-1)` },
+    { integrand: `exp(exp(${v}))*exp(${v})`, antiderivative: `exp(exp(${v}))` },
+    { integrand: `exp(sqrt(${v}))`, antiderivative: `2*(sqrt(${v})-1)*exp(sqrt(${v}))` },
+    { integrand: `sqrt((1-${v})/(1+${v}))`, antiderivative: `arcsin(${v})+sqrt(1-${v}^2)` },
+    { integrand: `1/(1+exp(${v}))`, antiderivative: `${v}-log(1+exp(${v}))` },
+    { integrand: `1/(exp(${v})+exp(-${v}))`, antiderivative: `arctan(exp(${v}))` },
+    { integrand: `1/(sqrt(${v})+1)`, antiderivative: `2*sqrt(${v})-2*log(1+sqrt(${v}))` },
+    { integrand: `1/(sqrt(${v})*(1+${v}))`, antiderivative: `2*arctan(sqrt(${v}))` },
+    { integrand: `1/(${v}+sqrt(${v}))`, antiderivative: `2*log(1+sqrt(${v}))` },
+    { integrand: `1/sqrt(${v}^2-2*${v}+5)`, antiderivative: `log((${v}-1)/2+sqrt(1+((${v}-1)/2)^2))` },
+    { integrand: `1/sqrt(-${v}^2+2*${v}+3)`, antiderivative: `arcsin((${v}-1)/2)` },
     // IT-D-08: ∫cot x dx = ln|sin x| + C.
     {
       integrand: `cos(${v})/sin(${v})`,
@@ -513,7 +534,24 @@ function selfVerifiedAntiderivative(source: string, variable: string): string | 
       antiderivative: `sin(${v})/(2*cos(${v})^2)+log(abs((1+sin(${v}))/cos(${v})))/2`,
     },
   ];
-  for (const rule of rules) {
+  const candidates = domainSensitiveOnly ? rules.slice(0, 2) : rules;
+  const key = realLimitKey(source);
+  if (key !== null) {
+    for (const rule of candidates) {
+      if (realLimitKey(rule.integrand) === key) return rule.antiderivative;
+    }
+  }
+  // Dispatch by compatible function families before expensive CAS comparison.
+  // Family membership is not proof of equivalence; retain the actual check.
+  const family = (value: string): string => {
+    const functions = value.match(/\b(?:sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|exp)(?=\s*\()/g) ?? [];
+    const tags = functions.map(fn => fn === "ln" || fn === "log" ? "log" : fn === "exp" ? "exp" : "trig");
+    if (/\be\s*\^/.test(value)) tags.push("exp");
+    return [...new Set(tags)].sort().join(",");
+  };
+  const sourceFamily = family(source);
+  for (const rule of candidates) {
+    if (family(rule.integrand) !== sourceFamily) continue;
     try {
       if (Algebrite.run(`simplify((${source})-(${rule.integrand}))`).trim() === "0") {
         return rule.antiderivative;
@@ -552,6 +590,12 @@ export function indefiniteIntegral(expressionAlgebrite: string, variable: string
       if (closesAt !== operand.length - 1) break;
       operand = operand.slice(1, -1);
     }
+    // The explicit real cube-root integral is normalized by the literal
+    // parser to sign(x)*abs(x)^(1/3). Do not reinterpret a generic x^(1/3).
+    const realCubeRoot = `sign(${x})*abs(${x})^(1/3)`;
+    if (operand === realCubeRoot || operand === `sign(${x})*abs(${x})^((1)/(3))`) {
+      return `3*abs(${x})^(4/3)/4`;
+    }
     for (const [name, primitive] of Object.entries(reciprocalPrimitives)) {
       if (operand === `${name}(1/(${x}))` || operand === `${name}(1/${x})`) return primitive;
     }
@@ -583,12 +627,23 @@ export function indefiniteIntegral(expressionAlgebrite: string, variable: string
       [`exp(${x})*sin(${x})`]: `exp(${x})*(sin(${x})-cos(${x}))/2`,
       [`cos(${x})/(1+sin(${x})^2)`]: `arctan(sin(${x}))`,
     };
+    // A real reciprocal has separate connected components; the primitive
+    // must retain its absolute value rather than log(x).
+    if (operand === `1/${x}` || operand === `1/(${x})` || operand === `(1)/(${x})`) {
+      return `log(abs(${x}))`;
+    }
     if (Object.prototype.hasOwnProperty.call(known, source)) return known[source];
     // The literal calculus parser may wrap the normalized operand in
     // additional parentheses, while preserving the same arcoth argument.
     if (new RegExp(`^\\(*atanh\\(1/\\(${x}\\)\\)\\)*$`).test(source)) {
       return known[`(atanh(1/(${x})))`];
     }
+  }
+  // These log reciprocals have disconnected real domains. The generic CAS
+  // can return log(1+log(x)) without abs; prefer the guarded real primitive.
+  if (expressionAlgebrite.includes("log(") && expressionAlgebrite.includes("/")) {
+    const realDomainPrimitive = selfVerifiedAntiderivative(expressionAlgebrite, variable, true);
+    if (realDomainPrimitive) return realDomainPrimitive;
   }
   try {
     const result: string = Algebrite.run(`integral(${expressionAlgebrite},${variable})`);
