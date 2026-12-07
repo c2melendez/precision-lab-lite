@@ -20,7 +20,7 @@ const rows:Row[]=[
  ["ID-L-07","\\int_{0}^{1}x\\ln x\\,dx","-\\frac{1}{4}",-1/4],
  ["ID-L-08","\\int_{0}^{1}(\\ln x)^{2}\\,dx","2",2],
  ["ID-L-09","\\int_{0}^{1}\\frac{\\ln(1+x)}{x}\\,dx","\\frac{\\pi^{2}}{12}",PI**2/12],
- ["ID-L-10","\\int_{0}^{1}\\frac{\\ln x}{1-x}\\,dx","-\\frac{\\pi^{2}}{6}",-PI**2/6],
+ ["ID-L-10","\\int_{0}^{1}\\frac{\\ln x}{1-x}\\,dx","-\\frac{\\pi^{2}}{6}",-(PI**2)/6],
  ["ID-L-11","\\int_{0}^{1}\\frac{x-1}{\\ln x}\\,dx","\\ln 2\\approx 0.693147181",LN2],
  ["ID-L-13","\\int_{2}^{10}\\frac{dx}{\\ln x}","\\operatorname{li}(10)-\\operatorname{li}(2)\\approx 5.120435725",5.12043572466981],
  ["ID-E-01","\\int_{0}^{1}e^{x}\\,dx","e-1\\approx 1.718281828",E-1],
