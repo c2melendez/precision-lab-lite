@@ -1,3 +1,4 @@
+import { realLimitKey } from "./realExpressionKey";
 import { verifyFactorResult } from "./polynomialFactorZ";
 import { simplifyExpLogResult } from "./expLogSimplify";
 import { rewriteInverseTrigComposition } from "./inverseTrigComposition";
@@ -533,7 +534,24 @@ function selfVerifiedAntiderivative(source: string, variable: string, domainSens
       antiderivative: `sin(${v})/(2*cos(${v})^2)+log(abs((1+sin(${v}))/cos(${v})))/2`,
     },
   ];
-  for (const rule of (domainSensitiveOnly ? rules.slice(0, 2) : rules)) {
+  const candidates = domainSensitiveOnly ? rules.slice(0, 2) : rules;
+  const key = realLimitKey(source);
+  if (key !== null) {
+    for (const rule of candidates) {
+      if (realLimitKey(rule.integrand) === key) return rule.antiderivative;
+    }
+  }
+  // Dispatch by compatible function families before expensive CAS comparison.
+  // Family membership is not proof of equivalence; retain the actual check.
+  const family = (value: string): string => {
+    const functions = value.match(/\b(?:sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|log|ln|exp)(?=\s*\()/g) ?? [];
+    const tags = functions.map(fn => fn === "ln" || fn === "log" ? "log" : fn === "exp" ? "exp" : "trig");
+    if (/\be\s*\^/.test(value)) tags.push("exp");
+    return [...new Set(tags)].sort().join(",");
+  };
+  const sourceFamily = family(source);
+  for (const rule of candidates) {
+    if (family(rule.integrand) !== sourceFamily) continue;
     try {
       if (Algebrite.run(`simplify((${source})-(${rule.integrand}))`).trim() === "0") {
         return rule.antiderivative;
