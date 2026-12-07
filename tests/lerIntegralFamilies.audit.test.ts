@@ -83,3 +83,60 @@ describe("LER integral families original literal and independent primitive diffe
     }
   });
 });
+
+// Four remaining source rows: preserve every printed condition in the anchor;
+// use the mathematical body separately where the engine takes no assumption
+// argument. Parameter values are in the domain of the source's primitive.
+function sourcePrimitive(id:string,literal:string,expected:string,body:string,params:Record<string,number>,oracle:(x:number)=>number,points:number[]){
+  expect(createHash("sha256").update(raw).digest("hex")).toBe("bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912");
+  const row=raw.toString("utf8").split(/\r?\n/).filter(l=>l.startsWith("| "+id+" |"));
+  expect(row).toHaveLength(1);
+  expect(row[0].split("\x60")[1]).toBe(literal);
+  expect(row[0].split("\x60")[3]).toBe(expected);
+  const parsed=parseExpression(body,"RAD").algebrite;
+  const call=parseCalculusOperator(parsed);
+  expect(call?.name).toBe("integral");
+  if(!call)throw Error("Integral literal not recognized");
+  expect(call.args[1]).toBe("x");
+  const result=calcIndefiniteIntegral(call.args[0],"x");
+  expect(result.confidence).toBe("SYMBOLIC");
+  expect(result.resultLatex).toMatch(/\+\s*C\s*$/);
+  let native=parseExpression(result.resultLatex.replace(/\+\s*C\s*$/,"").trim(),"RAD").algebrite.replace(/\blog\(/g,"ln(");
+  for(const [parameter,value] of Object.entries(params)){
+    expect(native).toMatch(new RegExp("\\b"+parameter+"\\b"));
+    native=native.replace(new RegExp("\\b"+parameter+"\\b","g"),"("+value+")");
+  }
+  const actual=compileNumeric(native,"x");
+  const start=actual(points[0]);
+  expect(Number.isFinite(start),native).toBe(true);
+  for(const x of points.slice(1)){
+    const observed=actual(x)-start,wanted=oracle(x)-oracle(points[0]);
+    expect(Number.isFinite(observed),native).toBe(true);
+    expect(Math.abs(observed-wanted),JSON.stringify({id,params,x,native,observed,wanted})).toBeLessThanOrEqual(1e-7*Math.max(1,Math.abs(wanted)));
+  }
+}
+describe("LER conditional and parameterized integral diagnostics",()=>{
+  it("IT-L-11: exponent parameter n excluding -1",()=>{
+    const body="\\int x^{n}\\ln x\\,dx";
+    for(const n of [-3,0,0.5,2,4]){
+      sourcePrimitive("IT-L-11",body+",\\ n\\neq-1","\\frac{x^{n+1}}{n+1}\\left(\\ln x-\\frac{1}{n+1}\\right)+C",body,{n},x=>x**(n+1)/(n+1)*(ln(x)-1/(n+1)),positive[0]);
+    }
+  });
+  it("IT-E-02: positive base a distinct from 1",()=>{
+    const body="\\int a^{x}\\,dx";
+    for(const a of [0.5,2,5]){
+      sourcePrimitive("IT-E-02",body,"\\frac{a^{x}}{\\ln a}+C",body,{a},x=>a**x/ln(a),all[0]);
+    }
+  });
+  it("IT-E-15: exponential sine with real parameters not simultaneously zero",()=>{
+    const body="\\int e^{ax}\\sin(bx)\\,dx";
+    for(const [a,b] of [[1,2],[-2,1],[0,3],[2,0],[0.5,-1.5]]){
+      sourcePrimitive("IT-E-15",body,"\\frac{e^{ax}\\left(a\\sin bx-b\\cos bx\\right)}{a^{2}+b^{2}}+C",body,{a,b},x=>e(a*x)*(a*Math.sin(b*x)-b*Math.cos(b*x))/(a*a+b*b),all[0]);
+    }
+  });
+  it("IT-R-12: positive real component x greater than 1",()=>{
+    const body="\\int\\sqrt{x^{2}-1}\\,dx";
+    sourcePrimitive("IT-R-12",body+",\\ x>1","\\frac{1}{2}\\left(x\\sqrt{x^{2}-1}-\\operatorname{arcosh}x\\right)+C",body,{},x=>(x*sqrt(x*x-1)-Math.acosh(x))/2,[1.1,1.5,2,4]);
+  });
+});
+
