@@ -34,10 +34,10 @@
     "vitest": "^5.0.3"
   },
   "overrides": {
+    "terser": "5.51.3",
     "postcss-selector-parser": "7.1.7",
     "deepmerge": "$deepmerge",
-    "workbox-build": {
-      "glob": "14.0.2"
-    }
+    "glob": "14.0.6",
+    "minimatch": "11.0.10"
   }
 }
