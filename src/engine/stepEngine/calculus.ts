@@ -842,7 +842,22 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
   const operand = operandOf(exprAlgebrite, ["integral"]);
   assertNoBareFunction(operand, variable);
   exprAlgebrite = rewriteReciprocalFunctions(operand);
-  const nativeResult = indefiniteIntegral(exprAlgebrite, variable);
+  // The native CAS can omit abs in log(1+log(x)); structural equality
+  // preserves the original reciprocal on both real components without
+  // depending on a CAS simplification of ln versus log.
+  let nativeResult: string;
+  const key = realLimitKey(exprAlgebrite);
+  const validVariable = /^[A-Za-z]$/.test(variable) && !/^[eEiIzZ]$/.test(variable);
+  if (validVariable && key && [
+    "1/("+variable+"*(1+ln("+variable+")))",
+    "1/((1+ln("+variable+"))*"+variable+")",
+    "1/("+variable+"*(ln("+variable+")+1))",
+    "1/((ln("+variable+")+1)*"+variable+")",
+  ].some(form => realLimitKey(form) === key)) {
+    nativeResult = "log(abs(1+log("+variable+")))";
+  } else {
+    nativeResult = indefiniteIntegral(exprAlgebrite, variable);
+  }
   // Native Algebrite log is natural, whereas a calculator input log is base
   // ten. Serialize this token explicitly, leaving the native CAS value used
   // by definite integration unchanged.
