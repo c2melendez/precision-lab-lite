@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8f599ae919a7aca1b2c84d3cc3d68fc9c50ccb18
+          ref: 85f715b2d260dd2fdd8cdfa6969d68a788ff2ca8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -34,7 +34,7 @@ jobs:
           import hashlib,json,re,xml.etree.ElementTree as ET
           from pathlib import Path
           p=Path("evidence/junit.xml")
-          ids={f"IT-{family}-{n:02d}" for family,limit,excluded in [("L",12,{11}),("E",15,{2,15}),("R",15,{12})] for n in range(1,limit+1) if n not in excluded}
+          ids={f"IT-{family}-{n:02d}" for family,limit,excluded in [("L",12,set()),("E",15,set()),("R",15,set())] for n in range(1,limit+1) if n not in excluded}
           rows={}
           for t in ET.parse(p).iter("testcase"):
               leaf=t.get("name","").rsplit(" > ",1)[-1]
@@ -42,8 +42,8 @@ jobs:
               assert len(found)==1 and found<=ids
               i=next(iter(found)); assert i not in rows
               rows[i]="FAIL_OBSERVED" if t.find("failure") is not None or t.find("error") is not None else "REVIEW_SKIPPED" if t.find("skipped") is not None else "REVIEW_TEST_OK"
-          assert set(rows)==ids and len(rows)==38
-          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"8f599ae919a7aca1b2c84d3cc3d68fc9c50ccb18","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
+          assert set(rows)==ids and len(rows)==42
+          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"85f715b2d260dd2fdd8cdfa6969d68a788ff2ca8","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
           Path("evidence/observations.json").write_text(json.dumps(result,indent=2)+"\n")
           print("SCI_LER_INTEGRAL_DIAGNOSTIC "+json.dumps(result))
           PY
