@@ -917,6 +917,13 @@ export function preprocessLatex(latex: string): string {
     throw parseError("Doble superíndice sin agrupar: usa (x^{2})^{3} o x^{2^{3}}.");
   }
   validateInputStructureG3(latex);
+  // Only an explicit whole real cube-root integral carries this provenance.
+  // Keep generic fractional powers on their established branch semantics.
+  const realCubeRootIntegral = /^\\int\s*\\sqrt\[3\]\s*\{\s*([A-Za-z])\s*\}\s*(?:\\,)?\s*d\1$/.exec(latex.trim());
+  if (realCubeRootIntegral) {
+    const x = realCubeRootIntegral[1];
+    latex = "\\int sign(" + x + ")*abs(" + x + ")^(1/3)\\,d" + x;
+  }
   // A whole indefinite integral may put its differential in the fraction
   // numerator: \int\frac{dx}{g(x)}. Move only that complete differential to
   // the existing trailing-differential grammar, keeping the denominator
