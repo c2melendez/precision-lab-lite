@@ -140,3 +140,17 @@ describe("LER conditional and parameterized integral diagnostics",()=>{
   });
 });
 
+it("parameter families preserve conditions and renamed variables without changing generic powers",()=>{
+  const primitive=calcIndefiniteIntegral("log(t)*t^m","t");
+  expect(primitive.steps.at(-1)?.explanation).toContain("m real distinto de -1");
+  const expression=parseExpression(primitive.resultLatex.replace(/\+\s*C\s*$/,""),"RAD").algebrite.replace(/\blog\(/g,"ln(").replace(/\bm\b/g,"(2)");
+  const actual=compileNumeric(expression,"t");
+  const expected=(t:number)=>t**3/3*(Math.log(t)-1/3);
+  for(const t of [0.25,1.5,3])expect(Math.abs(actual(t)-expected(t))).toBeLessThanOrEqual(1e-7*Math.max(1,Math.abs(expected(t))));
+  const wave=calcIndefiniteIntegral("sin(t*q)*exp(t*p)","t");
+  expect(wave.steps.at(-1)?.explanation).toContain("p²+q²>0");
+  const waveSource=parseExpression(wave.resultLatex.replace(/\+\s*C\s*$/,""),"RAD").algebrite.replace(/\blog\(/g,"ln(").replace(/\bp\b/g,"(2)").replace(/\bq\b/g,"(-1)");
+  const value=compileNumeric(waveSource,"t");
+  for(const t of [-1,0,1])expect(Math.abs(value(t)-Math.exp(2*t)*(2*Math.sin(-t)+Math.cos(-t))/5)).toBeLessThanOrEqual(1e-7);
+});
+
