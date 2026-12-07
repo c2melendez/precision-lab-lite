@@ -842,7 +842,11 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
   const operand = operandOf(exprAlgebrite, ["integral"]);
   assertNoBareFunction(operand, variable);
   exprAlgebrite = rewriteReciprocalFunctions(operand);
-  const result = indefiniteIntegral(exprAlgebrite, variable);
+  const nativeResult = indefiniteIntegral(exprAlgebrite, variable);
+  // Native Algebrite log is natural, whereas a calculator input log is base
+  // ten. Serialize this token explicitly, leaving the native CAS value used
+  // by definite integration unchanged.
+  const result = nativeResult.replace(/\blog\s*\(/g, "ln(");
   return {
     resultLatex: `${result} + C`,
     confidence: "SYMBOLIC",
