@@ -82,6 +82,21 @@ export interface RadicalCasesSolution {
 }
 
 export function solveRealRadicalEquation(leftAlgebrite: string, rightAlgebrite: string, variable: string): RadicalCasesSolution | null {
+  const left = leftAlgebrite.replace(/\s+/g, "");
+  const right = rightAlgebrite.replace(/\s+/g, "");
+  // Product zero with a principal square root. The root x = 0 belongs only
+  // when its radicand is nonnegative, so for x*sqrt(x-a)=0 and a>0 the
+  // unique real solution is x=a.
+  for (const [factor, zero] of [[left, right], [right, left]]) {
+    const match = new RegExp("^" + variable + "\\*sqrt\\(" + variable + "-([0-9]{1,4})\\)$").exec(factor);
+    if (match && zero === "0") {
+      const offset = Number(match[1]);
+      return {
+        solutions: [String(offset)],
+        notes: [`La raíz exige ${variable} ≥ ${offset}. El factor ${variable} solo sería cero fuera del dominio cuando ${offset} es positivo, por lo que queda ${variable} = ${offset}.`],
+      };
+    }
+  }
   const expr = `(${leftAlgebrite})-(${rightAlgebrite})`.replace(/\s+/g, "");
   if (expr.includes("abs(")) return null;
   const names = new Set((expr.match(/[A-Za-z_]\w*/g) ?? []).filter((n) => n !== "sqrt" && n !== "cbrt"));

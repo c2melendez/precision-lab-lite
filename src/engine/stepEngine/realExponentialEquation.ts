@@ -17,6 +17,13 @@ function bracket(f:(x:number)=>number,a:number,b:number):number{
   for(let i=0;i<100;i++){const m=a+(b-a)/2,fm=f(m);if(fm===0||m===a||m===b)return m;if(Math.sign(fm)===Math.sign(fa)){a=m;fa=fm;}else b=m;}
   return a+(b-a)/2;
 }
+function parsePowerExponent(expression:string,v:string):{k:number;c:number}|null{
+  const m=new RegExp("^([+-]?\\d{0,3})\\*?"+v+"([+-]\\d{1,3})?$").exec(expression);
+  if(!m)return null;
+  const k=m[1]===""||m[1]==="+"?1:m[1]==="-"?-1:Number(m[1]);
+  if(!k)return null;
+  return {k,c:Number(m[2]||"0")};
+}
 /** Bounded real exponential families, never a general complex solver.
  * Inversion and positive substitutions are exact; numerical roots are labeled.
  */
@@ -31,6 +38,51 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
   };
   const l=norm(left),r=norm(right),p="(?:e|[2-9]|[1-9][0-9])";
   const done=(roots:string[],rule:string,latex:string,approximate=false):Result=>({solutionsAlgebrite:roots,steps:[{id:"exp-real-domain",latex,explanation:rule},{id:"solutions",latex:roots.length?roots.map(x=>v+(approximate?"\\approx ":"=")+x).join(",\\quad "):"\\varnothing",explanation:roots.length?"Conjunto solución en el dominio real indicado.":"No existe solución real."}],...(roots.length?{}:{truth:"contradiction" as const}),...(approximate?{approximate:true}:{})});
+  // e^(kx+c) is strictly positive, so an exponential times a monic
+  // quadratic is zero exactly when the quadratic factor is zero.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    if (b !== "0") continue;
+    const exponent = "(?:\\([+-]?\\d*\\*?" + v + "(?:[+-]\\d{1,3})?\\)|[+-]?\\d*\\*?" + v + "(?:[+-]\\d{1,3})?)";
+    const product = new RegExp("^e\\^" + exponent + "\\*\\(" + v + "\\^2([+-]\\d{1,3})\\*?" + v + "([+-]\\d{1,4})\\)$").exec(a);
+    if (!product) continue;
+    const coefficient = Number(product[1]);
+    const constant = Number(product[2]);
+    const discriminant = coefficient * coefficient - 4 * constant;
+    const square = Math.sqrt(discriminant);
+    if (discriminant < 0) return done([],"La exponencial es positiva y el discriminante negativo impide raíces reales del factor cuadrático.","e^{kx+c}>0");
+    if (Number.isInteger(square) && Number.isInteger((-coefficient - square) / 2) && Number.isInteger((-coefficient + square) / 2)) {
+      const roots = [...new Set([(-coefficient - square) / 2, (-coefficient + square) / 2])].sort((x,y)=>x-y).map(String);
+      return done(roots,"La exponencial nunca es cero, por lo que se resuelve únicamente el factor cuadrático.","e^{kx+c}>0");
+    }
+  }
+  // sqrt(e^(kx+c)-d)=t with t>=0. Squaring is valid only after
+  // preserving the principal-root constraint, then exponential inversion stays exact.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    const radical = new RegExp("^sqrt\\(e\\^(?:\\(([^()]+)\\)|([+-]?\\d*\\*?"+v+"))([+-]\\d{1,4})?\\)$").exec(a);
+    if (!radical || !/^[0-9]{1,4}$/.test(b)) continue;
+    const target = Number(b);
+    const exponent = parsePowerExponent(radical[1] ?? radical[2], v);
+    const offset = Number(radical[3] || "0");
+    if (!exponent || target < 0 || !Number.isSafeInteger(target)) continue;
+    const value = target * target - offset;
+    if (value <= 0) return done([],"La raíz principal exige un radicando no negativo y el valor exponencial resultante debe ser positivo.","e^{kx+c}>0");
+    // The squared equation has one exponential value, so its real inverse is unique.
+    const logarithm = value === 1 ? "0" : "log(" + value + ")";
+    const solution = exponent.k === 1 ? (exponent.c === 0 ? logarithm : logarithm + "-" + exponent.c) : "(" + logarithm + "-(" + exponent.c + "))/(" + exponent.k + ")";
+    return done([solution],"Se conserva la raíz principal, se eleva al cuadrado y se invierte la exponencial positiva.","\\sqrt{e^{kx+c}-d}=" + target);
+  }
+  // b^sqrt(x)=t with b,t>0. The principal root requires x≥0 and
+  // determines a single nonnegative solution after logarithmic inversion.
+  for (const [a,b] of [[l,r],[r,l]]) {
+    const rootPower = new RegExp("^([2-9]|[1-9][0-9]{1,3})\\^(?:sqrt\\(" + v + "\\)|\\(sqrt\\(" + v + "\\)\\))$").exec(a);
+    if (!rootPower || !/^[1-9]\d{0,5}$/.test(b)) continue;
+    const base = Number(rootPower[1]);
+    const target = Number(b);
+    const exponent = Math.log(target) / Math.log(base);
+    if (exponent < 0) return done([],"La raíz principal es no negativa, por lo que una potencia de base mayor que uno no puede producir un objetivo menor que uno.",v+"≥0");
+    const solution = exact("(log(" + target + ")/log(" + base + "))^2");
+    return done([solution],"Se aplica logaritmo y se eleva al cuadrado la raíz principal no negativa.","\sqrt{"+v+"}=\log_"+base+"("+target+")");
+  }
   const parsePower=(s:string)=>{
     const m=new RegExp("^("+p+")\\^(?:\\(([^()]+)\\)|([^()]+))$").exec(s);
     if(!m)return null;
@@ -53,11 +105,15 @@ export function solveRealExponentialEquation(left:string,right:string,v:string):
     }
     if(b==="0"){
       // e^(2x)+B*e^x+C=0 or b^(2x)+B*b^x+C=0.
-      const q=new RegExp("^("+p+")\\^\\(2\\*?"+v+"\\)([+-]\\d{1,3})\\*?\\1\\^"+v+"([+-]\\d{1,4})$").exec(a);
+      const q=new RegExp("^("+p+")\\^\\(2\\*?"+v+"\\)([+-](?:\\d{1,3})?)\\*?\\1\\^"+v+"([+-]\\d{1,4})$").exec(a);
       // Integer square base, e.g. 4^x and 2^x.
       const q2=new RegExp("^(\\d{1,4})\\^"+v+"([+-]\\d{1,3})\\*?(\\d{1,2})\\^"+v+"([+-]\\d{1,4})$").exec(a);
       let base:string|undefined,coef=0,c=0;
-      if(q){base=q[1];coef=Number(q[2]);c=Number(q[3]);}
+      if(q){
+        base=q[1];
+        coef=q[2]==="+"?1:q[2]==="-"?-1:Number(q[2]);
+        c=Number(q[3]);
+      }
       else if(q2&&Number(q2[3])>1&&Number(q2[1])===Number(q2[3])**2){base=q2[3];coef=Number(q2[2]);c=Number(q2[4]);}
       if(base){const d=coef*coef-4*c,t=Math.sqrt(d);
         if(d<0)return done([],"El discriminante negativo excluye raíces reales en la sustitución positiva.","u="+base+"^"+v+">0");
