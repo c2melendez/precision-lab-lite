@@ -118,7 +118,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
         from batch_v2 import LER_MANIFEST
         rows,_=ler_fixture(ROOT)
-        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),311)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),353)
         xml="""<testsuite>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
@@ -191,6 +191,19 @@ class BatchV2Tests(unittest.TestCase):
         self.assertTrue(all(mapped[i][0]["channel"]=="native_engine_call" and mapped[i][0]["layer"]=="engine" for i in ids))
         self.assertEqual(row_state(mapped["DV-L-01"]),"REVIEW_NO_MAPPED_TEST")
         self.assertEqual(len(other),2)
+
+    def test_ler_integral_family_exact_native_scope(self):
+        ids=[f"IT-{family}-{n:02d}" for family,limit in (("L",12),("E",15),("R",15)) for n in range(1,limit+1)]
+        xml="<testsuite>"+"".join(f'<testcase classname="tests/lerIntegralFamilies.audit.test.ts" name="group &gt; {i}: native witness"/>' for i in ids)
+        xml+='<testcase classname="tests/lerIntegralFamilies.audit.test.ts" name="group &gt; IT-M-01: wrong family"/><testcase classname="tests/lerIntegralFamilies.audit.test.ts" name="parameter condition control"/><testcase classname="unreviewed/lerIntegralFamilies.audit.test.ts" name="IT-M-02: wrong suite"/></testsuite>'
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml";path.write_text(xml)
+            mapped,other=observations(path,ids+["IT-M-01","IT-M-02"],"LER")
+        self.assertTrue(all(row_state(mapped[i])=="REVIEW_TEST_OK" for i in ids))
+        self.assertTrue(all(mapped[i][0]["channel"]=="native_engine_call" and mapped[i][0]["layer"]=="engine" for i in ids))
+        for i in ("IT-M-01","IT-M-02"):
+            self.assertEqual(row_state(mapped[i]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(len(other),3)
 
 if __name__=="__main__":
     unittest.main()
