@@ -917,6 +917,23 @@ export function preprocessLatex(latex: string): string {
     throw parseError("Doble superíndice sin agrupar: usa (x^{2})^{3} o x^{2^{3}}.");
   }
   validateInputStructureG3(latex);
+  // A whole indefinite integral may put its differential in the fraction
+  // numerator: \int\frac{dx}{g(x)}. Move only that complete differential to
+  // the existing trailing-differential grammar, keeping the denominator
+  // byte-for-byte and allowing balanced nested braces.
+  const differentialNumerator = /^\\int\s*\\frac\s*\{\s*d([A-Za-z])\s*\}\s*\{/.exec(latex.trim());
+  if (differentialNumerator) {
+    const source = latex.trim();
+    const start = differentialNumerator[0].length;
+    let depth = 1, end = start;
+    for (; end < source.length && depth > 0; end++) {
+      if (source[end] === "{") depth++;
+      if (source[end] === "}") depth--;
+    }
+    if (depth === 0 && source.slice(end).trim() === "" && source.slice(start,end-1).trim()) {
+      latex = "\\int\\frac{1}{" + source.slice(start,end-1) + "}\\,d" + differentialNumerator[1];
+    }
+  }
   // The TR324 source writes arcoth x without parentheses. Anchor the
   // single-letter argument before generic operatorname normalization.
   latex = latex.replace(/\\operatorname\{arcoth\}\s+([A-Za-z])(?![A-Za-z0-9_])/g, "\\operatorname{arcoth}($1)");
