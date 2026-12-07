@@ -212,8 +212,8 @@ const oracle:Record<string,(v:Values)=>number>={
 };
 
 // Candidate diagnostics, not adjudication. The engine does not have an
-// assumption argument; the source is anchored including its assumptions,
-// and only the mathematical body is sent to the native limit engine.
+// assumption argument in the UI channel; the engine receives explicit positive
+// parameters extracted from the exact source suffix, not inferred from probes.
 // Independent values probe the symbolic result under the printed domain.
 // A constant, a numerical fallback, a missing free parameter or a residual
 // limit variable cannot stand in for a symbolic result.
@@ -233,7 +233,16 @@ describe("LER parametric limits: source-anchored symbolic diagnostics",()=>{
       expect(call.args[1]).toBe(variable);
       expect(call.args[2]).toBe(point);
       expect(call.args[3]??"0").toBe("0");
-      const result=calcLimit(call.args[0],variable,point,point==="oo"?Infinity:0,"both");
+      const suffix=literal.slice(body.length);
+      const declared=suffix.match(/^,\\ ([a-z](?:,[a-z])*)>0$/)?.[1].split(",")??[];
+      expect(declared).toEqual(kind==="expA"?[]:parameters);
+      const pointNumber=point==="oo"?Infinity:0;
+      if(declared.length){
+        expect(()=>calcLimit(call.args[0],variable,point,pointNumber,"both")).toThrow();
+        expect(()=>calcLimit(call.args[0],variable,point,pointNumber,"both",{positiveParameters:declared.slice(1)})).toThrow();
+      }
+      const result=calcLimit(call.args[0],variable,point,pointNumber,"both",{positiveParameters:declared});
+      if(declared.length)expect(result.steps.some(s=>s.id==="parameter-domain"&&declared.every(p=>s.latex.includes(p+">0")))).toBe(true);
       expect(result.confidence).toBe("SYMBOLIC");
       const native=parseExpression(result.resultLatex,"RAD").algebrite.replace(/\blog\(/g,"ln(");
       const token=(symbol:string)=>new RegExp("(^|[^A-Za-z0-9_])"+symbol+"(?![A-Za-z0-9_])","g");

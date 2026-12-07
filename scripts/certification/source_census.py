@@ -79,6 +79,43 @@ def ler_unmapped_queue(raw, cases, mapped):
                       "status":"NO_DECLARED_NATIVE_WITNESS"})
     return sorted(queue,key=lambda r:(r["family"],r["line"]))
 
+def historical_test_refs(base, product, source_ids):
+    """Queue traceable historical witnesses for adjudication, keyed by local product."""
+    root = base.parent.parent
+    rows = []
+    prefix = "tests/" if product == "lite" else "backend/tests/"
+    for matrix, stem in (("AS114", "ALGEBRA114"), ("AS229", "ALGEBRA229")):
+        for report in sorted(base.glob(stem + "_*ACCEPTANCE*.md")):
+            content = report.read_text(encoding="utf-8")
+            lines = content.splitlines()
+            if not lines or "PASS_SCOPED" not in content[:950]:
+                continue
+            ids = set(re.findall(r"\bAS-[A-Z]+-\d+\b", lines[0]))
+            if len(ids) != 1 or not ids <= source_ids.get(matrix, set()):
+                continue
+            case = ids.pop()
+            links = sorted(set(re.findall(
+                rf"https://github\.com/c2melendez/precision-lab-{product}/actions/runs/(\d+)", content)))
+            if not links:
+                continue
+            for line in lines:
+                paths = re.findall(r"(?<![\w/])(" + prefix + r"[A-Za-z0-9_.]+\.(?:ts|py))\b", line)
+                blobs = re.findall(r"\b[0-9a-f]{40}\b", line)
+                if len(paths) != 1 or len(blobs) != 1:
+                    continue
+                path = root / paths[0]
+                if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+                    continue
+                data = path.read_bytes()
+                git_blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+                if git_blob != blobs[0] or not re.search(rb"(?<![A-Z0-9-])" + case.encode() + rb"(?![A-Z0-9-])", data):
+                    continue
+                rows.append({"matrix": matrix, "id": case, "report": report.relative_to(root).as_posix(),
+                             "test": paths[0], "test_blob": git_blob, "cited_local_run_ids": links})
+                break
+    return rows
+
+
 def authority_census(root,product,verified,source_ids):
     """Inspect existing local specifications, never infer authority from filenames.
 
@@ -127,6 +164,7 @@ def authority_census(root,product,verified,source_ids):
     return {"authority":"SCOPE_INVENTORY_ONLY_NO_PASS",
             "structured_specifications":specs,"structured_scoped_source_ids":len(membership),
             "overlapping_structured_ids":overlap,
+            "historical_test_refs_for_review":historical_test_refs(base,product,source_ids),
             "historical_acceptance_named_documents":len(list(base.rglob("*ACCEPTANCE*.md"))),
             "unreadable_json":unreadable,"contractual_scope_complete":None}
 

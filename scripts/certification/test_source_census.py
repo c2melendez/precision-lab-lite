@@ -76,5 +76,30 @@ class SourceCensusTests(unittest.TestCase):
         self.assertIsNone(result["contractual_denominator"])
         self.assertIsNone(result["contractual_pass_count"])
 
+    def test_archived_test_link_requires_exact_product_blob_and_source_case(self):
+        from hashlib import sha1
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from source_census import historical_test_refs
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "qa/certification"
+            base.mkdir(parents=True)
+            test = root / "tests/case.audit.test.ts"
+            test.parent.mkdir()
+            data = b'const caseId = "AS-EXP-01";'
+            test.write_bytes(data)
+            blob = sha1(b"blob " + str(len(data)).encode() + b"\x00" + data).hexdigest()
+            report = base / "ALGEBRA114_example_ACCEPTANCE.md"
+            report.write_text(f"# AS-EXP-01\nPASS_SCOPED\nTest: tests/case.audit.test.ts blob {blob}\n"
+                              "https://github.com/c2melendez/precision-lab-lite/actions/runs/123\n")
+            ids = {"AS114": {"AS-EXP-01"}}
+            self.assertEqual([row["id"] for row in historical_test_refs(base, "lite", ids)], ["AS-EXP-01"])
+            self.assertEqual(historical_test_refs(base, "plus", ids), [])
+            self.assertEqual(historical_test_refs(base, "lite", {}), [])
+            test.write_bytes(data + b" ")
+            self.assertEqual(historical_test_refs(base, "lite", ids), [])
+
 if __name__=="__main__":
     unittest.main()
