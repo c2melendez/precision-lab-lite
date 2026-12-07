@@ -68,6 +68,7 @@ def ler_ids(prefix, count, excluded=()):
     return [f"{prefix}-{i:02d}" for i in range(1,count+1) if i not in excluded]
 
 LER_MANIFEST = {
+    "tests/lerIntegralFamilies.audit.test.ts": ler_ids("IT-L",12)+ler_ids("IT-E",15)+ler_ids("IT-R",15),
     "tests/lerDerivativesResidual.audit.test.ts": ["DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"],
     "tests/lerDerivativesMRT.audit.test.ts": ["DV-M-01","DV-M-02","DV-M-03","DV-M-04","DV-M-05","DV-M-06","DV-M-07","DV-M-09","DV-M-10","DV-R-01","DV-R-03","DV-R-04","DV-R-05","DV-R-07","DV-R-08","DV-T-01","DV-T-02","DV-T-03","DV-T-04","DV-T-05","DV-T-06","DV-T-07","DV-T-08","DV-T-09","DV-T-10","DV-T-11","DV-T-12","DV-T-14","DV-T-15"],
     "tests/lerDerivativesLE.audit.test.ts": ["DV-L-01","DV-L-03","DV-L-04","DV-L-05","DV-L-06","DV-L-07","DV-L-08","DV-L-09","DV-L-10","DV-L-11","DV-L-12","DV-L-13","DV-E-01","DV-E-03","DV-E-04","DV-E-05","DV-E-06","DV-E-07","DV-E-08","DV-E-09","DV-E-10"],
