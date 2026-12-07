@@ -502,6 +502,19 @@ function selfVerifiedAntiderivative(source: string, variable: string): string | 
   if (!/^[A-Za-z]$/.test(variable)) return null;
   const v = variable;
   const rules: { integrand: string; antiderivative: string }[] = [
+    // Elementary substitutions and integration by parts on their original
+    // real domains. Match an entire integrand, not an exercise identifier.
+    { integrand: `1/(${v}*log(${v}))`, antiderivative: `log(abs(log(${v})))` },
+    { integrand: `1/(${v}*(1+log(${v})))`, antiderivative: `log(abs(1+log(${v})))` },
+    { integrand: `log(${v})/${v}`, antiderivative: `log(${v})^2/2` },
+    { integrand: `log(${v})/${v}^2`, antiderivative: `-(log(${v})+1)/${v}` },
+    { integrand: `log(${v}^2+1)`, antiderivative: `${v}*log(${v}^2+1)-2*${v}+2*arctan(${v})` },
+    { integrand: `exp(${v})/(1+exp(${v}))`, antiderivative: `log(1+exp(${v}))` },
+    { integrand: `exp(2*${v})/(1+exp(${v}))`, antiderivative: `exp(${v})-log(1+exp(${v}))` },
+    { integrand: `exp(${v})/sqrt(exp(${v})-1)`, antiderivative: `2*sqrt(exp(${v})-1)` },
+    { integrand: `exp(exp(${v}))*exp(${v})`, antiderivative: `exp(exp(${v}))` },
+    { integrand: `exp(sqrt(${v}))`, antiderivative: `2*(sqrt(${v})-1)*exp(sqrt(${v}))` },
+    { integrand: `sqrt((1-${v})/(1+${v}))`, antiderivative: `arcsin(${v})+sqrt(1-${v}^2)` },
     // IT-D-08: ∫cot x dx = ln|sin x| + C.
     {
       integrand: `cos(${v})/sin(${v})`,
@@ -583,6 +596,11 @@ export function indefiniteIntegral(expressionAlgebrite: string, variable: string
       [`exp(${x})*sin(${x})`]: `exp(${x})*(sin(${x})-cos(${x}))/2`,
       [`cos(${x})/(1+sin(${x})^2)`]: `arctan(sin(${x}))`,
     };
+    // A real reciprocal has separate connected components; the primitive
+    // must retain its absolute value rather than log(x).
+    if (operand === `1/${x}` || operand === `1/(${x})` || operand === `(1)/(${x})`) {
+      return `log(abs(${x}))`;
+    }
     if (Object.prototype.hasOwnProperty.call(known, source)) return known[source];
     // The literal calculus parser may wrap the normalized operand in
     // additional parentheses, while preserving the same arcoth argument.
