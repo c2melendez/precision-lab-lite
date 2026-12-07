@@ -917,6 +917,14 @@ export function preprocessLatex(latex: string): string {
     throw parseError("Doble superíndice sin agrupar: usa (x^{2})^{3} o x^{2^{3}}.");
   }
   validateInputStructureG3(latex);
+  // A complete inverse-secant integral may use an unparenthesized
+  // named hyperbolic operator. Translate its real reciprocal form before
+  // aliases can tokenize the function name as a bare multiplicand.
+  const inverseSecantIntegral = /^\\int\s*\\operatorname\{(?:arsech|arcsech)\}\s*([A-Za-z])\s*(?:\\,)?\s*d\1$/.exec(latex.trim());
+  if (inverseSecantIntegral) {
+    const x=inverseSecantIntegral[1];
+    latex="\\int acosh(1/("+x+"))\\,d"+x;
+  }
   // Only an explicit whole real cube-root integral carries this provenance.
   // Keep generic fractional powers on their established branch semantics.
   const realCubeRootIntegral = /^\\int\s*\\sqrt\[3\]\s*\{\s*([A-Za-z])\s*\}\s*(?:\\,)?\s*d\1$/.exec(latex.trim());
@@ -943,7 +951,7 @@ export function preprocessLatex(latex: string): string {
   }
   // The TR324 source writes arcoth x without parentheses. Anchor the
   // single-letter argument before generic operatorname normalization.
-  latex = latex.replace(/\\operatorname\{arcoth\}\s+([A-Za-z])(?![A-Za-z0-9_])/g, "\\operatorname{arcoth}($1)");
+  latex = latex.replace(/\\operatorname\{(arcoth|arsech|arcsech)\}\s+([A-Za-z])(?![A-Za-z0-9_])/g, "\\operatorname{$1}($2)");
   latex = normalizeExternalSyntaxF3c(normalizeExternalSyntax(normalizeUnicodePaste(normalizePastedLatex(latex))));
   // SY-F-24: operatorname sech with an unparenthesized numeral is a function call.
   latex = latex.replace(/\\operatorname\{sech\}\s*([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g, "\\sech($1)");
