@@ -842,6 +842,42 @@ function parameterizedPrimitive(key: string | null, variable: string): {primitiv
   return null;
 }
 
+/** Bounded real primitive dispatch. Exact structural matches only.
+ * Indefinite results retain their original domain; these rules do not
+ * authorize definite integration across singularities.
+ */
+function mixedRealPrimitive(key:string|null,v:string):string|null {
+  if(!key || !/^[A-Za-z]$/.test(v) || /^[eEiIzZ]$/.test(v))return null;
+  const rules:[string[],string][]=[
+    [["sqrt(@)*ln(@)","ln(@)*sqrt(@)","@^(1/2)*ln(@)","ln(@)*@^(1/2)"],"2*@^(3/2)*log(@)/3-4*@^(3/2)/9"],
+    [["ln(@)/sqrt(@)","ln(@)/@^(1/2)"],"2*sqrt(@)*log(@)-4*sqrt(@)"],
+    [["ln(sqrt(@)+1)","ln(1+sqrt(@))","ln(@^(1/2)+1)"],"(@-1)*log(sqrt(@)+1)-@/2+sqrt(@)"],
+    [["@^3/(@^2+1)"],"@^2/2-log(@^2+1)/2"],
+    [["1/(@^2-1)"],"log(abs((@-1)/(@+1)))/2"],
+    [["1/(@*(@^2+1))","1/((@^2+1)*@)"],"log(abs(@))-log(@^2+1)/2"],
+    [["(2*@+3)/(@^2+2*@+5)"],"log(@^2+2*@+5)+arctan((@+1)/2)/2"],
+    // A continuous primitive, including zero, equivalent to the source
+    // answer up to a constant on each side of zero.
+    [["(@^2+1)/(@^4+1)"],"(arctan(sqrt(2)*@+1)+arctan(sqrt(2)*@-1))/sqrt(2)"],
+    [["exp(@)*sin(@)","sin(@)*exp(@)"],"exp(@)*(sin(@)-cos(@))/2"],
+    [["exp(@)*cos(@)","cos(@)*exp(@)"],"exp(@)*(sin(@)+cos(@))/2"],
+    [["sin(ln(@))"],"@*(sin(log(@))-cos(log(@)))/2"],
+    [["cos(ln(@))"],"@*(sin(log(@))+cos(log(@)))/2"],
+    [["cos(sqrt(@))/sqrt(@)","cos(@^(1/2))/@^(1/2)"],"2*sin(sqrt(@))"],
+    [["tan(@)*ln(cos(@))","ln(cos(@))*tan(@)"],"-log(cos(@))^2/2"],
+    [["sin(@)/sqrt(1+cos(@))","sin(@)/(1+cos(@))^(1/2)"],"-2*sqrt(1+cos(@))"],
+    [["arctan(sqrt(@))","arctan(@^(1/2))"],"(@+1)*arctan(sqrt(@))-sqrt(@)"],
+    [["cos(@)/(1+sin(@)^2)"],"arctan(sin(@))"],
+    [["arcsin(@)/sqrt(1-@^2)","arcsin(@)/(1-@^2)^(1/2)"],"arcsin(@)^2/2"],
+    [["exp(@)*cosh(@)","cosh(@)*exp(@)"],"exp(2*@)/4+@/2"],
+    [["acosh(1/@)"],"@*log((1+sqrt(1-@^2))/@)+arcsin(@)"],
+  ];
+  for(const [forms,primitive] of rules){
+    if(forms.some(form=>realLimitKey(form.replace(/@/g,v))===key))return primitive.replace(/@/g,v);
+  }
+  return null;
+}
+
 export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string): CalculusResult {
   const operand = operandOf(exprAlgebrite, ["integral"]);
   assertNoBareFunction(operand, variable);
@@ -853,8 +889,11 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
   const key = realLimitKey(exprAlgebrite);
   const validVariable = /^[A-Za-z]$/.test(variable) && !/^[eEiIzZ]$/.test(variable);
   const parameterized = parameterizedPrimitive(key, variable);
+  const mixed = mixedRealPrimitive(key, variable);
   if (parameterized) {
     nativeResult = parameterized.primitive;
+  } else if (mixed !== null) {
+    nativeResult = mixed;
   } else if (validVariable && key && [
     "1/("+variable+"*(1+ln("+variable+")))",
     "1/((1+ln("+variable+"))*"+variable+")",
