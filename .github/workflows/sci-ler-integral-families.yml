@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 25ae0862f7e9cde3779dd04423cdeeb1ac9e7669
+          ref: 8f599ae919a7aca1b2c84d3cc3d68fc9c50ccb18
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -43,7 +43,7 @@ jobs:
               i=next(iter(found)); assert i not in rows
               rows[i]="FAIL_OBSERVED" if t.find("failure") is not None or t.find("error") is not None else "REVIEW_SKIPPED" if t.find("skipped") is not None else "REVIEW_TEST_OK"
           assert set(rows)==ids and len(rows)==38
-          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"25ae0862f7e9cde3779dd04423cdeeb1ac9e7669","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
+          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"8f599ae919a7aca1b2c84d3cc3d68fc9c50ccb18","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
           Path("evidence/observations.json").write_text(json.dumps(result,indent=2)+"\n")
           print("SCI_LER_INTEGRAL_DIAGNOSTIC "+json.dumps(result))
           PY
