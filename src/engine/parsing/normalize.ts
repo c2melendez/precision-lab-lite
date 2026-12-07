@@ -927,16 +927,16 @@ export function preprocessLatex(latex: string): string {
   }
   // Only an explicit whole real cube-root integral carries this provenance.
   // Keep generic fractional powers on their established branch semantics.
-  const realCubeRootIntegral = /^\\int\s*\\sqrt\[3\]\s*\{\s*([A-Za-z])\s*\}\s*(?:\\,)?\s*d\1$/.exec(latex.trim());
+  const realCubeRootIntegral = /^(\\int(?:_\s*\{[^{}]+\}\s*\^\s*\{[^{}]+\})?)\s*\\sqrt\[3\]\s*\{\s*([A-Za-z])\s*\}\s*(?:\\,)?\s*d\2$/.exec(latex.trim());
   if (realCubeRootIntegral) {
-    const x = realCubeRootIntegral[1];
-    latex = "\\int sign(" + x + ")*abs(" + x + ")^(1/3)\\,d" + x;
+    const x = realCubeRootIntegral[2];
+    latex = realCubeRootIntegral[1] + " sign(" + x + ")*abs(" + x + ")^(1/3)\\,d" + x;
   }
   // A whole indefinite integral may put its differential in the fraction
   // numerator: \int\frac{dx}{g(x)}. Move only that complete differential to
   // the existing trailing-differential grammar, keeping the denominator
   // byte-for-byte and allowing balanced nested braces.
-  const differentialNumerator = /^\\int\s*\\frac\s*\{\s*d([A-Za-z])\s*\}\s*\{/.exec(latex.trim());
+  const differentialNumerator = /^(\\int(?:_\s*\{[^{}]+\}\s*\^\s*\{[^{}]+\})?)\s*\\frac\s*\{\s*d([A-Za-z])\s*\}\s*\{/.exec(latex.trim());
   if (differentialNumerator) {
     const source = latex.trim();
     const start = differentialNumerator[0].length;
@@ -946,7 +946,14 @@ export function preprocessLatex(latex: string): string {
       if (source[end] === "}") depth--;
     }
     if (depth === 0 && source.slice(end).trim() === "" && source.slice(start,end-1).trim()) {
-      latex = "\\int\\frac{1}{" + source.slice(start,end-1) + "}\\,d" + differentialNumerator[1];
+      const head=differentialNumerator[1], x=differentialNumerator[2];
+      const denominator=source.slice(start,end-1);
+      // Explicit cube root of a square is nonnegative on both real sides.
+      // Preserve its real provenance rather than reinterpret generic powers.
+      const cubeSquare=/^\\sqrt\[3\]\s*\{\s*([A-Za-z])\s*\^\s*\{2\}\s*\}$/.exec(denominator.trim());
+      latex = cubeSquare?.[1] === x
+        ? head+" 1/abs("+x+")^(2/3)\\,d"+x
+        : head+"\\frac{1}{"+denominator+"}\\,d"+x;
     }
   }
   // The TR324 source writes arcoth x without parentheses. Anchor the
