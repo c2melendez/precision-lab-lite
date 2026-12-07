@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: be684f3b7fb3ad5d53a6876a362120db40b60534
+          ref: 82b6d73d72d0fb1a49782b860b6587bb02dd496a
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -43,7 +43,7 @@ jobs:
               i=next(iter(found)); assert i not in rows
               rows[i]="FAIL_OBSERVED" if t.find("failure") is not None or t.find("error") is not None else "REVIEW_SKIPPED" if t.find("skipped") is not None else "REVIEW_TEST_OK"
           assert set(rows)==ids
-          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"be684f3b7fb3ad5d53a6876a362120db40b60534","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
+          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"82b6d73d72d0fb1a49782b860b6587bb02dd496a","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
           Path("evidence/observations.json").write_text(json.dumps(result,indent=2)+"\n")
           print("SCI_LER_MIXED_TRIG "+json.dumps(result))
           PY
