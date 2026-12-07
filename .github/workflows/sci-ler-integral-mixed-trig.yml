@@ -1,0 +1,55 @@
+name: SCI LER mixed and trigonometric integral diagnostics
+on:
+  push:
+    branches: [sci/dep09-ler-integrals-mixed-trig-20261206]
+    paths: ['.github/workflows/sci-ler-integral-mixed-trig.yml']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: be684f3b7fb3ad5d53a6876a362120db40b60534
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Execute 22 frozen source native diagnostics
+        id: native
+        run: |
+          mkdir -p evidence
+          set +e
+          npx --no-install vitest run tests/lerIntegralMixedTrig.audit.test.ts --reporter=default --reporter=junit --outputFile.junit=evidence/junit.xml
+          code=$?
+          echo "$code" > evidence/exit-code.txt
+          exit "$code"
+      - name: Record exact native observations without certification
+        if: always() && steps.native.outcome != 'skipped'
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,re,xml.etree.ElementTree as ET
+          from pathlib import Path
+          p=Path("evidence/junit.xml")
+          ids={f"IT-{family}-{n:02d}" for family,limit in [("M",10),("T",12)] for n in range(1,limit+1)}
+          rows={}
+          for t in ET.parse(p).iter("testcase"):
+              leaf=t.get("name","").rsplit(" > ",1)[-1]
+              found=set(re.findall(r"IT-[MT]-\d{2}",leaf))
+              assert len(found)==1 and found<=ids
+              i=next(iter(found)); assert i not in rows
+              rows[i]="FAIL_OBSERVED" if t.find("failure") is not None or t.find("error") is not None else "REVIEW_SKIPPED" if t.find("skipped") is not None else "REVIEW_TEST_OK"
+          assert set(rows)==ids
+          result={"authority":"DIAGNOSTIC_ONLY_NO_PASS","checkout":"be684f3b7fb3ad5d53a6876a362120db40b60534","junit_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"rows":rows,"certification_pass_count":0}
+          Path("evidence/observations.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("SCI_LER_MIXED_TRIG "+json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-ler-integral-mixed-trig-diagnostic
+          path: evidence/
+          if-no-files-found: error
