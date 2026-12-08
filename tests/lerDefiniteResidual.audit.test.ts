@@ -76,7 +76,7 @@ describe("improper and endpoint rules: independent boundary and near-match contr
       ["sqrt(t*(1-t))",-0.01,1,ErrorCode.DOMAIN_ERROR],
       ["acoth(t)",-2,2,ErrorCode.DOMAIN_ERROR],
       ["cos(t)",0,Infinity,ErrorCode.UNSUPPORTED_OPERATION],
-      ["exp(t)",0,Infinity,ErrorCode.UNSUPPORTED_OPERATION],
+      ["exp(t)",0,Infinity,ErrorCode.DOMAIN_ERROR],
       ["sin(t)/t^3",0,Infinity,ErrorCode.UNSUPPORTED_OPERATION],
     ];
     for(const [expr,lo,hi,code] of cases){
