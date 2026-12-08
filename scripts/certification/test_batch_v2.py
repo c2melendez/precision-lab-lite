@@ -118,7 +118,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
         from batch_v2 import LER_MANIFEST
         rows,_=ler_fixture(ROOT)
-        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),411)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),449)
         xml="""<testsuite>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
@@ -221,6 +221,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_new_limit_and_definite_scope(self):
         from batch_v2 import LER_MANIFEST
         groups={
+            "tests/lerDefiniteResidual.audit.test.ts": ["ID-E-04","ID-E-05","ID-E-08","ID-E-09","ID-E-10","ID-E-12","ID-E-13","ID-E-14","ID-E-15","ID-E-16","ID-L-12","ID-M-01","ID-M-02","ID-M-03","ID-M-04","ID-M-05","ID-M-06","ID-M-07","ID-M-08","ID-M-09","ID-M-10","ID-M-11","ID-M-12","ID-M-13","ID-M-15","ID-M-16","ID-M-17","ID-M-18","ID-M-19","ID-M-20","ID-R-12","ID-R-13","ID-R-16","ID-R-17","ID-R-18","ID-R-19","ID-R-20","ID-R-21"],
             "tests/lerParametricLimits.audit.test.ts": ["LM-E-02","LM-E-05","LM-M-03","LM-M-10","LM-M-11","LM-M-15","LM-M-16"],
             "tests/lerDefiniteFinite.audit.test.ts": [f"ID-L-{i:02d}" for i in [*range(1,12),13]]+[f"ID-E-{i:02d}" for i in (1,2,3,11,17,18)]+[f"ID-R-{i:02d}" for i in range(1,12)],
         }
@@ -234,7 +235,7 @@ class BatchV2Tests(unittest.TestCase):
             result=report(ROOT,path,"lite","sha","run","1",0,"LER")
         by={r["id"]:r for r in result["rows"]}
         self.assertTrue(all(by[i]["observation"]=="REVIEW_TEST_OK" for i in ids))
-        self.assertEqual(by["ID-L-12"]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(by["ID-L-12"]["observation"],"REVIEW_TEST_OK")
         self.assertEqual(len(result["unmapped_tests"]),3)
         self.assertEqual(result["certification_pass_count"],0)
 

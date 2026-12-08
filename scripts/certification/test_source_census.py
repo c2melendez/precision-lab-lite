@@ -25,9 +25,9 @@ class SourceCensusTests(unittest.TestCase):
             self.assertEqual(sum(r["source_cases"] for r in matrix["source_families"].values()),
                              matrix["candidate_case_rows"])
         ler=result["matrices"]["LER"]
-        self.assertEqual(ler["declared_native_witnesses"],411)
-        self.assertEqual(ler["without_declared_witness"],129)
-        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),411)
+        self.assertEqual(ler["declared_native_witnesses"],449)
+        self.assertEqual(ler["without_declared_witness"],91)
+        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),449)
         self.assertTrue(all(f["contractual_accepted"] is None for f in ler["source_families"].values()))
         self.assertEqual(ler["source_families"]["LM-V"]["declared_native_witnesses"],0)
         self.assertIsNone(result["local_authority_inventory"]["contractual_scope_complete"])
@@ -61,8 +61,8 @@ class SourceCensusTests(unittest.TestCase):
         ler=result["matrices"]["LER"]
         q=ler["unmapped_native_work_queue"]
         ids=[r["id"] for r in q["rows"]]
-        self.assertEqual(len(ids),129)
-        self.assertEqual(len(set(ids)),129)
+        self.assertEqual(len(ids),91)
+        self.assertEqual(len(set(ids)),91)
         self.assertFalse(set(ids)&mapped_ler_ids(LER_MANIFEST))
         self.assertTrue({"DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"} <= mapped_ler_ids(LER_MANIFEST))
         self.assertTrue({f"IT-{family}-{n:02d}" for family,limit in (("L",12),("E",15),("R",15)) for n in range(1,limit+1)} <= mapped_ler_ids(LER_MANIFEST))
@@ -72,7 +72,11 @@ class SourceCensusTests(unittest.TestCase):
         self.assertEqual(len(new_limits|new_integrals),36)
         self.assertTrue((new_limits|new_integrals)<=mapped_ler_ids(LER_MANIFEST))
         self.assertFalse((new_limits|new_integrals)&set(ids))
-        self.assertIn("ID-L-12",ids)
+        residual=set(["ID-E-04","ID-E-05","ID-E-08","ID-E-09","ID-E-10","ID-E-12","ID-E-13","ID-E-14","ID-E-15","ID-E-16","ID-L-12","ID-M-01","ID-M-02","ID-M-03","ID-M-04","ID-M-05","ID-M-06","ID-M-07","ID-M-08","ID-M-09","ID-M-10","ID-M-11","ID-M-12","ID-M-13","ID-M-15","ID-M-16","ID-M-17","ID-M-18","ID-M-19","ID-M-20","ID-R-12","ID-R-13","ID-R-16","ID-R-17","ID-R-18","ID-R-19","ID-R-20","ID-R-21"])
+        self.assertEqual(len(residual),38)
+        self.assertTrue(residual<=mapped_ler_ids(LER_MANIFEST))
+        self.assertFalse(residual&set(ids))
+        self.assertIn("ID-M-14",ids)
         self.assertEqual(len(ids)+len(mapped_ler_ids(LER_MANIFEST)),540)
         self.assertEqual(q["count"],ler["without_declared_witness"])
         self.assertEqual(q["source_sha256"],ler["source_sha256"])
