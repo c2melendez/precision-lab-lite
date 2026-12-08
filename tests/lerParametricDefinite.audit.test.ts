@@ -31,7 +31,7 @@ describe("LER parametric definite integrals: native exact conditional result",()
     if(condition)expect(literal.endsWith(suffix)).toBe(true);
     const expression=condition?literal.slice(0,-suffix.length):literal;
     expect(expression+suffix).toBe(literal);
-    expect(expression).not.toMatch(/(?<!\\\\),/);
+    expect(expression.replaceAll("\\,", "")).not.toContain(",");
     expect(expression).toMatch(/^\\int_/);
     const parsed=parseExpression(expression,"RAD").algebrite;
     const call=parseCalculusOperator(parsed);
