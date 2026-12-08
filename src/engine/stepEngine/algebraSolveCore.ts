@@ -123,16 +123,32 @@ export function solveAlgebra(
           {id:"log-base-domain",latex:v+">0,\\quad "+v+"\\ne1",explanation:"El argumento y la base deben ser positivos y la base distinta de uno. En ese dominio, logaritmo de la base vale uno."},
           {id:"solutions",latex:"(0,1)\\cup(1,\\infty)",explanation:"Conjunto completo de soluciones reales; no se incluyen cero, negativos ni uno."}]};
       }
+      if(actual===key("ln("+v+")/ln("+v+")")&&key(target)!==null&&/^(?:[0-9]{1,6}|neg\([0-9]{1,6}\))$/.test(key(target)!)&&key(target)!=="1"){
+        return {truth:"contradiction",solutionsAlgebrite:[],steps:[...steps,
+          {id:"log-base-domain",latex:v+">0,\\quad "+v+"\\ne1",explanation:"En su dominio, el logaritmo de la propia base vale uno y nunca otro entero."},
+          {id:"solutions",latex:"\\varnothing",explanation:"No se satisface el objetivo entero distinto de uno."}]};
+      }
       if(actual===null)continue;
       for(const fn of ["sqrt","ln"]){
         const template=key(fn+"("+v+"-sciLower)+"+fn+"(sciUpper-"+v+")");
         const reversed=key(fn+"(sciUpper-"+v+")+"+fn+"("+v+"-sciLower)");
         for(const [pattern,rev] of [[template,false],[reversed,true]] as const){
           if(!pattern)continue;
-          const escaped=pattern.replace(/[.*+?^$()|[\]\\{}]/g,"\\  const logarithm = solveAffineLogEquation(leftAlgebrite, rightAlgebrite, variable);").replace(/sci(?:Lower|Upper)/g,"([0-9]{1,6})");
+          const escaped=pattern.replace(/[.*+?^$()|[\]\\{}]/g,ch=>"\\"+ch).replace(/sci(?:Lower|Upper)/g,"([0-9]{1,6})");
           const match=actual.match(new RegExp("^"+escaped+"$"));
           if(!match)continue;
           const lo=Number(match[rev?2:1]),hi=Number(match[rev?1:2]);
+          // Equal closed radical endpoints leave exactly one possible real
+          // input. Evaluate the target only for an explicit integer.
+          if(fn==="sqrt"&&lo===hi){
+            const k=key(target);
+            if(k!==null&&/^(?:[0-9]{1,6}|neg\([0-9]{1,6}\))$/.test(k)){
+              const roots=k==="0"?[String(lo)]:[];
+              return {solutionsAlgebrite:roots,...(roots.length?{}:{truth:"contradiction" as const}),steps:[...steps,
+                {id:"singleton-real-domain",latex:v+"="+lo,explanation:"El dominio cerrado común contiene un solo punto; allí ambas raíces son cero."},
+                {id:"solutions",latex:roots.length?v+"="+lo:"\\varnothing",explanation:"Se compara el valor exacto cero con el objetivo entero original."}]};
+            }
+          }
           if(lo>hi||(fn==="ln"&&lo===hi)){
             const relation=fn==="ln"?">":"\\ge",opposite=fn==="ln"?"<":"\\le";
             return {truth:"contradiction",solutionsAlgebrite:[],steps:[...steps,

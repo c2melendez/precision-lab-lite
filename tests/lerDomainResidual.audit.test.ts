@@ -102,9 +102,12 @@ describe("LER real-domain residual controls",()=>{
  });
  it("near-matches preserve legitimate endpoints, orientations and domains",()=>{
   const root=solveAlgebra("sqrt(t-2)+sqrt(2-t)","0","t");
-  expect(root.truth).not.toBe("contradiction");
+  expect(root.solutionsAlgebrite).toEqual(["2"]);
+  expect(root.steps.some(s=>s.id==="singleton-real-domain")).toBe(true);
+  expect(solveAlgebra("sqrt(t-2)+sqrt(2-t)","1","t").truth).toBe("contradiction");
   const empty=solveAlgebra("ln(t-2)+ln(2-t)","0","t");expect(empty.truth).toBe("contradiction");
-  expect(solveAlgebra("ln(t)/ln(t)","2","t").nonunitPositiveDomainIdentity).not.toBe(true);
+  expect(solveAlgebra("ln(t)/ln(t)","2","t").truth).toBe("contradiction");
+  expect(solveAlgebra("sqrt(2-t)+sqrt(t-3)","1","t").truth).toBe("contradiction");
   expect(calcLimit("e^(2/t)","t","0",0,"left").resultLatex).toBe("0");
   expect(calcLimit("e^(2/t)","t","0",0,"right").resultLatex).toBe("+\\infty");
   expect(calcLimit("sin(t)/t","t","0",0).resultLatex).toBe("1");
