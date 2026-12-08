@@ -23,6 +23,7 @@ import {
 import { realLimitKey } from "../realExpressionKey";
 import { conditionalRealLimit } from "./conditionalRealLimit";
 import { realDefiniteEndpoint } from "./realDefiniteEndpoint";
+import { conditionalDefiniteIntegral, type DefiniteIntegralAssumptions } from "./conditionalDefiniteIntegral";
 import { assertInverseHyperbolicIntegralDomain, inverseHyperbolicEndpointIntegral } from "./itHiDomainGuards";
 import { reciprocalPoleLimit, reciprocalLimitAtInfinity } from "../reciprocalLimit";
 import { compileNumeric, numericLimit, numericLimitAtInfinity, simpsonIntegral } from "../numericFallback";
@@ -987,6 +988,7 @@ export function calcDefiniteIntegral(
   variable: string,
   lower: number,
   upper: number,
+  assumptions?: DefiniteIntegralAssumptions,
 ): CalculusResult {
   const call = parseCalculusOperator(exprAlgebrite);
   if (call?.name === "defintegral") {
@@ -1009,6 +1011,8 @@ export function calcDefiniteIntegral(
   }
   assertNoBareFunction(exprAlgebrite, variable);
   exprAlgebrite = rewriteReciprocalFunctions(exprAlgebrite);
+  const conditional=conditionalDefiniteIntegral(exprAlgebrite,variable,lower,upper,assumptions);
+  if(conditional!==null)return conditional;
   const verifiedEndpoint=realDefiniteEndpoint(exprAlgebrite,variable,lower,upper);
   if(verifiedEndpoint!==null)return verifiedEndpoint;
   if(!Number.isFinite(lower)||!Number.isFinite(upper)){
