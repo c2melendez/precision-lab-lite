@@ -22,6 +22,7 @@ import {
 } from "../algebriteClient";
 import { realLimitKey } from "../realExpressionKey";
 import { conditionalRealLimit } from "./conditionalRealLimit";
+import { realDefiniteEndpoint } from "./realDefiniteEndpoint";
 import { assertInverseHyperbolicIntegralDomain, inverseHyperbolicEndpointIntegral } from "./itHiDomainGuards";
 import { reciprocalPoleLimit, reciprocalLimitAtInfinity } from "../reciprocalLimit";
 import { compileNumeric, numericLimit, numericLimitAtInfinity, simpsonIntegral } from "../numericFallback";
@@ -990,13 +991,29 @@ export function calcDefiniteIntegral(
   const call = parseCalculusOperator(exprAlgebrite);
   if (call?.name === "defintegral") {
     exprAlgebrite = call.args[0];
-    lower = resolveLiteralBound(call.args[1]);
-    upper = resolveLiteralBound(call.args[2]);
+    const bound=(text:string)=>{
+      const key=realLimitKey(text);
+      if(key==="oo")return Infinity;
+      if(key==="neg(oo)")return -Infinity;
+      if(key==="pi")return Math.PI;
+      if(key==="/(pi,2)")return Math.PI/2;
+      if(key==="/(pi,4)")return Math.PI/4;
+      if(key==="*(2,pi)"||key==="*(pi,2)")return 2*Math.PI;
+      if(key==="e")return Math.E;
+      return resolveLiteralBound(text);
+    };
+    lower = bound(call.args[1]);
+    upper = bound(call.args[2]);
   } else if (call?.name === "integral") {
     exprAlgebrite = call.args[0];
   }
   assertNoBareFunction(exprAlgebrite, variable);
   exprAlgebrite = rewriteReciprocalFunctions(exprAlgebrite);
+  const verifiedEndpoint=realDefiniteEndpoint(exprAlgebrite,variable,lower,upper);
+  if(verifiedEndpoint!==null)return verifiedEndpoint;
+  if(!Number.isFinite(lower)||!Number.isFinite(upper)){
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite de integración no es un número real finito y la integral impropia no tiene una ruta verificada."} as AppError;
+  }
   const endpointPrimitive=finiteRealEndpointPrimitive(exprAlgebrite,variable,lower,upper);
   if(endpointPrimitive!==null)return endpointPrimitive;
   // ID-D-12: symmetry and sin(2t)=2 sin(t) cos(t) give the exact

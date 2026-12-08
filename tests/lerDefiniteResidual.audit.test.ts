@@ -61,3 +61,28 @@ describe("LER residual scalar definite integrals: frozen literal channel and ind
     expect(Math.abs(actual-expected),JSON.stringify({id,parsed,value,actual,expected,confidence:result.confidence})).toBeLessThanOrEqual(2e-6*Math.max(1,Math.abs(expected)));
   });
 });
+
+
+describe("improper and endpoint rules: independent boundary and near-match controls",()=>{
+  it("evaluates reversed tails and changed finite lower bounds",()=>{
+    expect(Number(calcDefiniteIntegral("1/(t^2)","t",2,Infinity).resultLatex)).toBeCloseTo(0.5,12);
+    expect(Number(calcDefiniteIntegral("exp(-t)","t",Infinity,1).resultLatex)).toBeCloseTo(-1/Math.E,12);
+    expect(Number(calcDefiniteIntegral("1/sqrt(t*(1-t))","t",1,0).resultLatex)).toBeCloseTo(-Math.PI,12);
+  });
+  it("rejects domain crossings, divergent tails and unknown infinite shapes",()=>{
+    const cases:[string,number,number,string][]=[
+      ["1/(t^2)",-1,Infinity,ErrorCode.DOMAIN_ERROR],
+      ["1/sqrt(t)",1,Infinity,ErrorCode.DOMAIN_ERROR],
+      ["sqrt(t*(1-t))",-0.01,1,ErrorCode.DOMAIN_ERROR],
+      ["acoth(t)",-2,2,ErrorCode.DOMAIN_ERROR],
+      ["cos(t)",0,Infinity,ErrorCode.UNSUPPORTED_OPERATION],
+      ["exp(t)",0,Infinity,ErrorCode.UNSUPPORTED_OPERATION],
+      ["sin(t)/t^3",0,Infinity,ErrorCode.UNSUPPORTED_OPERATION],
+    ];
+    for(const [expr,lo,hi,code] of cases){
+      let error:unknown;
+      try{calcDefiniteIntegral(expr,"t",lo,hi);}catch(e){error=e;}
+      expect(error,expr).toMatchObject({code});
+    }
+  });
+});

@@ -71,8 +71,11 @@ describe('Calculus literal operator channel', () => {
     expect(toPlainNumber(area.resultLatex)).toBeCloseTo(2, 5);
   });
 
-  it('refuses a definite template with a non-finite bound instead of guessing', () => {
-    expect(() => calcDefiniteIntegral('defintegral((1/(x^(2))),1,oo,x)', 'x', 1, 10)).toThrow(
+  it('evaluates a proved convergent improper template and refuses an unverified one instead of guessing', () => {
+    const result=calcDefiniteIntegral('defintegral((1/(x^(2))),1,oo,x)', 'x', 1, 10);
+    expect(toPlainNumber(result.resultLatex)).toBeCloseTo(1,10);
+    expect(result.confidence).toBe('NUMERIC_FALLBACK');
+    expect(() => calcDefiniteIntegral('defintegral((cos(x)),1,oo,x)', 'x', 1, 10)).toThrow(
       /no es un número real finito/,
     );
   });
