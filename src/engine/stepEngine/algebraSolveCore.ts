@@ -80,7 +80,8 @@ function reciprocalCosineRealContradiction(
 
   let target: number;
   try {
-    target = Number(evaluate(`float(${constant})`));
+    // Algebrite marks truncated decimals with a trailing "..." (1/3 -> 0.333333...).
+    target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
   } catch {
     return null;
   }
@@ -95,6 +96,40 @@ function reciprocalCosineRealContradiction(
   };
 }
 
+/** Recognizes parser-normalized csc(x)=c contradictions over the reals.
+ * The parser represents csc(x) as 1/sin(x). As for the secant, only
+ * impossible targets (|c|<1, including c=0) are consumed; solvable
+ * reciprocal-sine equations keep their existing specialized/generic route. */
+function reciprocalSineRealContradiction(
+  left: string,
+  right: string,
+  variable: string,
+): Step | null {
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  const reciprocalSine = `(1/sin(${variable}))`;
+  const constant = compactLeft === reciprocalSine ? right :
+    compactRight === reciprocalSine ? left : null;
+  if (constant === null) return null;
+
+  let target: number;
+  try {
+    // Algebrite marks truncated decimals with a trailing "..." (1/3 -> 0.333333...).
+    target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
+  } catch {
+    return null;
+  }
+  if (!Number.isFinite(target)) return null;
+  const sineTarget = target === 0 ? Infinity : 1 / target;
+  if (Math.abs(sineTarget) <= 1 + 1e-12) return null;
+
+  return {
+    id: "trigonometric-reciprocal-sine-domain",
+    latex: "\\varnothing",
+    explanation: "Para csc(x)=c se requiere sin(x)=1/c. Ese valor queda fuera de [-1,1], así que no existe solución real.",
+  };
+}
+
 export function solveAlgebra(
   leftAlgebrite: string,
   rightAlgebrite: string,
@@ -106,6 +141,13 @@ export function solveAlgebra(
     latex: `${leftAlgebrite} = ${rightAlgebrite}`,
     explanation: "Ecuación original.",
   });
+
+  // Before log/exponential routes: csc(x)=c with |c|<1 has no real root.
+  const reciprocalSineContradiction = reciprocalSineRealContradiction(leftAlgebrite, rightAlgebrite, variable);
+  if (reciprocalSineContradiction !== null) {
+    steps.push(reciprocalSineContradiction);
+    return { steps, solutionsAlgebrite: [], truth: "contradiction" };
+  }
 
   const logarithm = solveAffineLogEquation(leftAlgebrite, rightAlgebrite, variable);
   if (logarithm !== null) return { ...logarithm, steps: [...steps, ...logarithm.steps] };
