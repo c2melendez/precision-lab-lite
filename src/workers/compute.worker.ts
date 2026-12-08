@@ -22,6 +22,7 @@ import { trySymbolicBinomialPair } from "../engine/binomial";
 import { tryPermutationAlias } from "../engine/permutationAlias";
 import { tryFiniteProduct } from "../engine/product";
 import { validateFiniteSumRange, trySymbolicIdentitySum } from "../engine/sum";
+import { infiniteSeries } from "../engine/infiniteSeries";
 import { tryCbrtSign } from "../engine/cbrtSign";
 import { solveLinearInequalitySystem } from "../engine/stepEngine/linearInequalitySystem";
 import type { InequalityOperator } from "../engine/parsing/inequalitySplit";
@@ -851,6 +852,12 @@ function handleEvaluate(expr: string, requestId: string): MathResult {
       };
     }
 
+    const infinite=infiniteSeries(expr);
+    if(infinite!==null){
+      const latex=toLatex(infinite.value);
+      return {success:true,resultLatex:latex,steps:[{id:"series",latex,explanation:infinite.reason}],
+        hasDetailedSteps:true,confidence:"SYMBOLIC",requestId};
+    }
     const symbolicSum = trySymbolicIdentitySum(expr);
     if (symbolicSum !== null) {
       return {

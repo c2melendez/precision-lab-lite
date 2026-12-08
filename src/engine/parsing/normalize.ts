@@ -1324,6 +1324,8 @@ export function preprocessLatex(latex: string): string {
     const sumMatch = expr.match(/\\sum_\{([^{}]*)\}\^\{([^{}]*)\}(.*)$/s);
     if (sumMatch) {
       const [, varStart, end, body] = sumMatch;
+      if (/\\infty|∞|\boo\b/.test(end) && sumMatch.index !== 0)
+        throw parseError("La serie infinita debe ser una expresión completa.");
       const eqIndex = varStart.indexOf("=");
       if (eqIndex === -1) {
         throw parseError('Σ espera la forma "variable=inicio" (ej. i=1) en el límite inferior.');
