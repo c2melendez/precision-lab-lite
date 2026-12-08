@@ -676,6 +676,16 @@ export function indefiniteIntegral(expressionAlgebrite: string, variable: string
 
 /** Límite simbólico — best-effort; no se asume que Algebrite siempre lo resuelva (ver README, riesgos). */
 export function symbolicLimit(expressionAlgebrite: string, variable: string, point: string): string {
+  // lim_{t→+∞}(1+p/t)^t = exp(p) for any fixed real p. The base
+  // is eventually positive, so this case does not need a positivity
+  // assumption on p. Match the complete bounded AST, never a source ID.
+  if (point === "oo" && /^[a-z]$/.test(variable) && !/^[eiz]$/.test(variable)) {
+    const shape = realLimitKey(expressionAlgebrite)?.match(/^\^\(\+\(1,\/\(([a-z]),([a-z])\)\),([a-z])\)$/);
+    if (shape && shape[2] === variable && shape[3] === variable &&
+        shape[1] !== variable && !/^[eiz]$/.test(shape[1])) {
+      return "e^(" + shape[1] + ")";
+    }
+  }
   try {
     const result: string = Algebrite.run(`limit(${expressionAlgebrite},${variable},${point})`);
     if (typeof result !== "string" || /stop|Stop|limit\(/.test(result)) {

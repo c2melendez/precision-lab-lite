@@ -21,6 +21,7 @@ import {
   ErrorCode,
 } from "../algebriteClient";
 import { realLimitKey } from "../realExpressionKey";
+import { conditionalRealLimit } from "./conditionalRealLimit";
 import { assertInverseHyperbolicIntegralDomain, inverseHyperbolicEndpointIntegral } from "./itHiDomainGuards";
 import { reciprocalPoleLimit, reciprocalLimitAtInfinity } from "../reciprocalLimit";
 import { compileNumeric, numericLimit, numericLimitAtInfinity, simpsonIntegral } from "../numericFallback";
@@ -291,6 +292,7 @@ export function calcLimit(
   pointAlgebrite: string,
   pointNumeric: number,
   direction: LimitDirection = "both",
+  assumptions?: { readonly positiveParameters: readonly string[] },
 ): CalculusResult {
   const call = parseCalculusOperator(exprAlgebrite);
   if (call?.name === "limit") {
@@ -306,6 +308,20 @@ export function calcLimit(
   const isInfinite = pointAlgebrite === "oo" || pointAlgebrite === "-oo";
   const limitLatex = `\\lim_{${variable}\\to ${pointAlgebrite}${direction === "right" ? "^+" : direction === "left" ? "^-" : ""}} ${exprAlgebrite}`;
 
+  const conditional = conditionalRealLimit(exprAlgebrite, variable, pointAlgebrite);
+  if (conditional) {
+    const missing = conditional.positive.filter(p => !assumptions?.positiveParameters.includes(p));
+    if (missing.length) throw {
+      code: ErrorCode.UNSUPPORTED_OPERATION,
+      message: "El límite requiere condiciones explícitas de dominio: " + missing.map(p => p + ">0").join(", "),
+    } as AppError;
+    const domain = conditional.positive.map(p => p + ">0").join(", ");
+    return {resultLatex: conditional.value, confidence: "SYMBOLIC", steps: [
+      {id: "original", latex: limitLatex, explanation: "Límite planteado."},
+      {id: "parameter-domain", latex: domain, explanation: "Resultado condicionado al dominio explícito de los parámetros."},
+      {id: "result", latex: conditional.value, explanation: conditional.reason},
+    ]};
+  }
   const reducedReal=realLogExpRadicalLimit(exprAlgebrite,variable,pointAlgebrite,direction);
   if(reducedReal)return {resultLatex:reducedReal.value,confidence:"SYMBOLIC",steps:[
     {id:"original",latex:limitLatex,explanation:"Límite planteado con dominio y dirección."},

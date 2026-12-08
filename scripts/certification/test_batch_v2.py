@@ -118,7 +118,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
         from batch_v2 import LER_MANIFEST
         rows,_=ler_fixture(ROOT)
-        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),375)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),411)
         xml="""<testsuite>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
@@ -217,6 +217,26 @@ class BatchV2Tests(unittest.TestCase):
         for i in ("IT-L-01","IT-L-02"):
             self.assertEqual(row_state(mapped[i]),"REVIEW_NO_MAPPED_TEST")
         self.assertEqual(len(other),2)
+
+    def test_ler_new_limit_and_definite_scope(self):
+        from batch_v2 import LER_MANIFEST
+        groups={
+            "tests/lerParametricLimits.audit.test.ts": ["LM-E-02","LM-E-05","LM-M-03","LM-M-10","LM-M-11","LM-M-15","LM-M-16"],
+            "tests/lerDefiniteFinite.audit.test.ts": [f"ID-L-{i:02d}" for i in [*range(1,12),13]]+[f"ID-E-{i:02d}" for i in (1,2,3,11,17,18)]+[f"ID-R-{i:02d}" for i in range(1,12)],
+        }
+        for suite,ids in groups.items():
+            self.assertEqual(set(LER_MANIFEST[suite]),set(ids))
+        ids=[i for group in groups.values() for i in group]
+        xml="<testsuite>"+"".join(f'<testcase classname="{suite}" name="group &gt; {i}: native witness"/>' for suite,group in groups.items() for i in group)
+        xml+='<testcase classname="tests/lerParametricLimits.audit.test.ts" name="ID-L-01: wrong suite"/><testcase classname="tests/lerDefiniteFinite.audit.test.ts" name="ID-L-12: outside manifest"/><testcase classname="unreviewed/lerParametricLimits.audit.test.ts" name="LM-E-02: wrong directory"/></testsuite>'
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"; path.write_text(xml)
+            result=report(ROOT,path,"lite","sha","run","1",0,"LER")
+        by={r["id"]:r for r in result["rows"]}
+        self.assertTrue(all(by[i]["observation"]=="REVIEW_TEST_OK" for i in ids))
+        self.assertEqual(by["ID-L-12"]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(len(result["unmapped_tests"]),3)
+        self.assertEqual(result["certification_pass_count"],0)
 
 if __name__=="__main__":
     unittest.main()
