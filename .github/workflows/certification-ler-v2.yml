@@ -29,6 +29,8 @@ on:
       - 'tests/lerParametricLimits.audit.test.ts'
       - 'tests/lerDefiniteFinite.audit.test.ts'
       - 'tests/lerDefiniteResidual.audit.test.ts'
+      - 'tests/lerParametricDefinite.audit.test.ts'
+      - 'tests/lerDivergentIntegrals.audit.test.ts'
       - 'tests/support/**'
       - 'package.json'
       - 'package-lock.json'
@@ -59,6 +61,8 @@ on:
       - 'tests/lerParametricLimits.audit.test.ts'
       - 'tests/lerDefiniteFinite.audit.test.ts'
       - 'tests/lerDefiniteResidual.audit.test.ts'
+      - 'tests/lerParametricDefinite.audit.test.ts'
+      - 'tests/lerDivergentIntegrals.audit.test.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -83,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          npx --no-install vitest run tests/logExpEvE01to14.audit.test.ts tests/logExpEvM01to13.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/radicalsEvR01to14.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts tests/logExpEcL01to03.audit.test.ts tests/logExpEcL04to08.audit.test.ts tests/logExpEcLRemaining.audit.test.ts tests/logExpEcE01to15.audit.test.ts tests/logExpEcM01to14.audit.test.ts tests/lerDerivativesLE.audit.test.ts tests/lerDerivativesMRT.audit.test.ts tests/lerDerivativesResidual.audit.test.ts tests/lerIntegralFamilies.audit.test.ts tests/lerIntegralMixedTrig.audit.test.ts tests/lerParametricLimits.audit.test.ts tests/lerDefiniteFinite.audit.test.ts tests/lerDefiniteResidual.audit.test.ts --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/ler.xml"
+          npx --no-install vitest run tests/logExpEvE01to14.audit.test.ts tests/logExpEvM01to13.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/radicalsEvR01to14.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts tests/logExpEcL01to03.audit.test.ts tests/logExpEcL04to08.audit.test.ts tests/logExpEcLRemaining.audit.test.ts tests/logExpEcE01to15.audit.test.ts tests/logExpEcM01to14.audit.test.ts tests/lerDerivativesLE.audit.test.ts tests/lerDerivativesMRT.audit.test.ts tests/lerDerivativesResidual.audit.test.ts tests/lerIntegralFamilies.audit.test.ts tests/lerIntegralMixedTrig.audit.test.ts tests/lerParametricLimits.audit.test.ts tests/lerDefiniteFinite.audit.test.ts tests/lerDefiniteResidual.audit.test.ts tests/lerParametricDefinite.audit.test.ts tests/lerDivergentIntegrals.audit.test.ts --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/ler.xml"
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"

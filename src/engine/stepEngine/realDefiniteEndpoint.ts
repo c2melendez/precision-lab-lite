@@ -27,6 +27,34 @@ export function realDefiniteEndpoint(
     ]};
   };
   const {PI,LN2,exp,log,sqrt,atan,sin,cos,asin}=Math;
+  // Distinguish divergent real improper integrals from unsupported
+  // algorithms. The two tails must converge separately; no principal value.
+  const diverges=(reason:string):never=>{
+    throw {code:ErrorCode.DOMAIN_ERROR,message:"La integral impropia diverge: "+reason} as AppError;
+  };
+  const signedInfinity=(sgn:number)=>direction*sgn>0?"+∞":"−∞";
+  if(same("1/@","@^(-1)")){
+    if(low<0&&high>0)diverges("polo en cero; los límites laterales no convergen por separado (no se usa valor principal).");
+    if((low===0&&high>0)||(high===Infinity&&low>0))diverges("el límite es "+signedInfinity(1)+" por la primitiva ln|x|.");
+    if((high===0&&low<0)||(low===-Infinity&&high<0))diverges("el límite es "+signedInfinity(-1)+" por la primitiva ln|x|.");
+  }
+  if(same("ln(@)/@")&&low===0&&high>0&&Number.isFinite(high))
+    diverges("el límite es "+signedInfinity(-1)+"; la primitiva (ln x)²/2 es ilimitada en cero.");
+  if(same("exp(@)","e^@")&&high===Infinity&&low<high)
+    diverges("el límite es "+signedInfinity(1)+"; la primitiva exponencial crece sin cota.");
+  if(same("sin(@)")&&low<high&&(!Number.isFinite(low)||!Number.isFinite(high)))
+    diverges("no converge: la primitiva coseno oscila sin límite.");
+  if(same("@/(1+@^2)","@/(@^2+1)")){
+    if(low===-Infinity&&high===Infinity)
+      diverges("ambas colas logarítmicas divergen por separado (no se usa valor principal).");
+    if(high===Infinity&&Number.isFinite(low))diverges("el límite es "+signedInfinity(1)+"; la primitiva ln(1+x²)/2 crece sin cota.");
+    if(low===-Infinity&&Number.isFinite(high))diverges("el límite es "+signedInfinity(-1)+"; la primitiva ln(1+x²)/2 crece sin cota.");
+  }
+  if(Number.isFinite(low)&&Number.isFinite(high)&&same("(1/cos(@))^2","1/cos(@)^2","cos(@)^(-2)")){
+    const tolerance=4*Number.EPSILON*Math.max(1,Math.abs(low),Math.abs(high));
+    if(Math.ceil((low-tolerance-PI/2)/PI)<=Math.floor((high+tolerance-PI/2)/PI))
+      diverges("polo trigonométrico de sec² en el intervalo; no se aplica Barrow a través de la singularidad.");
+  }
   if(Number.isFinite(low)&&Number.isFinite(high)){
     let F:((t:number)=>number)|null=null;
     if(same("arctan(sqrt(@))","atan(sqrt(@))")){
