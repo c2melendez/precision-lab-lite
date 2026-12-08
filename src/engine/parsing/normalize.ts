@@ -583,7 +583,7 @@ function normalizeAllLogBases(source: string, depth = 0): string {
       // Only consume an unambiguous bare atom when its braced base and
       // argument boundary are known. Keep powers and unbraced bases on
       // the existing path so their precedence is unchanged.
-      const atom = bracedBase ? /^(?:[0-9]+(?:\.[0-9]+)?|[A-Za-z])(?=\s*(?:[=+\-<>≤≥)]|\\(?:right|leq?|geq?)\b|$))/.exec(source.slice(j)) : null;
+      const atom = bracedBase ? /^(?:[0-9]+(?:\.[0-9]+)?|[A-Za-z])(?=\s*(?:[=+\-*/<>≤≥)]|\\(?:right|leq?|geq?|cdot|times|div)\b|$))/.exec(source.slice(j)) : null;
       if (!atom) {
         out += marker;
         i = resume;

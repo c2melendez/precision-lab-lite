@@ -1133,6 +1133,8 @@ export function simplifyExpression(expressionAlgebrite: string): string {
   }
 }
 
+export { simplifyRealIdentity as simplifyRealExpression, type RealIdentityAssumptions, type RealIdentityResult } from "./realIdentity";
+export { taylorPolynomial, type TaylorPolynomialResult } from "./taylorPolynomial";
 export { ErrorCode };
 
 
