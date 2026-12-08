@@ -58,8 +58,14 @@ describe("LER finite interval definite integral diagnostics including improper c
     // resolve its own literal bounds rather than consume these arguments.
     const result=calcDefiniteIntegral(parsed,"x",123,456);
     const value=result.resultLatex.trim();
+    expect(value, id).not.toBe("");
     const numeric=Number(value);
-    const actual=Number.isFinite(numeric)?numeric:compileNumeric(parseExpression(value,"RAD").algebrite.replace(/\blog\(/g,"ln("),"x")(0);
+    let actual = numeric;
+    if (!Number.isFinite(numeric)) {
+      const expression = parseExpression(value, "RAD");
+      expect(expression.freeVariables, id).toEqual([]);
+      actual = compileNumeric(expression.algebrite.replace(/\blog\(/g, "ln("), "x")(0);
+    }
     expect(Number.isFinite(actual),value).toBe(true);
     // Existing numeric display is rounded to six decimal places. The
     // diagnostic does not establish an exact symbolic or acceptance claim.

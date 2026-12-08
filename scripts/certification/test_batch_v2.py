@@ -118,8 +118,10 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
         from batch_v2 import LER_MANIFEST
         rows,_=ler_fixture(ROOT)
-        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),375)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),404)
         xml="""<testsuite>
+        <testcase classname="tests/lerDefiniteFinite.audit.test.ts" name="group &gt; ID-L-13: literal bounds and independent value"/>
+        <testcase classname="tests/lerDefiniteFinite.audit.test.ts" name="group &gt; ID-L-12: excluded"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
         <testcase classname="unreviewed/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-05: wrong directory"/>
@@ -137,7 +139,8 @@ class BatchV2Tests(unittest.TestCase):
             result=report(ROOT,path,"lite","sha","run","1",1,"LER")
         by={r["id"]:r for r in result["rows"]}
         self.assertEqual(by["EC-L-04"]["observation"],"REVIEW_TEST_OK")
-        for i in ("EC-L-06","EC-L-05","LM-E-02","LM-L-01"):
+        self.assertEqual(by["ID-L-13"]["observation"], "REVIEW_TEST_OK")
+        for i in ("EC-L-06","EC-L-05","LM-E-02","LM-L-01","ID-L-12"):
             self.assertEqual(by[i]["observation"],"REVIEW_NO_MAPPED_TEST")
         self.assertEqual(by["LM-L-02"]["observation"],"REVIEW_DUPLICATE")
         self.assertEqual(by["LM-L-03"]["observation"],"FAIL_OBSERVED")
@@ -145,7 +148,7 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(by["LM-L-04"]["tests"][0]["channel"],"native_engine_call")
         self.assertEqual(len(result["mapping_sha256"]),64)
         self.assertEqual(result["certification_pass_count"],0)
-        self.assertEqual(len(result["unmapped_tests"]),4)
+        self.assertEqual(len(result["unmapped_tests"]),5)
 
     def test_tr324_rejects_conflicting_single_case_identity(self):
         xml="""<testsuite>

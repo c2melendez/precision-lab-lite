@@ -68,6 +68,10 @@ def ler_ids(prefix, count, excluded=()):
     return [f"{prefix}-{i:02d}" for i in range(1,count+1) if i not in excluded]
 
 LER_MANIFEST = {
+    "tests/lerDefiniteFinite.audit.test.ts": (
+        ler_ids("ID-L", 13, (12,)) + ["ID-E-01", "ID-E-02", "ID-E-03",
+        "ID-E-11", "ID-E-17", "ID-E-18"] + ler_ids("ID-R", 11)
+    ),
     "tests/lerIntegralMixedTrig.audit.test.ts": ler_ids("IT-M",10)+ler_ids("IT-T",12),
     "tests/lerIntegralFamilies.audit.test.ts": ler_ids("IT-L",12)+ler_ids("IT-E",15)+ler_ids("IT-R",15),
     "tests/lerDerivativesResidual.audit.test.ts": ["DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"],
