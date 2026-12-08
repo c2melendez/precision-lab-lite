@@ -397,11 +397,11 @@ function handleSolveAlgebra(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, nonunitPositiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: positiveDomainIdentity ? `${variable}\\in(0,\\infty)` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: nonunitPositiveDomainIdentity ? `${variable}\\in(0,1)\\cup(1,\\infty)` : positiveDomainIdentity ? `${variable}\\in(0,\\infty)` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
@@ -447,11 +447,11 @@ function handleConstrainedEquation(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, nonunitPositiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: positiveDomainIdentity ? `${variable}>0,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: nonunitPositiveDomainIdentity ? `${variable}>0,\\quad ${variable}\\ne1,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : positiveDomainIdentity ? `${variable}>0,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
