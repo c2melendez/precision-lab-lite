@@ -22,6 +22,7 @@ import {
 } from "../algebriteClient";
 import { realLimitKey } from "../realExpressionKey";
 import { conditionalRealLimit } from "./conditionalRealLimit";
+export { conditionalRealDerivative, type ConditionalDerivativeRequest, type DerivativeAssumptions, type ConditionalDerivativeResult } from "./conditionalRealDerivative";
 import { realDefiniteEndpoint } from "./realDefiniteEndpoint";
 import { conditionalDefiniteIntegral, type DefiniteIntegralAssumptions } from "./conditionalDefiniteIntegral";
 import { assertInverseHyperbolicIntegralDomain, inverseHyperbolicEndpointIntegral } from "./itHiDomainGuards";
@@ -121,10 +122,26 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
   // no generic simplification of absolute values or complex branches.
   const absLog = order === 1 && /^[A-Za-z]$/.test(variable) &&
     realLimitKey(operand) === realLimitKey("ln(abs("+variable+"))");
-  const directRealAbs = order === 1 && realPoint !== undefined &&
-    /^[A-Za-z]$/.test(variable) && realLimitKey(operand) === realLimitKey("abs("+variable+")");
+  const operandKey=realLimitKey(operand);
+  const realAbsFamily = order === 1 && /^[A-Za-z]$/.test(variable) && operandKey!==null &&
+    ["abs("+variable+")","sqrt("+variable+"^2)","("+variable+"^2)^(1/2)"].some(form=>realLimitKey(form)===operandKey);
+  const directRealAbs = realAbsFamily && realPoint !== undefined;
+  // Distinguish an infinite two-sided slope from a finite derivative,
+  // and distinguish the vertical tangent from a cusp with opposite sides.
+  if(order===1&&realPoint!==undefined&&/^[A-Za-z]$/.test(variable)&&operandKey!==null){
+    const point=compileNumeric(realPoint,"__no_var__")(0);
+    if(Number.isFinite(point)&&point===0){
+      if(["cbrt("+variable+")",variable+"^(1/3)"].some(form=>realLimitKey(form)===operandKey)){
+        return {resultLatex:"+\\infty",confidence:"SYMBOLIC",steps:[
+          {id:"original",latex:operand,explanation:"Raíz cúbica real en cero."},
+          {id:"vertical-tangent",latex:"+\\infty",explanation:"Los cocientes incrementales son 1/cbrt(h)^2 y tienden a +∞ por ambos lados. Tangente vertical; no existe derivada real finita."}]};
+      }
+      if([variable+"^(2/3)","cbrt("+variable+"^2)","cbrt("+variable+")^2"].some(form=>realLimitKey(form)===operandKey))
+        throw {code:ErrorCode.DOMAIN_ERROR,message:"La derivada no existe en cero: cúspide, cocientes laterales −∞ y +∞."} as AppError;
+    }
+  }
   const quadraticLogRoot = order === 1 ? positiveQuadraticLogRootDerivative(operand,variable) : null;
-  const result = directRealAbs ? "sgn("+variable+")" : absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
+  const result = directRealAbs ? "sgn("+variable+")" : realAbsFamily ? variable+"/abs("+variable+")" : absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
   let resultLatex = toLatex(result);
   if (realPoint !== undefined) {
     // Explicit real-valued derivative-at-point channel. Symbolic and complex
@@ -133,8 +150,7 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
     if (!Number.isFinite(point)) {
       throw { code: ErrorCode.DOMAIN_ERROR, message: "El punto debe ser real y finito." } as AppError;
     }
-    if (order === 1 && point === 0 &&
-        realLimitKey(operand) === realLimitKey("abs("+variable+")")) {
+    if (realAbsFamily && point === 0) {
       throw { code: ErrorCode.DOMAIN_ERROR, message: "La derivada no existe en cero: las pendientes laterales del valor absoluto son -1 y +1." } as AppError;
     }
     const originalValue = compileNumeric(rewriteReciprocalFunctions(operand),variable)(point);
@@ -161,6 +177,7 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
     confidence: "SYMBOLIC",
     steps: [
       { id: "original", latex: operand, explanation: "Expresión original." },
+      ...(realAbsFamily?[{id:"real-absolute-derivative-domain",latex:variable+"\\ne0",explanation:"En el dominio real, sqrt(x²)=|x|; su derivada es x/|x| para x≠0 y no existe en cero."}]:[]),
       {
         id: "result",
         latex: `\\frac{d${order > 1 ? `^${order}` : ""}}{d${variable}${order > 1 ? `^${order}` : ""}} = ${resultLatex}`,
@@ -227,6 +244,12 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("oo")&&same("@^(1/@)"))return answer("1","ln(x)/x→0.");
   if(at("oo")&&(same("e^(-@)*sin(@)")||same("e^(-@)*cos(@)")||family("e^(-sciCoefficient*@)*sin(@)")||family("e^(-sciCoefficient*@)*cos(@)")))return answer("0","Acotación de seno/coseno y decaimiento exponencial positivo.");
   if(at("oo")&&(same("sin(@)/ln(@)")||same("cos(@)/ln(@)")))return answer("0","Acotación de seno/coseno y ln(x)→+∞.");
+  if(at("0")){
+    for(const a of [...new Set(expr.match(/[A-Za-z][A-Za-z0-9]*/g)??[])].filter(s=>/^[a-z]$/.test(s)&&s!==v&&!/^[ei]$/.test(s))){
+      if(same("(exp("+a+"+@)-exp("+a+"))/@","(exp(@+"+a+")-exp("+a+"))/@"))
+        return answer("e^{"+a+"}","Factorizar exp del parámetro constante; (exp(h)−1)/h→1 por ambos lados.");
+    }
+  }
   if(at("0")&&same("(e^sin(@)-1)/@"))return answer("1","(exp(u)-1)/u→1 y sin(x)/x→1.");
   if(at("0")&&same("ln(cos(@))/@^2"))return answer("\\frac{-1}{2}","cos(x)=1-x²/2+O(x⁴), ln(1+u)~u.");
   const cosLog=family("ln(cos(sciCoefficient*@))/@^2");
