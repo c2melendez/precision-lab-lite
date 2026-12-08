@@ -121,8 +121,10 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
   // no generic simplification of absolute values or complex branches.
   const absLog = order === 1 && /^[A-Za-z]$/.test(variable) &&
     realLimitKey(operand) === realLimitKey("ln(abs("+variable+"))");
+  const directRealAbs = order === 1 && realPoint !== undefined &&
+    /^[A-Za-z]$/.test(variable) && realLimitKey(operand) === realLimitKey("abs("+variable+")");
   const quadraticLogRoot = order === 1 ? positiveQuadraticLogRootDerivative(operand,variable) : null;
-  const result = absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
+  const result = directRealAbs ? "sgn("+variable+")" : absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
   let resultLatex = toLatex(result);
   if (realPoint !== undefined) {
     // Explicit real-valued derivative-at-point channel. Symbolic and complex
@@ -150,7 +152,9 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
       const numerator = (whole+fraction).replace(/^0+(?=\d)/,"");
       exactPoint = "("+(sign==="-"?"-":"")+numerator+"/1"+"0".repeat(fraction.length)+")";
     }
-    resultLatex = toLatex(substituteExact(result,variable,exactPoint));
+    // For a real nonzero input the derivative of |x| is exactly its sign.
+    // The explicit zero guard above prevents treating the cusp as sgn(0).
+    resultLatex = directRealAbs ? String(Math.sign(point)) : toLatex(substituteExact(result,variable,exactPoint));
   }
   return {
     resultLatex,

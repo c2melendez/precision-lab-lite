@@ -117,5 +117,9 @@ describe("LER real-domain residual controls",()=>{
   expect(Number(sinc.resultLatex)).toBe(1);
   expect(["SYMBOLIC","NUMERIC_FALLBACK"]).toContain(sinc.confidence);
   expect(calcDerivative("abs(t)","t",1,"2").resultLatex).toBe("1");
+  expect(calcDerivative("abs(t)","t",1,"-2").resultLatex).toBe("-1");
+  expect(calcDerivative("abs(t)","t",1,"0.000000000001").resultLatex).toBe("1");
+  expect(failure(()=>calcDerivative("abs(t)","t",1,"0"))).toMatchObject({code:ErrorCode.DOMAIN_ERROR});
+  for(const x of [-2,0,3])expect(compileNumeric("sgn(t)","t")(x)).toBe(Math.sign(x));
  });
 });
