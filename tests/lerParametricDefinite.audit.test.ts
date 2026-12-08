@@ -27,11 +27,11 @@ describe("LER parametric definite integrals: native exact conditional result",()
     const literal=found[0].split("\x60")[1];
     // Do not silently remove a condition: assert its exact source identity
     // and pass the reviewed assumption to the calculation API explicitly.
-    const suffix=condition?", "+condition:"";
-    const pieces=literal.split(",");
-    if(condition)expect(pieces[1]?.trim()).toBe(condition.trim());
-    else expect(pieces).toHaveLength(1);
-    const expression=pieces[0].trim();
+    const suffix=condition?","+condition:"";
+    if(condition)expect(literal.endsWith(suffix)).toBe(true);
+    const expression=condition?literal.slice(0,-suffix.length):literal;
+    expect(expression+suffix).toBe(literal);
+    expect(expression).not.toMatch(/(?<!\\\\),/);
     expect(expression).toMatch(/^\\int_/);
     const parsed=parseExpression(expression,"RAD").algebrite;
     const call=parseCalculusOperator(parsed);
@@ -49,7 +49,6 @@ describe("LER parametric definite integrals: native exact conditional result",()
     }else{
       expect(found[0].split("\x60")[3].replace(/[{}\s]/g,"")).toBe(expected.replace(/[{}\s]/g,""));
     }
-    void suffix;
   });
 });
 describe("parametric integral controls outside the frozen source",()=>{
