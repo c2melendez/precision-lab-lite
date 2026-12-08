@@ -934,6 +934,53 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
   };
 }
 
+/** Independently derived finite endpoint limits. Only exact integrand
+ * structure is matched; never substitute a principal value across a pole.
+ */
+function finiteRealEndpointPrimitive(source:string,v:string,lower:number,upper:number):CalculusResult|null {
+  if(!/^[A-Za-z]$/.test(v)||/^[eEiIzZ]$/.test(v)||!Number.isFinite(lower)||!Number.isFinite(upper))return null;
+  const key=realLimitKey(source);
+  if(!key)return null;
+  const same=(...forms:string[])=>forms.some(form=>realLimitKey(form.replace(/@/g,v))===key);
+  const low=Math.min(lower,upper),high=Math.max(lower,upper);
+  const domain=(condition:boolean)=>{
+    if(!condition)throw {code:ErrorCode.DOMAIN_ERROR,message:"La integral sale del dominio real de su integrando."} as AppError;
+  };
+  let F:((t:number)=>number)|null=null;
+  let special:number|null=null;
+  let explanation="Diferencia de primitivas con límites laterales finitos en las singularidades integrables.";
+  if(same("ln(@)")){
+    domain(low>=0);F=t=>t===0?0:t*(Math.log(t)-1);
+  }else if(same("@*ln(@)","ln(@)*@")){
+    domain(low>=0);F=t=>t===0?0:t*t*(Math.log(t)/2-1/4);
+  }else if(same("ln(@)^2")){
+    domain(low>=0);F=t=>t===0?0:t*(Math.log(t)**2-2*Math.log(t)+2);
+  }else if(same("1/sqrt(@)","1/@^(1/2)")){
+    domain(low>=0);F=t=>2*Math.sqrt(t);
+  }else if(same("1/sqrt(1-@)","1/(1-@)^(1/2)")){
+    domain(high<=1);F=t=>-2*Math.sqrt(1-t);
+  }else if(same("sign(@)*abs(@)^(1/3)")){
+    F=t=>3*Math.abs(t)**(4/3)/4;
+  }else if(same("1/abs(@)^(2/3)")){
+    F=t=>3*Math.cbrt(t);
+    explanation="Se evalúan por separado los límites impropios a ambos lados de cero; la singularidad de orden 2/3 es integrable.";
+  }else if(same("1/(1+sqrt(@))","1/(sqrt(@)+1)","1/(1+@^(1/2))","1/(@^(1/2)+1)")){
+    domain(low>=0);F=t=>2*Math.sqrt(t)-2*Math.log1p(Math.sqrt(t));
+  }else if(low===0&&high===1){
+    if(same("ln(1+@)/@")){special=Math.PI**2/12;explanation="Serie alternante integrada: suma de (-1)^(n+1)/n², igual a π²/12.";}
+    else if(same("ln(@)/(1-@)")){special=-(Math.PI**2)/6;explanation="Serie geométrica integrada por convergencia monótona del integrando negativo: -ζ(2).";}
+    else if(same("(@-1)/ln(@)")){special=Math.LN2;explanation="Representación como integral de x^t para 0≤t≤1; al intercambiar integrales se obtiene ln(2).";}
+  }
+  if(!F&&special===null)return null;
+  const value=F?F(upper)-F(lower):(upper>=lower?special!:-special!);
+  if(!Number.isFinite(value))throw {code:ErrorCode.DOMAIN_ERROR,message:"El límite impropio no es finito."} as AppError;
+  const result=String(value===0?0:value);
+  return {resultLatex:result,confidence:"NUMERIC_FALLBACK",steps:[
+    {id:"original",latex:source,explanation:"Integral definida en su dominio real."},
+    {id:"result",latex:result,explanation},
+  ]};
+}
+
 export function calcDefiniteIntegral(
   exprAlgebrite: string,
   variable: string,
@@ -950,6 +997,8 @@ export function calcDefiniteIntegral(
   }
   assertNoBareFunction(exprAlgebrite, variable);
   exprAlgebrite = rewriteReciprocalFunctions(exprAlgebrite);
+  const endpointPrimitive=finiteRealEndpointPrimitive(exprAlgebrite,variable,lower,upper);
+  if(endpointPrimitive!==null)return endpointPrimitive;
   // ID-D-12: symmetry and sin(2t)=2 sin(t) cos(t) give the exact
   // improper integral over [0, pi/2]. The logarithmic endpoints are
   // integrable. Use only the exact natural-log operand and exact bounds.
