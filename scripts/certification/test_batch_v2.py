@@ -118,7 +118,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
         from batch_v2 import LER_MANIFEST
         rows,_=ler_fixture(ROOT)
-        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),483)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),497)
         xml="""<testsuite>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
@@ -221,6 +221,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_new_limit_and_definite_scope(self):
         from batch_v2 import LER_MANIFEST
         groups={
+            "tests/lerDomainResidual.audit.test.ts": ["CL-09","CL-10","CL-11","CL-12","CL-13","CL-14","CL-15","CL-16","CL-17","CL-18","CL-19","CL-20","CL-21","CL-22"],
             "tests/lerRealIdentityTaylor.audit.test.ts": ["SP-01","SP-02","SP-03","SP-04","SP-05","SP-06","SP-07","SP-08","SP-09","SP-10","SP-11","SP-19","SP-20","SP-21"],
             "tests/lerInfiniteSeries.audit.test.ts": ["SP-12","SP-13","SP-14","SP-15","SP-16","SP-17","SP-18"],
             "tests/lerParametricDefinite.audit.test.ts": ["ID-E-06","ID-E-07","ID-M-14","ID-R-14","ID-R-15"],
@@ -233,17 +234,18 @@ class BatchV2Tests(unittest.TestCase):
             self.assertEqual(set(LER_MANIFEST[suite]),set(ids))
         ids=[i for group in groups.values() for i in group]
         xml="<testsuite>"+"".join(f'<testcase classname="{suite}" name="group &gt; {i}: native witness"/>' for suite,group in groups.items() for i in group)
-        xml+='<testcase classname="tests/lerParametricLimits.audit.test.ts" name="ID-L-01: wrong suite"/><testcase classname="tests/lerDefiniteFinite.audit.test.ts" name="ID-L-12: outside manifest"/><testcase classname="unreviewed/lerParametricLimits.audit.test.ts" name="LM-E-02: wrong directory"/><testcase classname="tests/lerDivergentIntegrals.audit.test.ts" name="CL-09: outside manifest"/><testcase classname="tests/lerParametricDefinite.audit.test.ts" name="CL-01: wrong suite"/><testcase classname="tests/lerInfiniteSeries.audit.test.ts" name="SP-19: outside manifest"/><testcase classname="tests/lerParametricDefinite.audit.test.ts" name="SP-12: wrong suite"/><testcase classname="tests/lerRealIdentityTaylor.audit.test.ts" name="SP-12: wrong family"/><testcase classname="tests/lerRealIdentityTaylor.audit.test.ts" name="CL-09: outside manifest"/></testsuite>'
+        xml+='<testcase classname="tests/lerParametricLimits.audit.test.ts" name="ID-L-01: wrong suite"/><testcase classname="tests/lerDefiniteFinite.audit.test.ts" name="ID-L-12: outside manifest"/><testcase classname="unreviewed/lerParametricLimits.audit.test.ts" name="LM-E-02: wrong directory"/><testcase classname="tests/lerDivergentIntegrals.audit.test.ts" name="CL-09: outside manifest"/><testcase classname="tests/lerParametricDefinite.audit.test.ts" name="CL-01: wrong suite"/><testcase classname="tests/lerInfiniteSeries.audit.test.ts" name="SP-19: outside manifest"/><testcase classname="tests/lerParametricDefinite.audit.test.ts" name="SP-12: wrong suite"/><testcase classname="tests/lerRealIdentityTaylor.audit.test.ts" name="SP-12: wrong family"/><testcase classname="tests/lerRealIdentityTaylor.audit.test.ts" name="CL-09: outside manifest"/><testcase classname="tests/lerDomainResidual.audit.test.ts" name="CL-01: wrong suite"/><testcase classname="tests/lerDomainResidual.audit.test.ts" name="RN-01: outside manifest"/></testsuite>'
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)/"report.xml"; path.write_text(xml)
             result=report(ROOT,path,"lite","sha","run","1",0,"LER")
         by={r["id"]:r for r in result["rows"]}
         self.assertTrue(all(by[i]["observation"]=="REVIEW_TEST_OK" for i in ids))
         self.assertEqual(by["ID-L-12"]["observation"],"REVIEW_TEST_OK")
-        self.assertEqual(by["CL-09"]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(by["CL-09"]["observation"],"REVIEW_TEST_OK")
         self.assertEqual(by["SP-19"]["observation"],"REVIEW_TEST_OK")
-        self.assertEqual(by["CL-09"]["observation"],"REVIEW_NO_MAPPED_TEST")
-        self.assertEqual(len(result["unmapped_tests"]),9)
+        self.assertEqual(by["CL-09"]["observation"],"REVIEW_TEST_OK")
+        self.assertEqual(by["RN-01"]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(len(result["unmapped_tests"]),11)
         self.assertEqual(result["certification_pass_count"],0)
 
 if __name__=="__main__":

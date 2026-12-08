@@ -7,6 +7,7 @@ import { solveCompoundAffineLogs } from "./compoundAffineLogs";
 import { solveOtherRealLogEquations } from "./otherRealLogEquations";
 import { solveRealExponentialEquation } from "./realExponentialEquation";
 import { solveMixedRealEquation } from "./mixedRealEquation";
+import { realLimitKey } from "../realExpressionKey";
 import {
   solveCosecantEqualsTwoEquation,
   solveCotangentEqualsOneEquation,
@@ -59,6 +60,7 @@ export interface AlgebraSolveResult {
   solutionsAlgebrite: string[];
   truth?: "identity" | "contradiction";
   positiveDomainIdentity?: boolean;
+  nonunitPositiveDomainIdentity?: boolean;
   approximate?: boolean;
 }
 
@@ -106,6 +108,57 @@ export function solveAlgebra(
     latex: `${leftAlgebrite} = ${rightAlgebrite}`,
     explanation: "Ecuación original.",
   });
+
+
+  // Real source domains before a CAS can erase undefined operands. For
+  // the restricted opposite-slope affine sums, an empty intersection is
+  // independent of the target value and needs no algebraic squaring.
+  if (/^[a-zA-Z]$/.test(variable) && !/^[eEiI]$/.test(variable)) {
+    const key = (source:string)=>realLimitKey(source);
+    const v=variable;
+    for(const [side,target] of [[leftAlgebrite,rightAlgebrite],[rightAlgebrite,leftAlgebrite]]){
+      const actual=key(side);
+      if(actual===key("ln("+v+")/ln("+v+")")&&key(target)==="1"){
+        return {truth:"identity",nonunitPositiveDomainIdentity:true,solutionsAlgebrite:[],steps:[...steps,
+          {id:"log-base-domain",latex:v+">0,\\quad "+v+"\\ne1",explanation:"El argumento y la base deben ser positivos y la base distinta de uno. En ese dominio, logaritmo de la base vale uno."},
+          {id:"solutions",latex:"(0,1)\\cup(1,\\infty)",explanation:"Conjunto completo de soluciones reales; no se incluyen cero, negativos ni uno."}]};
+      }
+      if(actual===key("ln("+v+")/ln("+v+")")&&key(target)!==null&&/^(?:[0-9]{1,6}|neg\([0-9]{1,6}\))$/.test(key(target)!)&&key(target)!=="1"){
+        return {truth:"contradiction",solutionsAlgebrite:[],steps:[...steps,
+          {id:"log-base-domain",latex:v+">0,\\quad "+v+"\\ne1",explanation:"En su dominio, el logaritmo de la propia base vale uno y nunca otro entero."},
+          {id:"solutions",latex:"\\varnothing",explanation:"No se satisface el objetivo entero distinto de uno."}]};
+      }
+      if(actual===null)continue;
+      for(const fn of ["sqrt","ln"]){
+        const template=key(fn+"("+v+"-sciLower)+"+fn+"(sciUpper-"+v+")");
+        const reversed=key(fn+"(sciUpper-"+v+")+"+fn+"("+v+"-sciLower)");
+        for(const [pattern,rev] of [[template,false],[reversed,true]] as const){
+          if(!pattern)continue;
+          const escaped=pattern.replace(/[.*+?^$()|[\]\\{}]/g,ch=>"\\"+ch).replace(/sci(?:Lower|Upper)/g,"([0-9]{1,6})");
+          const match=actual.match(new RegExp("^"+escaped+"$"));
+          if(!match)continue;
+          const lo=Number(match[rev?2:1]),hi=Number(match[rev?1:2]);
+          // Equal closed radical endpoints leave exactly one possible real
+          // input. Evaluate the target only for an explicit integer.
+          if(fn==="sqrt"&&lo===hi){
+            const k=key(target);
+            if(k!==null&&/^(?:[0-9]{1,6}|neg\([0-9]{1,6}\))$/.test(k)){
+              const roots=k==="0"?[String(lo)]:[];
+              return {solutionsAlgebrite:roots,...(roots.length?{}:{truth:"contradiction" as const}),steps:[...steps,
+                {id:"singleton-real-domain",latex:v+"="+lo,explanation:"El dominio cerrado común contiene un solo punto; allí ambas raíces son cero."},
+                {id:"solutions",latex:roots.length?v+"="+lo:"\\varnothing",explanation:"Se compara el valor exacto cero con el objetivo entero original."}]};
+            }
+          }
+          if(lo>hi||(fn==="ln"&&lo===hi)){
+            const relation=fn==="ln"?">":"\\ge",opposite=fn==="ln"?"<":"\\le";
+            return {truth:"contradiction",solutionsAlgebrite:[],steps:[...steps,
+              {id:"empty-real-domain",latex:v+relation+lo+",\\quad "+v+opposite+hi,explanation:"Las restricciones de los dos argumentos no tienen intersección real."},
+              {id:"solutions",latex:"\\varnothing",explanation:"El dominio original es vacío antes de resolver la igualdad."}]};
+          }
+        }
+      }
+    }
+  }
 
   const logarithm = solveAffineLogEquation(leftAlgebrite, rightAlgebrite, variable);
   if (logarithm !== null) return { ...logarithm, steps: [...steps, ...logarithm.steps] };

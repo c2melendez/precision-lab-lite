@@ -131,6 +131,10 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
     if (!Number.isFinite(point)) {
       throw { code: ErrorCode.DOMAIN_ERROR, message: "El punto debe ser real y finito." } as AppError;
     }
+    if (order === 1 && point === 0 &&
+        realLimitKey(operand) === realLimitKey("abs("+variable+")")) {
+      throw { code: ErrorCode.DOMAIN_ERROR, message: "La derivada no existe en cero: las pendientes laterales del valor absoluto son -1 y +1." } as AppError;
+    }
     const originalValue = compileNumeric(rewriteReciprocalFunctions(operand),variable)(point);
     const slope = compileNumeric(result,variable)(point);
     if (!Number.isFinite(originalValue) || !Number.isFinite(slope)) {
@@ -266,6 +270,14 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("0")&&same("(@-ln(1+@))/@^2"))return answer("\\frac{1}{2}","Taylor: ln(1+x)=x-x²/2+O(x³).");
   if(at("0","right")&&same("ln(@)"))return answer("-\\infty","El logaritmo real decrece sin cota cuando x→0 por la derecha.");
   if(at("0")&&same("ln(abs(@))"))return answer("-\\infty","|x|→0 por valores positivos en ambos lados.");
+  if(at("0")&&same("1/ln(abs(@))"))return answer("0","El logaritmo de |x| tiende a −∞ por ambos lados; su recíproco tiende a cero.");
+  if(at("0")&&(same("e^(1/@)")||family("e^(sciCoefficient/@)"))){
+    if(dir==="left")return answer("0","a/x→−∞ por la izquierda, a>0.");
+    if(dir==="right")return answer("+\\infty","a/x→+∞ por la derecha, a>0.");
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: laterales izquierdo 0 y derecho +∞."} as AppError;
+  }
+  if((at("oo")||at("-oo"))&&(same("sin(@)")||same("cos(@)")))
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: oscilación persistente."} as AppError;
   if(at("oo")&&(same("ln(@)/@")||same("ln(@)/sqrt(@)")||family("ln(@)/@^sciPower")))return answer("0","Toda potencia positiva domina al logaritmo en +∞.");
   if(at("0","right")&&(same("@*ln(@)")||family("@^sciPower*ln(@)")))return answer("0","Con t=-ln(x)→∞, t exp(-k t)→0 para k>0.");
   if(at("0")&&same("1/@-1/ln(1+@)"))return answer("-\\frac{1}{2}","Por Taylor, 1/ln(1+x)=1/x+1/2+O(x).");
