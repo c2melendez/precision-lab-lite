@@ -25,9 +25,9 @@ class SourceCensusTests(unittest.TestCase):
             self.assertEqual(sum(r["source_cases"] for r in matrix["source_families"].values()),
                              matrix["candidate_case_rows"])
         ler=result["matrices"]["LER"]
-        self.assertEqual(ler["declared_native_witnesses"],462)
-        self.assertEqual(ler["without_declared_witness"],78)
-        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),462)
+        self.assertEqual(ler["declared_native_witnesses"],469)
+        self.assertEqual(ler["without_declared_witness"],71)
+        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),469)
         self.assertTrue(all(f["contractual_accepted"] is None for f in ler["source_families"].values()))
         self.assertEqual(ler["source_families"]["LM-V"]["declared_native_witnesses"],0)
         self.assertIsNone(result["local_authority_inventory"]["contractual_scope_complete"])
@@ -61,8 +61,8 @@ class SourceCensusTests(unittest.TestCase):
         ler=result["matrices"]["LER"]
         q=ler["unmapped_native_work_queue"]
         ids=[r["id"] for r in q["rows"]]
-        self.assertEqual(len(ids),78)
-        self.assertEqual(len(set(ids)),78)
+        self.assertEqual(len(ids),71)
+        self.assertEqual(len(set(ids)),71)
         self.assertFalse(set(ids)&mapped_ler_ids(LER_MANIFEST))
         self.assertTrue({"DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"} <= mapped_ler_ids(LER_MANIFEST))
         self.assertTrue({f"IT-{family}-{n:02d}" for family,limit in (("L",12),("E",15),("R",15)) for n in range(1,limit+1)} <= mapped_ler_ids(LER_MANIFEST))
@@ -80,6 +80,11 @@ class SourceCensusTests(unittest.TestCase):
         self.assertEqual(len(new_ids),13)
         self.assertTrue(new_ids<=mapped_ler_ids(LER_MANIFEST))
         self.assertFalse(new_ids&set(ids))
+        series=set(["SP-12","SP-13","SP-14","SP-15","SP-16","SP-17","SP-18"])
+        self.assertEqual(len(series),7)
+        self.assertTrue(series<=mapped_ler_ids(LER_MANIFEST))
+        self.assertFalse(series&set(ids))
+        self.assertIn("SP-19",ids)
         self.assertIn("CL-09",ids)
         self.assertEqual(len(ids)+len(mapped_ler_ids(LER_MANIFEST)),540)
         self.assertEqual(q["count"],ler["without_declared_witness"])
