@@ -201,10 +201,16 @@ def observations(xml, ids, matrix='MV153'):
         status = ("FAIL_OBSERVED" if case.find("failure") is not None or case.find("error") is not None
                   else "SKIPPED_OBSERVED" if case.find("skipped") is not None
                   else "TEST_OK_OBSERVED")
+        # A source-declared non-elementary outcome is a separate reviewable
+        # negative witness, never an elementary primitive or automatic PASS.
+        source_declared = "[source-declared-non-elementary]" in leaf
+        if source_declared and not (matrix == "LER" and matches in ({"IT-S-06"},{"IT-S-07"}) and
+                case.get("classname","").replace("\\\\","/") in ("tests/lerFinalLimitsSpecial.audit.test.ts","lerFinalLimitsSpecial.audit.test.ts")):
+            matches = set()
         # Only explicit capability-negative naming is classified as such.
         # Required domain rejection is a different, valid contract witness.
         role = ("capability_negative" if re.search(r"\[capability-negative\]|capability_unsupported", leaf, re.I)
-                else "contract_negative" if re.search(r"domain[_ ]error|out[_ -]of[_ -]domain|outside the real domain", leaf, re.I)
+                else "contract_negative" if source_declared and matches or re.search(r"domain[_ ]error|out[_ -]of[_ -]domain|outside the real domain", leaf, re.I)
                 else "unclassified")
         if matrix in ("TR324", "LER") and role == "capability_negative" and status == "TEST_OK_OBSERVED":
             status = "CAPABILITY_NEGATIVE_OBSERVED"
