@@ -23,6 +23,8 @@ import {
 import { realLimitKey } from "../realExpressionKey";
 import { conditionalRealLimit } from "./conditionalRealLimit";
 export { conditionalRealDerivative, type ConditionalDerivativeRequest, type DerivativeAssumptions, type ConditionalDerivativeResult } from "./conditionalRealDerivative";
+export { calcRealPlaneLimit, calcPositiveIntegerLimit } from "./realPlaneLimit";
+import { specialRealPrimitive } from "./specialRealPrimitive";
 import { realDefiniteEndpoint } from "./realDefiniteEndpoint";
 import { conditionalDefiniteIntegral, type DefiniteIntegralAssumptions } from "./conditionalDefiniteIntegral";
 import { assertInverseHyperbolicIntegralDomain, inverseHyperbolicEndpointIntegral } from "./itHiDomainGuards";
@@ -939,6 +941,8 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
   const operand = operandOf(exprAlgebrite, ["integral"]);
   assertNoBareFunction(operand, variable);
   exprAlgebrite = rewriteReciprocalFunctions(operand);
+  const namedSpecial = specialRealPrimitive(exprAlgebrite,variable);
+  if(namedSpecial!==null)return namedSpecial;
   // The native CAS can omit abs in log(1+log(x)); structural equality
   // preserves the original reciprocal on both real components without
   // depending on a CAS simplification of ln versus log.
