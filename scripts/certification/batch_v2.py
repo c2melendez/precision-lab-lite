@@ -203,9 +203,15 @@ def observations(xml, ids, matrix='MV153'):
                   else "TEST_OK_OBSERVED")
         # A source-declared non-elementary outcome is a separate reviewable
         # negative witness, never an elementary primitive or automatic PASS.
+        classname = case.get("classname","").replace("\\","/")
+        special_suite = classname in ("tests/lerFinalLimitsSpecial.audit.test.ts","lerFinalLimitsSpecial.audit.test.ts")
+        worker_channel = "[worker-channel]" in leaf
+        if worker_channel and not (matrix == "LER" and special_suite and
+                len(matches)==1 and matches <= {f"IT-S-{n:02d}" for n in range(1,8)}):
+            matches = set()
         source_declared = "[source-declared-non-elementary]" in leaf
         if source_declared and not (matrix == "LER" and matches in ({"IT-S-06"},{"IT-S-07"}) and
-                case.get("classname","").replace("\\\\","/") in ("tests/lerFinalLimitsSpecial.audit.test.ts","lerFinalLimitsSpecial.audit.test.ts")):
+                special_suite):
             matches = set()
         # Only explicit capability-negative naming is classified as such.
         # Required domain rejection is a different, valid contract witness.
@@ -218,7 +224,7 @@ def observations(xml, ids, matrix='MV153'):
         if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
         if matrix == "LER" and matches:
-            item["channel"] = "native_engine_call"
+            item["channel"] = "native_worker_call" if worker_channel else "native_engine_call"
             item["layer"] = "engine"
             item["oracle_scope"] = "reviewed_test_assertions_not_adjudicated"
         if len(matches)==1 and next(iter(matches)) in mapped:
