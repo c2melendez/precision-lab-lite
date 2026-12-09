@@ -1,0 +1,43 @@
+name: SCI LER IT-S native browser diagnostic
+on:
+  push:
+    branches: [sci/ler-it-s-native-ui-20261209]
+    paths:
+      - 'e2e/ler-it-s-native.spec.ts'
+      - '.github/workflows/sci-ler-it-s-native-ui.yml'
+      - 'src/**'
+  pull_request:
+    paths:
+      - 'e2e/ler-it-s-native.spec.ts'
+      - '.github/workflows/sci-ler-it-s-native-ui.yml'
+permissions:
+  contents: read
+jobs:
+  literal-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked app dependencies
+        run: npm ci
+      - name: Install existing pinned Playwright runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.63.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Execute native UI and real Worker on three viewports
+        run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-it-s-ui.xml npx playwright test e2e/ler-it-s-native.spec.ts --retries=0 --reporter=list,junit
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ler-it-s-native-ui-diagnostic
+          path: |
+            ler-it-s-ui.xml
+            test-results/
+          if-no-files-found: error
+          retention-days: 14
