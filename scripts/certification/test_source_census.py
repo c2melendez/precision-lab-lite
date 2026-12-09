@@ -25,9 +25,9 @@ class SourceCensusTests(unittest.TestCase):
             self.assertEqual(sum(r["source_cases"] for r in matrix["source_families"].values()),
                              matrix["candidate_case_rows"])
         ler=result["matrices"]["LER"]
-        self.assertEqual(ler["declared_native_witnesses"],497)
-        self.assertEqual(ler["without_declared_witness"],43)
-        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),497)
+        self.assertEqual(ler["declared_native_witnesses"],509)
+        self.assertEqual(ler["without_declared_witness"],31)
+        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),509)
         self.assertTrue(all(f["contractual_accepted"] is None for f in ler["source_families"].values()))
         self.assertEqual(ler["source_families"]["LM-V"]["declared_native_witnesses"],0)
         self.assertIsNone(result["local_authority_inventory"]["contractual_scope_complete"])
@@ -61,8 +61,8 @@ class SourceCensusTests(unittest.TestCase):
         ler=result["matrices"]["LER"]
         q=ler["unmapped_native_work_queue"]
         ids=[r["id"] for r in q["rows"]]
-        self.assertEqual(len(ids),43)
-        self.assertEqual(len(set(ids)),43)
+        self.assertEqual(len(ids),31)
+        self.assertEqual(len(set(ids)),31)
         self.assertFalse(set(ids)&mapped_ler_ids(LER_MANIFEST))
         self.assertTrue({"DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"} <= mapped_ler_ids(LER_MANIFEST))
         self.assertTrue({f"IT-{family}-{n:02d}" for family,limit in (("L",12),("E",15),("R",15)) for n in range(1,limit+1)} <= mapped_ler_ids(LER_MANIFEST))
@@ -93,7 +93,11 @@ class SourceCensusTests(unittest.TestCase):
         self.assertEqual(len(domains),14)
         self.assertTrue(domains<=mapped_ler_ids(LER_MANIFEST))
         self.assertFalse(any(i.startswith("CL-") for i in ids))
-        self.assertIn("RN-01",ids)
+        robust=set(["RN-01","RN-02","RN-03","RN-04","RN-05","RN-06","RN-07","RN-08","RN-09","RN-10","RN-11","RN-12"])
+        self.assertEqual(len(robust),12)
+        self.assertTrue(robust<=mapped_ler_ids(LER_MANIFEST))
+        self.assertFalse(any(i.startswith("RN-") for i in ids))
+        self.assertIn("DV-E-11",ids)
         self.assertEqual(len(ids)+len(mapped_ler_ids(LER_MANIFEST)),540)
         self.assertEqual(q["count"],ler["without_declared_witness"])
         self.assertEqual(q["source_sha256"],ler["source_sha256"])

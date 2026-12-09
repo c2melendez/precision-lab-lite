@@ -68,6 +68,7 @@ def ler_ids(prefix, count, excluded=()):
     return [f"{prefix}-{i:02d}" for i in range(1,count+1) if i not in excluded]
 
 LER_MANIFEST = {
+    "tests/lerRobustScalar.audit.test.ts": ["RN-01","RN-02","RN-03","RN-04","RN-05","RN-06","RN-07","RN-08","RN-09","RN-10","RN-11","RN-12"],
     "tests/lerDomainResidual.audit.test.ts": ["CL-09","CL-10","CL-11","CL-12","CL-13","CL-14","CL-15","CL-16","CL-17","CL-18","CL-19","CL-20","CL-21","CL-22"],
     "tests/lerRealIdentityTaylor.audit.test.ts": ["SP-01","SP-02","SP-03","SP-04","SP-05","SP-06","SP-07","SP-08","SP-09","SP-10","SP-11","SP-19","SP-20","SP-21"],
     "tests/lerInfiniteSeries.audit.test.ts": ["SP-12","SP-13","SP-14","SP-15","SP-16","SP-17","SP-18"],
