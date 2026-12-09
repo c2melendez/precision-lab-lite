@@ -121,8 +121,10 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
   // no generic simplification of absolute values or complex branches.
   const absLog = order === 1 && /^[A-Za-z]$/.test(variable) &&
     realLimitKey(operand) === realLimitKey("ln(abs("+variable+"))");
+  const directRealAbs = order === 1 && realPoint !== undefined &&
+    /^[A-Za-z]$/.test(variable) && realLimitKey(operand) === realLimitKey("abs("+variable+")");
   const quadraticLogRoot = order === 1 ? positiveQuadraticLogRootDerivative(operand,variable) : null;
-  const result = absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
+  const result = directRealAbs ? "sgn("+variable+")" : absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
   let resultLatex = toLatex(result);
   if (realPoint !== undefined) {
     // Explicit real-valued derivative-at-point channel. Symbolic and complex
@@ -130,6 +132,10 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
     const point = compileNumeric(realPoint,"__no_var__")(0);
     if (!Number.isFinite(point)) {
       throw { code: ErrorCode.DOMAIN_ERROR, message: "El punto debe ser real y finito." } as AppError;
+    }
+    if (order === 1 && point === 0 &&
+        realLimitKey(operand) === realLimitKey("abs("+variable+")")) {
+      throw { code: ErrorCode.DOMAIN_ERROR, message: "La derivada no existe en cero: las pendientes laterales del valor absoluto son -1 y +1." } as AppError;
     }
     const originalValue = compileNumeric(rewriteReciprocalFunctions(operand),variable)(point);
     const slope = compileNumeric(result,variable)(point);
@@ -146,7 +152,9 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
       const numerator = (whole+fraction).replace(/^0+(?=\d)/,"");
       exactPoint = "("+(sign==="-"?"-":"")+numerator+"/1"+"0".repeat(fraction.length)+")";
     }
-    resultLatex = toLatex(substituteExact(result,variable,exactPoint));
+    // For a real nonzero input the derivative of |x| is exactly its sign.
+    // The explicit zero guard above prevents treating the cusp as sgn(0).
+    resultLatex = directRealAbs ? String(Math.sign(point)) : toLatex(substituteExact(result,variable,exactPoint));
   }
   return {
     resultLatex,
@@ -266,6 +274,14 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("0")&&same("(@-ln(1+@))/@^2"))return answer("\\frac{1}{2}","Taylor: ln(1+x)=x-x²/2+O(x³).");
   if(at("0","right")&&same("ln(@)"))return answer("-\\infty","El logaritmo real decrece sin cota cuando x→0 por la derecha.");
   if(at("0")&&same("ln(abs(@))"))return answer("-\\infty","|x|→0 por valores positivos en ambos lados.");
+  if(at("0")&&same("1/ln(abs(@))"))return answer("0","El logaritmo de |x| tiende a −∞ por ambos lados; su recíproco tiende a cero.");
+  if(at("0")&&(same("e^(1/@)")||family("e^(sciCoefficient/@)"))){
+    if(dir==="left")return answer("0","a/x→−∞ por la izquierda, a>0.");
+    if(dir==="right")return answer("+\\infty","a/x→+∞ por la derecha, a>0.");
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: laterales izquierdo 0 y derecho +∞."} as AppError;
+  }
+  if((at("oo")||at("-oo"))&&(same("sin(@)")||same("cos(@)")))
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: oscilación persistente."} as AppError;
   if(at("oo")&&(same("ln(@)/@")||same("ln(@)/sqrt(@)")||family("ln(@)/@^sciPower")))return answer("0","Toda potencia positiva domina al logaritmo en +∞.");
   if(at("0","right")&&(same("@*ln(@)")||family("@^sciPower*ln(@)")))return answer("0","Con t=-ln(x)→∞, t exp(-k t)→0 para k>0.");
   if(at("0")&&same("1/@-1/ln(1+@)"))return answer("-\\frac{1}{2}","Por Taylor, 1/ln(1+x)=1/x+1/2+O(x).");

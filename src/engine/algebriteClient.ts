@@ -1,6 +1,7 @@
 import { realLimitKey } from "./realExpressionKey";
 import { verifyFactorResult } from "./polynomialFactorZ";
 import { simplifyExpLogResult } from "./expLogSimplify";
+import { infiniteSeries } from "./infiniteSeries";
 import { rewriteInverseTrigComposition } from "./inverseTrigComposition";
 import { simplifyLogResult } from "./logSimplify";
 import { rationalizeUnitConjugate } from "./radicalRationalize";
@@ -52,6 +53,8 @@ const MAY_NEED_FLOAT = /\b(sinh|cosh|tanh|asinh|acosh|atanh|sign)\(/;
 export function evaluate(expressionLatex: string): string {
   try {
     assertExpressionLength(expressionLatex);
+    const series=infiniteSeries(expressionLatex);
+    if(series!==null)return series.value;
     // Algebrite truncates float(decimal-literal) to its display precision.
     // Preserve an already computed finite literal exactly for numerical-root
     // verification and downstream rendering.
@@ -1130,6 +1133,8 @@ export function simplifyExpression(expressionAlgebrite: string): string {
   }
 }
 
+export { simplifyRealIdentity as simplifyRealExpression, type RealIdentityAssumptions, type RealIdentityResult } from "./realIdentity";
+export { taylorPolynomial, type TaylorPolynomialResult } from "./taylorPolynomial";
 export { ErrorCode };
 
 

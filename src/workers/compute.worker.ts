@@ -22,6 +22,7 @@ import { trySymbolicBinomialPair } from "../engine/binomial";
 import { tryPermutationAlias } from "../engine/permutationAlias";
 import { tryFiniteProduct } from "../engine/product";
 import { validateFiniteSumRange, trySymbolicIdentitySum } from "../engine/sum";
+import { infiniteSeries } from "../engine/infiniteSeries";
 import { tryCbrtSign } from "../engine/cbrtSign";
 import { solveLinearInequalitySystem } from "../engine/stepEngine/linearInequalitySystem";
 import type { InequalityOperator } from "../engine/parsing/inequalitySplit";
@@ -397,11 +398,11 @@ function handleSolveAlgebra(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, nonunitPositiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: positiveDomainIdentity ? `${variable}\\in(0,\\infty)` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: nonunitPositiveDomainIdentity ? `${variable}\\in(0,1)\\cup(1,\\infty)` : positiveDomainIdentity ? `${variable}\\in(0,\\infty)` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
@@ -447,11 +448,11 @@ function handleConstrainedEquation(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, nonunitPositiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: positiveDomainIdentity ? `${variable}>0,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: nonunitPositiveDomainIdentity ? `${variable}>0,\\quad ${variable}\\ne1,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : positiveDomainIdentity ? `${variable}>0,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
@@ -851,6 +852,12 @@ function handleEvaluate(expr: string, requestId: string): MathResult {
       };
     }
 
+    const infinite=infiniteSeries(expr);
+    if(infinite!==null){
+      const latex=toLatex(infinite.value);
+      return {success:true,resultLatex:latex,steps:[{id:"series",latex,explanation:infinite.reason}],
+        hasDetailedSteps:true,confidence:"SYMBOLIC",requestId};
+    }
     const symbolicSum = trySymbolicIdentitySum(expr);
     if (symbolicSum !== null) {
       return {
