@@ -132,6 +132,66 @@ function reciprocalSineRealContradiction(
   };
 }
 
+/** Reduces parser-normalized sec(x)=c / csc(x)=c with a rational |c|>=1
+ * to cos(x)=1/c / sin(x)=1/c, solved by the existing route. Used only as a
+ * last resort before reporting an unsupported equation; every candidate is
+ * verified numerically against the original reciprocal equation. */
+function reciprocalTrigReduction(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  for (const [base, name] of [["cos", "sec"], ["sin", "csc"]] as const) {
+    const reciprocal = `(1/${base}(${variable}))`;
+    const constant = compactLeft === reciprocal ? compactRight :
+      compactRight === reciprocal ? compactLeft : null;
+    if (constant === null) continue;
+    const rational = /^\(?(-?)\(?(\d{1,4})(?:\/(\d{1,4}))?\)?\)?$/.exec(constant);
+    if (!rational) return null;
+    const sign = rational[1];
+    const numerator = Number(rational[2]);
+    const denominator = rational[3] === undefined ? 1 : Number(rational[3]);
+    if (numerator === 0 || denominator === 0 || numerator < denominator) return null;
+    const target = (sign === "-" ? -1 : 1) * numerator / denominator;
+    const inverse = numerator === 1 && denominator === 1 ? `${sign}1` :
+      denominator === 1 ? `${sign}1/${numerator}` : `${sign}${denominator}/${numerator}`;
+    let reduced: AlgebraSolveResult;
+    try {
+      reduced = solveAlgebra(`${base}(${variable})`, inverse, variable);
+    } catch {
+      return null;
+    }
+    if (reduced.truth !== undefined || reduced.approximate || reduced.solutionsAlgebrite.length === 0) return null;
+    const fn = base === "cos" ? Math.cos : Math.sin;
+    const verified = reduced.solutionsAlgebrite.every((root) => {
+      let value: number;
+      try {
+        value = Number(evaluate(`float(${root})`).trim().replace(/\.\.\.$/, ""));
+      } catch {
+        return false;
+      }
+      // The CAS float printer keeps six decimals; compare on the bounded
+      // cos/sin side, whose derivative is at most 1.
+      return Number.isFinite(value) && Math.abs(fn(value) - 1 / target) < 1e-5;
+    });
+    if (!verified) return null;
+    return {
+      steps: [
+        {
+          id: `trigonometric-${name}-reciprocal-reduction`,
+          latex: `${base === "cos" ? "\\cos" : "\\sin"}(${variable})=${inverse}`,
+          explanation: `Se usa ${name}(x)=1/${base}(x), por lo que ${base}(x)=1/c. Cada raíz se verifica en la ecuación recíproca original.`,
+        },
+        ...reduced.steps.filter((step) => step.id !== "original"),
+      ],
+      solutionsAlgebrite: reduced.solutionsAlgebrite,
+    };
+  }
+  return null;
+}
+
 export function solveAlgebra(
   leftAlgebrite: string,
   rightAlgebrite: string,
@@ -581,6 +641,8 @@ export function solveAlgebra(
   try {
     solutions = linearSolution === null ? solveEquation(standardForm, variable) : [linearSolution];
   } catch {
+    const reciprocal = reciprocalTrigReduction(leftAlgebrite, rightAlgebrite, variable);
+    if (reciprocal !== null) return { ...reciprocal, steps: [...steps, ...reciprocal.steps] };
     throw { code: ErrorCode.UNSUPPORTED_OPERATION, message: `No se encontró una solución algebraica para "${variable}".` } as AppError;
   }
 
