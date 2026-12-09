@@ -118,7 +118,7 @@ class BatchV2Tests(unittest.TestCase):
     def test_ler_manifest_limits_scope_and_rejects_duplicates(self):
         from batch_v2 import LER_MANIFEST
         rows,_=ler_fixture(ROOT)
-        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),509)
+        self.assertEqual(sum(len(ids) for ids in LER_MANIFEST.values()),540)
         xml="""<testsuite>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-04: native witness"/>
         <testcase classname="tests/logExpEcL04to08.audit.test.ts" name="group &gt; EC-L-06: wrong suite"/>
@@ -146,6 +146,34 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(len(result["mapping_sha256"]),64)
         self.assertEqual(result["certification_pass_count"],0)
         self.assertEqual(len(result["unmapped_tests"]),4)
+
+    def test_ler_final_families_exact_scope_and_capability_negative(self):
+        from batch_v2 import LER_MANIFEST
+        suites = {
+            "tests/lerFinalDerivatives.audit.test.ts": ["DV-E-11","DV-E-12","DV-L-14","DV-M-11","DV-M-12","DV-M-13","DV-M-14","DV-M-15","DV-R-09","DV-R-10","DV-R-11","DV-R-12","DV-R-13"],
+            "tests/lerFinalLimitsSpecial.audit.test.ts": ["IT-S-01","IT-S-02","IT-S-03","IT-S-04","IT-S-05","IT-S-06","IT-S-07","LM-M-12","LM-M-13","LM-V-01","LM-V-02","LM-V-03","LM-V-04","LM-V-05","LM-V-06","LM-V-07","LM-V-08","LM-V-09"],
+        }
+        ids = [i for group in suites.values() for i in group]
+        self.assertEqual(len(set(ids)),31)
+        for suite, group in suites.items():
+            self.assertEqual(set(LER_MANIFEST[suite]),set(group))
+        xml = "<testsuite>"
+        for suite, group in suites.items():
+            for i in group:
+                marker = " [capability-negative]" if i in ("IT-S-06","IT-S-07") else ""
+                xml += f'<testcase classname="{suite}" name="{i}: native witness{marker}"/>'
+        xml += '<testcase classname="tests/lerFinalDerivatives.audit.test.ts" name="LM-V-01: wrong suite"/>'
+        xml += '<testcase classname="unreviewed/lerFinalLimitsSpecial.audit.test.ts" name="IT-S-01: wrong directory"/>'
+        xml += '<testcase classname="tests/lerFinalLimitsSpecial.audit.test.ts" name="RN-01: outside manifest"/></testsuite>'
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"; path.write_text(xml)
+            mapped,other=observations(path,ids+["RN-01"],"LER")
+        self.assertEqual(len(other),3)
+        self.assertEqual(row_state(mapped["RN-01"]),"REVIEW_NO_MAPPED_TEST")
+        for i in ids:
+            expected="REVIEW_CAPABILITY_NEGATIVE" if i in ("IT-S-06","IT-S-07") else "REVIEW_TEST_OK"
+            self.assertEqual(row_state(mapped[i]),expected)
+            self.assertEqual(mapped[i][0]["channel"],"native_engine_call")
 
     def test_tr324_rejects_conflicting_single_case_identity(self):
         xml="""<testsuite>
