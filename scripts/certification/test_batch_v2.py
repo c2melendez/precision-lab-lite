@@ -175,6 +175,27 @@ class BatchV2Tests(unittest.TestCase):
             self.assertEqual(row_state(mapped[i]),expected)
             self.assertEqual(mapped[i][0]["channel"],"native_engine_call")
 
+    def test_ler_source_declared_non_elementary_is_scoped_not_pass(self):
+        xml="""<testsuite>
+        <testcase classname="tests/lerFinalLimitsSpecial.audit.test.ts" name="IT-S-06: [source-declared-non-elementary] declaration"/>
+        <testcase classname="tests/lerFinalLimitsSpecial.audit.test.ts" name="IT-S-07: [source-declared-non-elementary] declaration"/>
+        <testcase classname="tests/lerFinalLimitsSpecial.audit.test.ts" name="IT-S-01: [source-declared-non-elementary] invalid"/>
+        <testcase classname="unreviewed/lerFinalLimitsSpecial.audit.test.ts" name="IT-S-06: [source-declared-non-elementary] invalid"/>
+        <testcase classname="tests/lerFinalDerivatives.audit.test.ts" name="DV-E-11: [source-declared-non-elementary] invalid"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"; path.write_text(xml)
+            result=report(ROOT,path,"lite","sha","run","1",0,"LER")
+        by={r["id"]:r for r in result["rows"]}
+        for id_ in ("IT-S-06","IT-S-07"):
+            self.assertEqual(by[id_]["observation"],"REVIEW_TEST_OK")
+            self.assertEqual(by[id_]["tests"][0]["evidence_role"],"contract_negative")
+            self.assertEqual(by[id_]["certification"],"REVIEW")
+        for id_ in ("IT-S-01","DV-E-11"):
+            self.assertEqual(by[id_]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(len(result["unmapped_tests"]),3)
+        self.assertEqual(result["certification_pass_count"],0)
+
     def test_tr324_rejects_conflicting_single_case_identity(self):
         xml="""<testsuite>
         <testcase classname="tests.test_trigonometry_ev_d01" name="test_numeric[EV-D-02]"/>

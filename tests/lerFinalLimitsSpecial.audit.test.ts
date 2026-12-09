@@ -122,10 +122,26 @@ describe("LER special primitives and honest non-elementary outcomes",()=>{
      expect(Math.abs(w-oracle(x))).toBeLessThan(2e-7*Math.max(1,Math.abs(oracle(x))));
    }
  });
- for(const id of ["IT-S-06","IT-S-07"])it(id+": [capability-negative] no fabricated elementary primitive",()=>{
-   const p=parseExpression(literal(id),"RAD").algebrite;
+ it("IT-S-06: [source-declared-non-elementary] original self power and real domain",()=>{
+   const p=parseExpression(literal("IT-S-06"),"RAD").algebrite;
    expect(parseCalculusOperator(p)?.name).toBe("integral");
-   expect(rejection(()=>calcIndefiniteIntegral(p,"x"))).toMatchObject({code:ErrorCode.UNSUPPORTED_OPERATION,message:expect.stringMatching(/elemental/i)});
+   expect(rejection(()=>calcIndefiniteIntegral(p,"x"))).toMatchObject({code:ErrorCode.UNSUPPORTED_OPERATION,message:expect.stringMatching(/Sin forma cerrada elemental para x\^x en el dominio real continuo x>0; no se inventa una antiderivada/)});
+   const fn=compileNumeric(parseCalculusOperator(p)!.args[0],"x");
+   for(const x of [0.25,0.5,1,2,3])expect(fn(x)).toBeCloseTo(Math.exp(x*Math.log(x)),10);
+   expect(rejection(()=>calcIndefiniteIntegral("t^t","t"))).toMatchObject({message:expect.stringContaining("t^t en el dominio real continuo t>0")});
+ });
+ it("IT-S-07: [source-declared-non-elementary] original binomial criterion and real domain",()=>{
+   const p=parseExpression(literal("IT-S-07"),"RAD").algebrite;
+   expect(parseCalculusOperator(p)?.name).toBe("integral");
+   // Chebyshev criterion for x^m(a+b*x^n)^p: independently check
+   // none of p, (m+1)/n, p+(m+1)/n is integral for m=0,n=3,p=1/2.
+   const m=0,n=3,q=1/2;
+   expect([q,(m+1)/n,q+(m+1)/n].every(x=>!Number.isInteger(x))).toBe(true);
+   const fn=compileNumeric(parseCalculusOperator(p)!.args[0],"x");
+   for(const x of [-1,-0.5,0,1,2])expect(fn(x)).toBeCloseTo(Math.sqrt(1+x**3),10);
+   expect(Number.isFinite(fn(-2))).toBe(false);
+   expect(rejection(()=>calcIndefiniteIntegral(p,"x"))).toMatchObject({code:ErrorCode.UNSUPPORTED_OPERATION,message:expect.stringMatching(/Chebyshev.*p=1\/2.*1\/3.*5\/6.*Dominio real x≥-1.*primitiva en x>-1.*hipergeométrica/)});
+   expect(rejection(()=>calcIndefiniteIntegral("sqrt(1+t^3)","t"))).toMatchObject({message:expect.stringContaining("Dominio real t≥-1")});
  });
  it("changed operand and variable, ordinary primitive still works",()=>{
    expect(calcIndefiniteIntegral("exp(-t^2)","t").resultLatex).toContain("erf}(t)");
