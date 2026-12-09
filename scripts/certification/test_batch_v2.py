@@ -196,6 +196,33 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(len(result["unmapped_tests"]),3)
         self.assertEqual(result["certification_pass_count"],0)
 
+    def test_ler_worker_channel_is_exact_and_separate(self):
+        suite="tests/lerFinalLimitsSpecial.audit.test.ts"
+        xml=f"""<testsuite>
+        <testcase classname="{suite}" name="IT-S-01: exact engine"/>
+        <testcase classname="{suite}" name="IT-S-01: [worker-channel] exact response"/>
+        <testcase classname="{suite}" name="IT-S-06: [source-declared-non-elementary] engine diagnostic"/>
+        <testcase classname="{suite}" name="IT-S-06: [worker-channel] [source-declared-non-elementary] diagnostic"/>
+        <testcase classname="{suite}" name="IT-S-07: [worker-channel] failed"><failure/></testcase>
+        <testcase classname="{suite}" name="LM-V-01: [worker-channel] outside scope"/>
+        <testcase classname="unreviewed/lerFinalLimitsSpecial.audit.test.ts" name="IT-S-02: [worker-channel] invalid"/>
+        <testcase classname="tests/lerFinalDerivatives.audit.test.ts" name="DV-E-11: [worker-channel] wrong suite"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"; path.write_text(xml)
+            result=report(ROOT,path,"lite","sha","run","1",0,"LER")
+        by={r["id"]:r for r in result["rows"]}
+        for id_ in ("IT-S-01","IT-S-06"):
+            self.assertEqual(by[id_]["observation"],"REVIEW_TEST_OK")
+            self.assertEqual({x["channel"] for x in by[id_]["tests"]},{"native_engine_call","native_worker_call"})
+            self.assertEqual(by[id_]["certification"],"REVIEW")
+        self.assertTrue(all(x["evidence_role"]=="contract_negative" for x in by["IT-S-06"]["tests"]))
+        self.assertEqual(by["IT-S-07"]["observation"],"FAIL_OBSERVED")
+        for id_ in ("LM-V-01","IT-S-02","DV-E-11"):
+            self.assertEqual(by[id_]["observation"],"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(len(result["unmapped_tests"]),3)
+        self.assertEqual(result["certification_pass_count"],0)
+
     def test_tr324_rejects_conflicting_single_case_identity(self):
         xml="""<testsuite>
         <testcase classname="tests.test_trigonometry_ev_d01" name="test_numeric[EV-D-02]"/>
