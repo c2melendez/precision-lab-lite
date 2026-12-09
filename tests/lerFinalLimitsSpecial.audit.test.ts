@@ -1,4 +1,4 @@
-import {describe,it,expect} from "vitest";
+import {describe,it,expect,beforeAll,afterAll,vi} from "vitest";
 import {gunzipSync} from "node:zlib";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -146,5 +146,48 @@ describe("LER special primitives and honest non-elementary outcomes",()=>{
  it("changed operand and variable, ordinary primitive still works",()=>{
    expect(calcIndefiniteIntegral("exp(-t^2)","t").resultLatex).toContain("erf}(t)");
    expect(calcIndefiniteIntegral("t","t").resultLatex).not.toContain("erf");
+ });
+});
+
+describe("LER special primitives through the real Worker message handler",()=>{
+ const scope={postMessage:vi.fn(),onmessage:undefined as any};
+ beforeAll(async()=>{
+   vi.stubGlobal("self",scope);
+   await import("../src/workers/compute.worker");
+ });
+ afterAll(()=>vi.unstubAllGlobals());
+ function send(type:string,expressionAlgebrite:string,requestId:string){
+   scope.postMessage.mockClear();
+   scope.onmessage!({data:{type,expressionAlgebrite,variable:"x",requestId}});
+   expect(scope.postMessage).toHaveBeenCalledTimes(1);
+   const response=scope.postMessage.mock.calls[0][0];
+   expect(response.requestId).toBe(requestId);
+   return response;
+ }
+ const rows:[string,string,string][]=[
+  ["IT-S-01","\\frac{\\sqrt{\\pi}}{2}\\operatorname{erf}(x) + C","x\\in\\mathbb{R}"],
+  ["IT-S-02","\\operatorname{Si}(x) + C","x\\ne0"],
+  ["IT-S-03","\\operatorname{Ei}(x) + C","x\\ne0"],
+  ["IT-S-04","\\operatorname{li}(x) + C","x>0,\\quad x\\ne1"],
+  ["IT-S-05","\\sqrt{\\frac{\\pi}{2}}\\,S\\left(\\sqrt{\\frac{2}{\\pi}}x\\right) + C","x\\in\\mathbb{R}"],
+ ];
+ for(const [id,expected,domain] of rows)it(id+": [worker-channel] exact source response and domain",()=>{
+   const p=parseExpression(literal(id),"RAD").algebrite;
+   expect(parseCalculusOperator(p)?.name).toBe("integral");
+   const response=send("indefiniteIntegral",p,"worker-"+id);
+   expect(response).toMatchObject({success:true,resultLatex:expected,confidence:"SYMBOLIC",hasDetailedSteps:true});
+   expect(response.steps).toEqual(expect.arrayContaining([expect.objectContaining({id:"special-domain",latex:domain})]));
+ });
+ for(const [id,diagnostic] of [
+   ["IT-S-06","Sin forma cerrada elemental para x^x en el dominio real continuo x>0"],
+   ["IT-S-07","Dominio real x≥-1; primitiva en x>-1"],
+ ] as const)it(id+": [worker-channel] [source-declared-non-elementary] diagnostic without false result",()=>{
+   const p=parseExpression(literal(id),"RAD").algebrite;
+   expect(parseCalculusOperator(p)?.name).toBe("integral");
+   const response=send("indefiniteIntegral",p,"worker-"+id);
+   expect(response).toMatchObject({success:false,errorCode:ErrorCode.UNSUPPORTED_OPERATION,resultLatex:null,steps:[],hasDetailedSteps:false});
+   expect(response.errorMessage).toContain(diagnostic);
+   expect(response.errorMessage).toMatch(/no se inventa una/);
+   expect(send("evaluate","2+3","recovery-"+id)).toMatchObject({success:true,resultLatex:"5"});
  });
 });
