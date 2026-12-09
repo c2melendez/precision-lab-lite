@@ -174,9 +174,11 @@ describe("LER special primitives through the real Worker message handler",()=>{
  for(const [id,expected,domain] of rows)it(id+": [worker-channel] exact source response and domain",()=>{
    const p=parseExpression(literal(id),"RAD").algebrite;
    expect(parseCalculusOperator(p)?.name).toBe("integral");
-   const response=send("indefiniteIntegral",p,"worker-"+id);
-   expect(response).toMatchObject({success:true,resultLatex:expected,confidence:"SYMBOLIC",hasDetailedSteps:true});
-   expect(response.steps).toEqual(expect.arrayContaining([expect.objectContaining({id:"special-domain",latex:domain})]));
+   for(const route of ["indefiniteIntegral","evaluate"]){
+     const response=send(route,p,route+"-"+id);
+     expect(response).toMatchObject({success:true,resultLatex:expected,confidence:"SYMBOLIC",hasDetailedSteps:true});
+     expect(response.steps).toEqual(expect.arrayContaining([expect.objectContaining({id:"special-domain",latex:domain})]));
+   }
  });
  for(const [id,diagnostic] of [
    ["IT-S-06","Sin forma cerrada elemental para x^x en el dominio real continuo x>0"],
@@ -184,10 +186,23 @@ describe("LER special primitives through the real Worker message handler",()=>{
  ] as const)it(id+": [worker-channel] [source-declared-non-elementary] diagnostic without false result",()=>{
    const p=parseExpression(literal(id),"RAD").algebrite;
    expect(parseCalculusOperator(p)?.name).toBe("integral");
-   const response=send("indefiniteIntegral",p,"worker-"+id);
-   expect(response).toMatchObject({success:false,errorCode:ErrorCode.UNSUPPORTED_OPERATION,resultLatex:null,steps:[],hasDetailedSteps:false});
-   expect(response.errorMessage).toContain(diagnostic);
-   expect(response.errorMessage).toMatch(/no se inventa una/);
-   expect(send("evaluate","2+3","recovery-"+id)).toMatchObject({success:true,resultLatex:"5"});
+   for(const route of ["indefiniteIntegral","evaluate"]){
+     const response=send(route,p,route+"-"+id);
+     expect(response).toMatchObject({success:false,errorCode:ErrorCode.UNSUPPORTED_OPERATION,resultLatex:null,steps:[],hasDetailedSteps:false});
+     expect(response.errorMessage).toContain(diagnostic);
+     expect(response.errorMessage).toMatch(/no se inventa una/);
+     expect(send("evaluate","2+3","recovery-"+route+"-"+id)).toMatchObject({success:true,resultLatex:"5"});
+   }
  });
+ it("ordinary integral and alternate variable retain native semantics",()=>{
+   const p=parseExpression(String.raw`\int t\,dt`,"RAD").algebrite;
+   const ordinary=send("evaluate",p,"ordinary");
+   expect(ordinary.success).toBe(true);
+   expect(ordinary.resultLatex).not.toMatch(/erf|Si|Ei|Fresnel/);
+   expect(ordinary.steps.some((s:any)=>s.id==="special-domain")).toBe(false);
+   const other=send("evaluate","integral((exp(-t^2)),t)","alternate");
+   expect(other).toMatchObject({success:true,resultLatex:String.raw`\frac{\sqrt{\pi}}{2}\operatorname{erf}(t) + C`,hasDetailedSteps:true});
+   expect(other.steps).toEqual(expect.arrayContaining([expect.objectContaining({id:"special-domain",latex:String.raw`t\in\mathbb{R}`})]));
+ });
+
 });

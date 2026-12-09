@@ -26,6 +26,8 @@ jobs:
           cache: npm
       - name: Install locked app dependencies
         run: npm ci
+      - name: Run source-bound Worker and engine regressions
+        run: npm test -- tests/lerFinalLimitsSpecial.audit.test.ts
       - name: Install existing pinned Playwright runner
         run: npm install --no-save --package-lock=false @playwright/test@1.63.0
       - name: Install Chromium

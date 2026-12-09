@@ -30,6 +30,8 @@ import type { InequalityOperator } from "../engine/parsing/inequalitySplit";
 import { solveInequality, solveBoundedInequality } from "../engine/inequality";
 import { intersectLinearInequalities, type LinearConstraint } from "../engine/linearInequalityIntersection";
 import { solveAlgebra } from "../engine/stepEngine/algebra";
+import { parseCalculusOperator } from "../engine/stepEngine/calculusOperators";
+import { specialRealPrimitive } from "../engine/stepEngine/specialRealPrimitive";
 import {
   calcDerivative,
   calcLimit,
@@ -708,6 +710,15 @@ function absoluteRatioSignSteps(raw: string): MathResult["steps"] {
 
 function handleEvaluate(expr: string, requestId: string): MathResult {
   try {
+    // The scientific screen submits a complete integral via evaluate.
+    // Share the bounded special-primitive recognizer with CalculusMode.
+    // Unknown and ordinary integrals keep the established CAS route;
+    // never swallow the explicit non-elementary/domain diagnostic.
+    const call = parseCalculusOperator(expr);
+    if (call?.name === "integral") {
+      const special = specialRealPrimitive(call.args[0], call.args[1]);
+      if (special !== null) return runCalculus(requestId, expr, () => special);
+    }
     const stable=tryStableRealScalar(expr);
     if(stable!==null){
       return {success:true,resultLatex:stable.resultLatex,decimalApprox:stable.decimalApprox,
