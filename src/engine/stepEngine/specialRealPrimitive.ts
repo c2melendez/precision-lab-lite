@@ -28,8 +28,8 @@ export function specialRealPrimitive(source:string,v:string):CalculusResult|null
   if(same("sin(@^2)"))
     return done("\\sqrt{\\frac{\\pi}{2}}\\,S\\left(\\sqrt{\\frac{2}{\\pi}}"+v+"\\right)",all,"Fresnel normalizada S(z)=∫₀ᶻ sin(πt²/2)dt; la regla de la cadena recupera sin(x²).");
   if(same("@^@"))
-    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"Sin forma cerrada elemental identificada para x^x en x>0; no se inventa una antiderivada."} as AppError;
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:`Sin forma cerrada elemental para ${v}^${v} en el dominio real continuo ${v}>0; no se inventa una antiderivada.`} as AppError;
   if(same("sqrt(1+@^3)","(1+@^3)^(1/2)"))
-    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"Integral binomial no elemental por el criterio de Chebyshev: p=1/2, (m+1)/n=1/3, suma=5/6 no son enteros. Admite representación hipergeométrica; no se inventa una primitiva elemental."} as AppError;
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:`Integral binomial no elemental por el criterio de Chebyshev: p=1/2, (m+1)/n=1/3, suma=5/6 no son enteros. Dominio real ${v}≥-1; primitiva en ${v}>-1, con extensión continua al extremo. Admite representación hipergeométrica; no se inventa una primitiva elemental.`} as AppError;
   return null;
 }
