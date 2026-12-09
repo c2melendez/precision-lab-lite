@@ -122,7 +122,7 @@ describe("LER special primitives and honest non-elementary outcomes",()=>{
      expect(Math.abs(w-oracle(x))).toBeLessThan(2e-7*Math.max(1,Math.abs(oracle(x))));
    }
  });
- for(const id of ["IT-S-06","IT-S-07"])it(id+": no fabricated elementary primitive",()=>{
+ for(const id of ["IT-S-06","IT-S-07"])it(id+": [capability-negative] no fabricated elementary primitive",()=>{
    const p=parseExpression(literal(id),"RAD").algebrite;
    expect(parseCalculusOperator(p)?.name).toBe("integral");
    expect(rejection(()=>calcIndefiniteIntegral(p,"x"))).toMatchObject({code:ErrorCode.UNSUPPORTED_OPERATION,message:expect.stringMatching(/elemental/i)});
