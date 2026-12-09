@@ -248,7 +248,7 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("oo")&&(same("sin(@)/ln(@)")||same("cos(@)/ln(@)")))return answer("0","Acotación de seno/coseno y ln(x)→+∞.");
   if(at("0")){
     for(const a of [...new Set(expr.match(/[A-Za-z][A-Za-z0-9]*/g)??[])].filter(s=>/^[a-z]$/.test(s)&&s!==v&&!/^[ei]$/.test(s))){
-      if(same("(exp("+a+"+@)-exp("+a+"))/@","(exp(@+"+a+")-exp("+a+"))/@"))
+      if(same("(exp("+a+"+@)-exp("+a+"))/@")||same("(exp(@+"+a+")-exp("+a+"))/@"))
         return answer("e^{"+a+"}","Factorizar exp del parámetro constante; (exp(h)−1)/h→1 por ambos lados.");
     }
   }
