@@ -144,7 +144,12 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
   }
   const quadraticLogRoot = order === 1 ? positiveQuadraticLogRootDerivative(operand,variable) : null;
   const result = directRealAbs ? "sgn("+variable+")" : realAbsFamily ? variable+"/abs("+variable+")" : absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
-  let resultLatex = toLatex(result);
+  // Keep the real absolute derivative's denominator explicit in the
+  // reenterable LaTeX. CAS pretty printing of abs may emit unsupported
+  // control sequences; using the accepted operator grammar preserves x!=0.
+  let resultLatex = realAbsFamily && realPoint === undefined
+    ? "\\frac{"+variable+"}{\\operatorname{abs}("+variable+")}"
+    : toLatex(result);
   if (realPoint !== undefined) {
     // Explicit real-valued derivative-at-point channel. Symbolic and complex
     // algebra remain unchanged. A numeric check must succeed for both f and f'.
