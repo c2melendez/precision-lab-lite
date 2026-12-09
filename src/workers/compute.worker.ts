@@ -21,6 +21,7 @@ import { tryPlusMinus } from "../engine/plusMinus";
 import { trySymbolicBinomialPair } from "../engine/binomial";
 import { tryPermutationAlias } from "../engine/permutationAlias";
 import { tryFiniteProduct } from "../engine/product";
+import { tryStableRealScalar } from "../engine/stableRealScalar";
 import { validateFiniteSumRange, trySymbolicIdentitySum } from "../engine/sum";
 import { infiniteSeries } from "../engine/infiniteSeries";
 import { tryCbrtSign } from "../engine/cbrtSign";
@@ -707,6 +708,12 @@ function absoluteRatioSignSteps(raw: string): MathResult["steps"] {
 
 function handleEvaluate(expr: string, requestId: string): MathResult {
   try {
+    const stable=tryStableRealScalar(expr);
+    if(stable!==null){
+      return {success:true,resultLatex:stable.resultLatex,decimalApprox:stable.decimalApprox,
+        confidence:stable.confidence,steps:[{id:"stable-scalar",latex:stable.resultLatex,explanation:stable.reason}],
+        hasDetailedSteps:true,requestId};
+    }
     // S16 REG-005: un entero literal puede exceder Number.MAX_SAFE_INTEGER.
     // No debe pasar por conversiones numéricas de JS/Fraction.js ni por
     // una aproximación que lo corrompa silenciosamente. Para un literal
