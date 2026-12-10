@@ -31,3 +31,25 @@ describe('sec/csc reduction to cos/sin for rational |c|>=1',()=>{
     expect(solve('sec(x)=1/2').truth).toBe('contradiction');
   },30000);
 });
+
+describe('sec/csc reduction with exact radical constants',()=>{
+  it.each([
+    ['sec(x)=sqrt(2)',['1/4*pi','7/4*pi'],Math.cos,Math.SQRT2],
+    ['sec(x)=-sqrt(2)',['3/4*pi','5/4*pi'],Math.cos,-Math.SQRT2],
+    ['csc(x)=sqrt(2)',['1/4*pi','3/4*pi'],Math.sin,Math.SQRT2],
+    ['csc(x)=-sqrt(2)',['5/4*pi','7/4*pi'],Math.sin,-Math.SQRT2],
+    ['sec(x)=2/sqrt(3)',['1/6*pi','11/6*pi'],Math.cos,2/Math.sqrt(3)],
+    ['csc(x)=2*sqrt(3)/3',['1/3*pi','2/3*pi'],Math.sin,2*Math.sqrt(3)/3],
+  ] as const)('%s',(expr,roots,fn,target)=>{
+    const result=solve(expr);
+    expect(result.truth).toBeUndefined();
+    expect(result.solutionsAlgebrite).toEqual(roots);
+    for(const r of roots){
+      const x=Function('pi','return '+r)(Math.PI);
+      expect(1/fn(x)).toBeCloseTo(target,9);
+    }
+  },30000);
+  it('keeps |c|<1 radical constants as contradictions',()=>{
+    expect(solve('sec(x)=sqrt(2)/2').truth).toBe('contradiction');
+  },30000);
+});

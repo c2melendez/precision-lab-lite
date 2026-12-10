@@ -149,14 +149,29 @@ function reciprocalTrigReduction(
       compactRight === reciprocal ? compactLeft : null;
     if (constant === null) continue;
     const rational = /^\(?(-?)\(?(\d{1,4})(?:\/(\d{1,4}))?\)?\)?$/.exec(constant);
-    if (!rational) return null;
-    const sign = rational[1];
-    const numerator = Number(rational[2]);
-    const denominator = rational[3] === undefined ? 1 : Number(rational[3]);
-    if (numerator === 0 || denominator === 0 || numerator < denominator) return null;
-    const target = (sign === "-" ? -1 : 1) * numerator / denominator;
-    const inverse = numerator === 1 && denominator === 1 ? `${sign}1` :
-      denominator === 1 ? `${sign}1/${numerator}` : `${sign}${denominator}/${numerator}`;
+    let target: number;
+    let inverse: string;
+    if (rational) {
+      const sign = rational[1];
+      const numerator = Number(rational[2]);
+      const denominator = rational[3] === undefined ? 1 : Number(rational[3]);
+      if (numerator === 0 || denominator === 0 || numerator < denominator) return null;
+      target = (sign === "-" ? -1 : 1) * numerator / denominator;
+      inverse = numerator === 1 && denominator === 1 ? `${sign}1` :
+        denominator === 1 ? `${sign}1/${numerator}` : `${sign}${denominator}/${numerator}`;
+    } else {
+      // Exact algebraic constants built only from integers, sqrt and the four
+      // operations (e.g. sqrt(2), -sqrt(2), 2/sqrt(3)); no variables or calls.
+      if (constant.length > 40 || !/^[-+*/()\d]*(?:sqrt\(\d{1,4}\)[-+*/()\d]*)+$/.test(constant)) return null;
+      try {
+        target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
+        inverse = evaluate(`simplify(1/(${constant}))`).replace(/\s+/g, "");
+      } catch {
+        return null;
+      }
+      if (!Number.isFinite(target) || Math.abs(target) < 1 - 1e-12) return null;
+      if (/[a-z]/i.test(inverse.replace(/sqrt/g, ""))) return null;
+    }
     let reduced: AlgebraSolveResult;
     try {
       reduced = solveAlgebra(`${base}(${variable})`, inverse, variable);
