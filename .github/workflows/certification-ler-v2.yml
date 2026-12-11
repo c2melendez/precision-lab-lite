@@ -122,3 +122,76 @@ jobs:
             ${{ runner.temp }}/ler-adjudication-review.json
           if-no-files-found: error
           retention-days: 14
+
+  definite-integral-guard-comparison:
+    if: github.event_name == 'pull_request' && github.head_ref == 'sci/dep09-integrales-29-observaciones-20261207' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Compare the existing ID-R-03 test with adversarial outputs
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/ler-definite-guard"
+          mkdir -p "$out"
+          native=tests/lerDefiniteFinite.audit.test.ts
+          probe=tests/lerDefiniteFinite.guard-probe.audit.test.ts
+          trap 'rm -f "$probe"' EXIT
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          printf '%s\n' "$BASE" > "$out/base.txt"
+          git rev-parse HEAD > "$out/checkout.txt"
+          git show "$BASE:$native" > "$RUNNER_TEMP/ler-definite-prior.ts"
+          for kind in empty variable; do
+            for version in baseline candidate; do
+              source="$native"
+              if [ "$version" = baseline ]; then source="$RUNNER_TEMP/ler-definite-prior.ts"; fi
+              node - "$source" "$probe" "$kind" <<'JS'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+          const [source, probe, kind] = process.argv.slice(2);
+          const body = fs.readFileSync(source, "utf8");
+          const needle = "const value=result.resultLatex.trim();";
+          const substitute = JSON.stringify(kind === "empty" ? "" : "x");
+          assert.equal(body.split(needle).length, 2);
+          fs.writeFileSync(probe, body.replace(needle, 'const value = id === "ID-R-03" ? ' + substitute + ' : result.resultLatex.trim();'));
+          JS
+              exit_code=0
+              npx --no-install vitest run "$probe" -t ID-R-03 --reporter=json --outputFile="$out/$version-$kind.json" || exit_code=$?
+              if [ "$version" = candidate ]; then test "$exit_code" = 1; else test "$exit_code" = 0; fi
+            done
+          done
+          node - "$out" <<'JS'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+          const out = process.argv[2];
+          for (const [kind, expected] of [["empty", /not to be ''/], ["variable", /deeply equal/]]) {
+            const load = (version) => JSON.parse(fs.readFileSync(out + "/" + version + "-" + kind + ".json", "utf8"));
+            const before = load("baseline");
+            const after = load("candidate");
+            assert.equal(before.numPassedTests, 1);
+            assert.equal(before.numFailedTests, 0);
+            assert.equal(after.numPassedTests, 0);
+            assert.equal(after.numFailedTests, 1);
+            const failures = after.testResults.flatMap(suite => suite.assertionResults)
+              .filter(test => test.status === "failed");
+            assert.equal(failures.length, 1);
+            assert.match(failures[0].title, /^ID-R-03:/);
+            assert.match(failures[0].failureMessages[0], expected);
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lite-ler-definite-guard-comparison
+          path: ${{ runner.temp }}/ler-definite-guard/
+          if-no-files-found: error
+          retention-days: 14
