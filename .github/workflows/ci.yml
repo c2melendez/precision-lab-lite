@@ -77,3 +77,63 @@ jobs:
           path: dist
           if-no-files-found: ignore
           retention-days: 7
+
+  tr324-reciprocal-boundary:
+    if: github.event_name == 'pull_request' && github.head_ref == 'sci/tr324-exact-irrational-boundary-20261211' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BASE: 46ea83d4a0f5fca0705732505a6ea2789c9e133a
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compare the same boundary controls on the prior and corrected solver
+        run: |
+          out="$RUNNER_TEMP/tr324-boundary"
+          mkdir -p "$out"
+          file=src/engine/stepEngine/algebraSolveCore.ts
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          git rev-parse HEAD > "$out/checkout.txt"
+          printf '%s\n' "$BASE" > "$out/base.txt"
+          npx --no-install vitest run tests/reciprocal-irrational-boundary.test.ts --reporter=json --outputFile="$out/candidate.json"
+          cp "$file" "$out/solver.ts"
+          trap 'cp "$out/solver.ts" "$file"; rm -f "$out/solver.ts"' EXIT
+          git show "$BASE:$file" > "$file"
+          set +e
+          npx --no-install vitest run tests/reciprocal-irrational-boundary.test.ts --reporter=json --outputFile="$out/baseline.json"
+          status=$?
+          set -e
+          test "$status" = 1
+          node - "$out" <<'JS'
+          const assert = require("node:assert/strict");
+          const { readFileSync } = require("node:fs");
+          const out = process.argv[2];
+          const load = (name) => JSON.parse(readFileSync(out + "/" + name + ".json", "utf8"));
+          const baseline = load("baseline");
+          const candidate = load("candidate");
+          assert.equal(baseline.numTotalTests, 6);
+          assert.equal(baseline.numPassedTests, 3);
+          assert.equal(baseline.numFailedTests, 3);
+          const failures = baseline.testResults.flatMap(suite => suite.assertionResults)
+            .filter(test => test.status === "failed");
+          assert.equal(failures.length, 3);
+          for (const failure of failures) {
+            assert.match(failure.title, /^exact irrational contradiction:/);
+            assert.match(failure.failureMessages.join("\n"), /No se encontr[oó] una soluci[oó]n algebraica/);
+          }
+          assert.equal(candidate.numPassedTests, 6);
+          assert.equal(candidate.numFailedTests, 0);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lite-tr324-reciprocal-boundary-comparison
+          path: ${{ runner.temp }}/tr324-boundary/
+          if-no-files-found: error
+          retention-days: 14
