@@ -88,7 +88,10 @@ export function realDefiniteEndpoint(
   }
   if (same("(1/cosh(@))^2", "1/cosh(@)^2", "cosh(@)^(-2)")) {
     const exact = low === 0 ? String(direction) : undefined;
-    return result(direction * 2 / (1 + exp(2 * low)), "La primitiva tanh(x) tiende a 1 en +infinito.", exact);
+    // Use the decreasing exponential on the positive tail to avoid
+    // overflowing exp(2 * low) while the integral is still representable.
+    const tail = low > 0 ? exp(LN2 - 2 * low) / (1 + exp(-2 * low)) : 2 / (1 + exp(2 * low));
+    return result(direction * tail, "La primitiva tanh(x) tiende a 1 en +infinito.", exact);
   }
   if(same("exp(-@)","e^(-@)"))
     return result(direction*exp(-low),"La primitiva -e^(-x) tiende a cero en +infinito.");
