@@ -19,11 +19,16 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'tsconfig*.json'
+  pull_request:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - 'tests/tr324-reciprocal-tail-stability.test.ts'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   observations:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -58,4 +63,65 @@ jobs:
             ${{ runner.temp }}/tr324.xml
             ${{ runner.temp }}/tr324.json
           if-no-files-found: warn
+          retention-days: 14
+
+  reciprocal-tail-comparison:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Reproduce numeric underflow with the same input and oracle
+        run: |
+          out="$RUNNER_TEMP/tr324-reciprocal-tail"
+          mkdir -p "$out"
+          endpoint=src/engine/stepEngine/realDefiniteEndpoint.ts
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          git rev-parse HEAD > "$out/checkout.txt"
+          git hash-object "$endpoint" > "$out/candidate-blob.txt"
+          printf '%s\n' "$BASE" > "$out/base.txt"
+          npx --no-install vitest run tests/tr324-reciprocal-tail-stability.test.ts --reporter=json --outputFile="$out/candidate.json"
+
+          cp "$endpoint" "$RUNNER_TEMP/candidate-endpoint.ts"
+          trap 'cp "$RUNNER_TEMP/candidate-endpoint.ts" "$endpoint"' EXIT
+          git show "$BASE:$endpoint" > "$endpoint"
+          git hash-object "$endpoint" > "$out/base-blob.txt"
+          set +e
+          npx --no-install vitest run tests/tr324-reciprocal-tail-stability.test.ts --reporter=json --outputFile="$out/baseline.json"
+          status=$?
+          set -e
+          test "$status" = 1
+          node - "$out" <<'JS'
+          const assert = require("node:assert/strict");
+          const { readFileSync } = require("node:fs");
+          const load = (name) => JSON.parse(readFileSync(process.argv[2] + "/" + name + ".json", "utf8"));
+          const baseline = load("baseline");
+          const candidate = load("candidate");
+          assert.equal(baseline.numTotalTests, 4);
+          assert.equal(baseline.numPassedTests, 1);
+          const failures = baseline.testResults.flatMap(suite => suite.assertionResults)
+            .filter(test => test.status === "failed");
+          assert.equal(failures.length, 3);
+          for (const failure of failures) {
+            assert.match(failure.title, /preserves a representable positive tail/);
+            assert.match(failure.failureMessages.join("\n"), /expected 0 to be greater than 0/);
+          }
+          assert.equal(candidate.numPassedTests, 4);
+          assert.equal(candidate.numFailedTests, 0);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lite-tr324-reciprocal-tail-comparison
+          path: ${{ runner.temp }}/tr324-reciprocal-tail/
+          if-no-files-found: error
           retention-days: 14
