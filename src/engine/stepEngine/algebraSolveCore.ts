@@ -53,6 +53,45 @@ import {
 
 const exactRadicalConstant = /^[-+*/()\d]*(?:sqrt\(\d{1,4}\)[-+*/()\d]*)+$/;
 
+function rationalParts(value: string): [bigint, bigint] | null {
+  const match = /^(-?\d+)(?:\/([1-9]\d*))?$/.exec(value.trim());
+  return match ? [BigInt(match[1]), BigInt(match[2] ?? "1")] : null;
+}
+
+function signOfRadicalSum(rational: bigint, coefficient: bigint, radicand: bigint): number {
+  const sign = (value: bigint) => value === 0n ? 0 : value > 0n ? 1 : -1;
+  const rationalSign = sign(rational);
+  const radicalSign = sign(coefficient);
+  if (radicalSign === 0) return rationalSign;
+  if (rationalSign === 0 || rationalSign === radicalSign) return radicalSign;
+  const squaredDifference = rational * rational - coefficient * coefficient * radicand;
+  return sign(squaredDifference) * rationalSign;
+}
+
+function singleRadicalMagnitudeBelowOne(constant: string): boolean {
+  const radicands = new Set(Array.from(constant.matchAll(/sqrt\((\d{1,4})\)/g), (match) => match[1]));
+  if (radicands.size !== 1) return false;
+  const radicand = BigInt(radicands.values().next().value!);
+  if (radicand === 0n) return false;
+
+  // Find the rational coefficients of a + b√n, and check the exact
+  // symbolic identity before comparing the magnitudes of opposite signs.
+  const atom = "sciRadicalCoordinate";
+  const expression = constant.replace(/sqrt\(\d{1,4}\)/g, atom);
+  const offset = evaluate(`simplify(subst(0,${atom},(${expression})))`).trim();
+  const slope = evaluate(`simplify(subst(1,${atom},(${expression}))-(${offset}))`).trim();
+  const a = rationalParts(offset);
+  const b = rationalParts(slope);
+  if (!a || !b || evaluate(`simplify((${expression})-(${offset})-(${slope})*${atom})`).trim() !== "0") {
+    return false;
+  }
+
+  const coefficient = b[0] * a[1];
+  const aboveNegativeOne = signOfRadicalSum((a[0] + a[1]) * b[1], coefficient, radicand) > 0;
+  const belowPositiveOne = signOfRadicalSum((a[0] - a[1]) * b[1], coefficient, radicand) < 0;
+  return aboveNegativeOne && belowPositiveOne;
+}
+
 function reciprocalTargetOutOfRange(constant: string): boolean {
   try {
     // Algebrite appends an ellipsis to truncated decimal output.
@@ -61,11 +100,10 @@ function reciprocalTargetOutOfRange(constant: string): boolean {
     if (target === 0 || Math.abs(1 / target) > 1 + 1e-12) return true;
 
     const compact = constant.replace(/\s+/g, "");
-    // At the rounded boundary, use the exact sign when the radical
-    // expression simplifies to a rational difference.
+    // At the rounded boundary, require an exact comparison with ±1.
     return Math.abs(Math.abs(target) - 1) <= 1e-12 &&
       compact.length <= 40 && exactRadicalConstant.test(compact) &&
-      realNumericSign(`abs(${compact})-1`) === -1;
+      (realNumericSign(`abs(${compact})-1`) === -1 || singleRadicalMagnitudeBelowOne(compact));
   } catch {
     return false;
   }

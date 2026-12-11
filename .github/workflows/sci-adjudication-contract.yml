@@ -152,24 +152,3 @@ jobs:
             historical-scope.json
             historical-layer-review.json
           if-no-files-found: error
-
-  tr324-browser-review:
-    if: github.event_name == 'pull_request' && github.head_ref == 'sci/tr324-ui-evidence-20261211' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Verify source-bound TR324 browser evidence and reject four invalid variants
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python scripts/certification/tr324_browser_review.py --output tr324-browser-review.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tr324-browser-observation-review
-          path: tr324-browser-review.json
-          if-no-files-found: error
