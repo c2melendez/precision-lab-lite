@@ -1,13 +1,25 @@
-import {describe,it,expect} from 'vitest';
+import {afterAll,beforeAll,describe,it,expect,vi} from 'vitest';
 import Algebrite from 'algebrite';
 import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {calcDefiniteIntegral} from '../src/engine/stepEngine/calculus';
 import {parseExpression} from '../src/engine/parsing';
+import type {ComputeRequest} from '../src/workers/compute.worker';
 type Row = {id:string; literal:string; source_expected:string; expression:string;
- lower:string; upper:string; exact_oracle:string; numeric_oracle:number; capability?:string};
+ lower:string; upper:string; exact_oracle:string; numeric_oracle:number};
 const rows:Row[]=JSON.parse(readFileSync(new URL('../qa/certification/tr324_definite_integrals.json',import.meta.url),'utf8'));
 const source=gunzipSync(readFileSync(new URL('../qa/certification/legacy_sources/ejercicios_trigonometria.md.gz',import.meta.url))).toString();
+const worker={postMessage:vi.fn(),onmessage:undefined as ((message:{data:ComputeRequest})=>void)|undefined};
+beforeAll(async()=>{
+ vi.stubGlobal('self',worker);
+ await import('../src/workers/compute.worker');
+});
+afterAll(()=>vi.unstubAllGlobals());
+function evaluateInline(expressionAlgebrite:string,requestId:string){
+ worker.postMessage.mockClear();
+ worker.onmessage!({data:{type:'evaluate',requestId,expressionAlgebrite}});
+ return worker.postMessage.mock.lastCall?.[0];
+}
 const bound=(s:string):number=> {
  const values:Record<string,number>={'pi':Math.PI,'-pi':-Math.PI,'pi/2':Math.PI/2,'pi/3':Math.PI/3,'pi/4':Math.PI/4,'pi/6':Math.PI/6,'1/2':.5,'ln(2)':Math.log(2)};
  return Object.prototype.hasOwnProperty.call(values,s)?values[s]:Number(s);
@@ -27,11 +39,16 @@ function anchor(row:Row){
 }
 describe('TR324 definite integrals numeric observation',()=>{
  for(const row of rows){
-  if(row.capability){
-   it(row.id+' [capability-negative] infinite literal bound rejected',()=>{
+  if(row.upper==='oo'){
+   it(row.id+' evaluates the exact improper source literal',()=>{
     anchor(row);
-    const operand=parseExpression(row.expression,'RAD').algebrite;
-    expect(()=>calcDefiniteIntegral('defintegral('+operand+',0,oo,x)','x',0,1)).toThrow(expect.objectContaining({code:'UNSUPPORTED_OPERATION'}));
+    const {algebrite}=parseExpression(row.literal,'RAD');
+    const result=calcDefiniteIntegral(algebrite,'x',0,1);
+    expect(result.confidence).toBe('SYMBOLIC');
+    expect(result.resultLatex).toBe(row.source_expected);
+    expect(evaluateInline(algebrite,row.id)).toMatchObject({
+     success:true,requestId:row.id,confidence:'SYMBOLIC',resultLatex:row.source_expected,
+    });
    });
   }else{
    it(row.id+' real definite value',()=>{
@@ -49,6 +66,24 @@ describe('TR324 definite integrals numeric observation',()=>{
   expect(row.source_expected).toContain('0.307426799');
   expect(row.numeric_oracle).toBeCloseTo(0.30747679967138351,14);
   expect(Math.abs(row.numeric_oracle-0.307426799)).toBeGreaterThan(0.00005);
+ });
+});
+
+describe('TR324 improper endpoint controls', () => {
+ it.each([
+  ['1/(1+y^2)', Math.PI / 4],
+  ['sech(y)^2', 1 - Math.tanh(1)],
+ ])('respects changes of variable, bounds, and orientation for %s', (source, expected) => {
+  const {algebrite}=parseExpression(source,'RAD');
+  expect(Number(calcDefiniteIntegral(algebrite,'y',1,Infinity).resultLatex)).toBeCloseTo(expected,12);
+  expect(Number(calcDefiniteIntegral(algebrite,'y',Infinity,1).resultLatex)).toBeCloseTo(-expected,12);
+ });
+ it('preserves divergence for the neighboring pole and logarithmic tail', () => {
+  expect(() => calcDefiniteIntegral('1/y','y',0,Infinity)).toThrow(expect.objectContaining({code:'DOMAIN_ERROR'}));
+  expect(() => calcDefiniteIntegral('y/(1+y^2)','y',0,Infinity)).toThrow(expect.objectContaining({code:'DOMAIN_ERROR'}));
+  expect(evaluateInline('defintegral(1/y,0,oo,y)','divergent')).toMatchObject({
+   success:false,requestId:'divergent',errorCode:'DOMAIN_ERROR',
+  });
  });
 });
 

@@ -51,6 +51,64 @@ import {
   domainRestrictionStep,
 } from "./algebraUtils";
 
+const exactRadicalConstant = /^[-+*/()\d]*(?:sqrt\(\d{1,4}\)[-+*/()\d]*)+$/;
+
+function rationalParts(value: string): [bigint, bigint] | null {
+  const match = /^(-?\d+)(?:\/([1-9]\d*))?$/.exec(value.trim());
+  return match ? [BigInt(match[1]), BigInt(match[2] ?? "1")] : null;
+}
+
+function signOfRadicalSum(rational: bigint, coefficient: bigint, radicand: bigint): number {
+  const sign = (value: bigint) => value === 0n ? 0 : value > 0n ? 1 : -1;
+  const rationalSign = sign(rational);
+  const radicalSign = sign(coefficient);
+  if (radicalSign === 0) return rationalSign;
+  if (rationalSign === 0 || rationalSign === radicalSign) return radicalSign;
+  const squaredDifference = rational * rational - coefficient * coefficient * radicand;
+  return sign(squaredDifference) * rationalSign;
+}
+
+function singleRadicalMagnitudeBelowOne(constant: string): boolean {
+  const radicands = new Set(Array.from(constant.matchAll(/sqrt\((\d{1,4})\)/g), (match) => match[1]));
+  if (radicands.size !== 1) return false;
+  const radicand = BigInt(radicands.values().next().value!);
+  if (radicand === 0n) return false;
+
+  // Find the rational coefficients of a + b√n, and check the exact
+  // symbolic identity before comparing the magnitudes of opposite signs.
+  const atom = "sciRadicalCoordinate";
+  const expression = constant.replace(/sqrt\(\d{1,4}\)/g, atom);
+  const offset = evaluate(`simplify(subst(0,${atom},(${expression})))`).trim();
+  const slope = evaluate(`simplify(subst(1,${atom},(${expression}))-(${offset}))`).trim();
+  const a = rationalParts(offset);
+  const b = rationalParts(slope);
+  if (!a || !b || evaluate(`simplify((${expression})-(${offset})-(${slope})*${atom})`).trim() !== "0") {
+    return false;
+  }
+
+  const coefficient = b[0] * a[1];
+  const aboveNegativeOne = signOfRadicalSum((a[0] + a[1]) * b[1], coefficient, radicand) > 0;
+  const belowPositiveOne = signOfRadicalSum((a[0] - a[1]) * b[1], coefficient, radicand) < 0;
+  return aboveNegativeOne && belowPositiveOne;
+}
+
+function reciprocalTargetOutOfRange(constant: string): boolean {
+  try {
+    // Algebrite appends an ellipsis to truncated decimal output.
+    const target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
+    if (!Number.isFinite(target)) return false;
+    if (target === 0 || Math.abs(1 / target) > 1 + 1e-12) return true;
+
+    const compact = constant.replace(/\s+/g, "");
+    // At the rounded boundary, require an exact comparison with ±1.
+    return Math.abs(Math.abs(target) - 1) <= 1e-12 &&
+      compact.length <= 40 && exactRadicalConstant.test(compact) &&
+      (realNumericSign(`abs(${compact})-1`) === -1 || singleRadicalMagnitudeBelowOne(compact));
+  } catch {
+    return false;
+  }
+}
+
 function wordBoundaryPattern(variable: string): RegExp {
   return new RegExp(String.raw`\b` + variable + String.raw`\b`);
 }
@@ -78,18 +136,7 @@ function reciprocalCosineRealContradiction(
   const reciprocalCosine = `(1/cos(${variable}))`;
   const constant = compactLeft === reciprocalCosine ? right :
     compactRight === reciprocalCosine ? left : null;
-  if (constant === null) return null;
-
-  let target: number;
-  try {
-    // Algebrite marks truncated decimals with a trailing "..." (1/3 -> 0.333333...).
-    target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
-  } catch {
-    return null;
-  }
-  if (!Number.isFinite(target)) return null;
-  const cosineTarget = target === 0 ? Infinity : 1 / target;
-  if (Math.abs(cosineTarget) <= 1 + 1e-12) return null;
+  if (constant === null || !reciprocalTargetOutOfRange(constant)) return null;
 
   return {
     id: "trigonometric-reciprocal-cosine-domain",
@@ -112,24 +159,88 @@ function reciprocalSineRealContradiction(
   const reciprocalSine = `(1/sin(${variable}))`;
   const constant = compactLeft === reciprocalSine ? right :
     compactRight === reciprocalSine ? left : null;
-  if (constant === null) return null;
-
-  let target: number;
-  try {
-    // Algebrite marks truncated decimals with a trailing "..." (1/3 -> 0.333333...).
-    target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
-  } catch {
-    return null;
-  }
-  if (!Number.isFinite(target)) return null;
-  const sineTarget = target === 0 ? Infinity : 1 / target;
-  if (Math.abs(sineTarget) <= 1 + 1e-12) return null;
+  if (constant === null || !reciprocalTargetOutOfRange(constant)) return null;
 
   return {
     id: "trigonometric-reciprocal-sine-domain",
     latex: "\\varnothing",
     explanation: "Para csc(x)=c se requiere sin(x)=1/c. Ese valor queda fuera de [-1,1], así que no existe solución real.",
   };
+}
+
+/** Reduces parser-normalized sec(x)=c / csc(x)=c with a rational |c|>=1
+ * to cos(x)=1/c / sin(x)=1/c, solved by the existing route. Used only as a
+ * last resort before reporting an unsupported equation; every candidate is
+ * verified numerically against the original reciprocal equation. */
+function reciprocalTrigReduction(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  for (const [base, name] of [["cos", "sec"], ["sin", "csc"]] as const) {
+    const reciprocal = `(1/${base}(${variable}))`;
+    const constant = compactLeft === reciprocal ? compactRight :
+      compactRight === reciprocal ? compactLeft : null;
+    if (constant === null) continue;
+    const rational = /^\(?(-?)\(?(\d{1,4})(?:\/(\d{1,4}))?\)?\)?$/.exec(constant);
+    let target: number;
+    let inverse: string;
+    if (rational) {
+      const sign = rational[1];
+      const numerator = Number(rational[2]);
+      const denominator = rational[3] === undefined ? 1 : Number(rational[3]);
+      if (numerator === 0 || denominator === 0 || numerator < denominator) return null;
+      target = (sign === "-" ? -1 : 1) * numerator / denominator;
+      inverse = numerator === 1 && denominator === 1 ? `${sign}1` :
+        denominator === 1 ? `${sign}1/${numerator}` : `${sign}${denominator}/${numerator}`;
+    } else {
+      // Exact algebraic constants built only from integers, sqrt and the four
+      // operations (e.g. sqrt(2), -sqrt(2), 2/sqrt(3)); no variables or calls.
+      if (constant.length > 40 || !exactRadicalConstant.test(constant)) return null;
+      try {
+        target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
+        inverse = evaluate(`simplify(1/(${constant}))`).replace(/\s+/g, "");
+      } catch {
+        return null;
+      }
+      if (!Number.isFinite(target) || Math.abs(target) < 1 - 1e-12) return null;
+      if (/[a-z]/i.test(inverse.replace(/sqrt/g, ""))) return null;
+    }
+    let reduced: AlgebraSolveResult;
+    try {
+      reduced = solveAlgebra(`${base}(${variable})`, inverse, variable);
+    } catch {
+      return null;
+    }
+    if (reduced.truth !== undefined || reduced.approximate || reduced.solutionsAlgebrite.length === 0) return null;
+    const fn = base === "cos" ? Math.cos : Math.sin;
+    const verified = reduced.solutionsAlgebrite.every((root) => {
+      let value: number;
+      try {
+        value = Number(evaluate(`float(${root})`).trim().replace(/\.\.\.$/, ""));
+      } catch {
+        return false;
+      }
+      // The CAS float printer keeps six decimals; compare on the bounded
+      // cos/sin side, whose derivative is at most 1.
+      return Number.isFinite(value) && Math.abs(fn(value) - 1 / target) < 1e-5;
+    });
+    if (!verified) return null;
+    return {
+      steps: [
+        {
+          id: `trigonometric-${name}-reciprocal-reduction`,
+          latex: `${base === "cos" ? "\\cos" : "\\sin"}(${variable})=${inverse}`,
+          explanation: `Se usa ${name}(x)=1/${base}(x), por lo que ${base}(x)=1/c. Cada raíz se verifica en la ecuación recíproca original.`,
+        },
+        ...reduced.steps.filter((step) => step.id !== "original"),
+      ],
+      solutionsAlgebrite: reduced.solutionsAlgebrite,
+    };
+  }
+  return null;
 }
 
 export function solveAlgebra(
@@ -581,6 +692,8 @@ export function solveAlgebra(
   try {
     solutions = linearSolution === null ? solveEquation(standardForm, variable) : [linearSolution];
   } catch {
+    const reciprocal = reciprocalTrigReduction(leftAlgebrite, rightAlgebrite, variable);
+    if (reciprocal !== null) return { ...reciprocal, steps: [...steps, ...reciprocal.steps] };
     throw { code: ErrorCode.UNSUPPORTED_OPERATION, message: `No se encontró una solución algebraica para "${variable}".` } as AppError;
   }
 

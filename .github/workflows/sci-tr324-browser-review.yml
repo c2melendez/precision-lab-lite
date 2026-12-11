@@ -1,0 +1,35 @@
+name: SCI TR324 browser evidence intake
+on:
+  pull_request:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - '.github/workflows/sci-tr324-browser-review.yml'
+      - 'scripts/certification/tr324_browser_review.py'
+  push:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - '.github/workflows/sci-tr324-browser-review.yml'
+      - 'scripts/certification/tr324_browser_review.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tr324-browser-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify source-bound TR324 browser evidence and reject four invalid variants
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/certification/tr324_browser_review.py --output tr324-browser-review.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tr324-browser-observation-review
+          path: tr324-browser-review.json
+          if-no-files-found: error

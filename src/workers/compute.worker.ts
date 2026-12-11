@@ -30,6 +30,9 @@ import type { InequalityOperator } from "../engine/parsing/inequalitySplit";
 import { solveInequality, solveBoundedInequality } from "../engine/inequality";
 import { intersectLinearInequalities, type LinearConstraint } from "../engine/linearInequalityIntersection";
 import { solveAlgebra } from "../engine/stepEngine/algebra";
+import { parseCalculusOperator } from "../engine/stepEngine/calculusOperators";
+import { realLimitKey } from "../engine/realExpressionKey";
+import { specialRealPrimitive } from "../engine/stepEngine/specialRealPrimitive";
 import {
   calcDerivative,
   calcLimit,
@@ -638,15 +641,20 @@ function tryLimitFallback(raw: string): { value: string; confidence: ResultConfi
  * límites simbólicos como pi). Mismo motivo por el que
  * calcDefiniteIntegral (stepEngine/calculus.ts) ya lo hacía en dos pasos.
  */
-function tryDefiniteIntegral(expr: string): string | null {
-  const match = expr.match(/^defintegral\((.*)\)$/s);
-  if (!match) return null;
-  const args = splitTopLevelArgs(match[1]);
-  if (args.length !== 3 && args.length !== 4) return null;
-  const [body, lower, upper, variableRaw] = args;
+function tryDefiniteIntegral(expr: string, requestId: string): MathResult | null {
+  const call = parseCalculusOperator(expr);
+  if (call?.name !== "defintegral") return null;
+  const [body, lower, upper, variableRaw] = call.args;
   const variable = variableRaw?.trim() || "x";
   if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(variable)) {
     throw { code: ErrorCode.PARSE_ERROR, message: "Variable de integración inválida." } as AppError;
+  }
+  if ([lower, upper].some((bound) => {
+    const key = realLimitKey(bound);
+    return key === "oo" || key === "neg(oo)";
+  })) {
+    // The complete operator supplies both bounds to the shared calculus route.
+    return runCalculus(requestId, body, () => calcDefiniteIntegral(expr, variable, 0, 0));
   }
   const antiderivative = evaluate(`integral((${body}),${variable})`);
   if (/^integral\(/.test(antiderivative)) {
@@ -657,7 +665,16 @@ function tryDefiniteIntegral(expr: string): string | null {
   // puede traer "..." literal de Algebrite indicando precisión truncada
   // (ej. "2.666667...") — no es válido reinyectarlo en otra llamada a
   // Algebrite (toLatex/toFractionResult lo intentan y da "NaN...").
-  return raw.replace(/\.\.\.$/, "");
+  const value = raw.replace(/\.\.\.$/, "");
+  return {
+    success: true,
+    resultLatex: toLatex(value),
+    fraction: toFractionResult(value),
+    steps: [],
+    hasDetailedSteps: false,
+    confidence: "NUMERIC_FALLBACK",
+    requestId,
+  };
 }
 
 function tryNumericFallback(expr: string): string | null {
@@ -708,6 +725,15 @@ function absoluteRatioSignSteps(raw: string): MathResult["steps"] {
 
 function handleEvaluate(expr: string, requestId: string): MathResult {
   try {
+    // The scientific screen submits a complete integral via evaluate.
+    // Share the bounded special-primitive recognizer with CalculusMode.
+    // Unknown and ordinary integrals keep the established CAS route;
+    // never swallow the explicit non-elementary/domain diagnostic.
+    const call = parseCalculusOperator(expr);
+    if (call?.name === "integral") {
+      const special = specialRealPrimitive(call.args[0], call.args[1]);
+      if (special !== null) return runCalculus(requestId, expr, () => special);
+    }
     const stable=tryStableRealScalar(expr);
     if(stable!==null){
       return {success:true,resultLatex:stable.resultLatex,decimalApprox:stable.decimalApprox,
@@ -767,18 +793,8 @@ function handleEvaluate(expr: string, requestId: string): MathResult {
     // Fase 2 externa: integral con límites (\int_{a}^{b}), reescrita a
     // "defintegral(...)" — se resuelve aparte por el mismo motivo que las
     // funciones de estadística (Algebrite nunca la ve tal cual).
-    const definiteIntegralResult = tryDefiniteIntegral(expr);
-    if (definiteIntegralResult !== null) {
-      return {
-        success: true,
-        resultLatex: toLatex(definiteIntegralResult),
-        fraction: toFractionResult(definiteIntegralResult),
-        steps: [],
-        hasDetailedSteps: false,
-        confidence: "NUMERIC_FALLBACK",
-        requestId,
-      };
-    }
+    const definiteIntegralResult = tryDefiniteIntegral(expr, requestId);
+    if (definiteIntegralResult !== null) return definiteIntegralResult;
 
     // AS-CONV (sección L, paridad con Plus): raíz impar EXACTA de constante
     // negativa se resuelve en ℝ antes que la rama principal ℂ de
