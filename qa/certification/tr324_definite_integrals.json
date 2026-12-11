@@ -207,8 +207,7 @@
     "lower": "0",
     "upper": "oo",
     "exact_oracle": "pi/2",
-    "numeric_oracle": 1.5707963267948966,
-    "capability": "infinite_bounds_phase1"
+    "numeric_oracle": 1.5707963267948966
   },
   {
     "id": "ID-H-01",
@@ -308,8 +307,7 @@
     "lower": "0",
     "upper": "oo",
     "exact_oracle": "1",
-    "numeric_oracle": 1,
-    "capability": "infinite_bounds_phase1"
+    "numeric_oracle": 1
   },
   {
     "id": "ID-HI-01",

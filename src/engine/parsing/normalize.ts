@@ -962,6 +962,8 @@ export function preprocessLatex(latex: string): string {
   latex = normalizeExternalSyntaxF3c(normalizeExternalSyntax(normalizeUnicodePaste(normalizePastedLatex(latex))));
   // SY-F-24: operatorname sech with an unparenthesized numeral is a function call.
   latex = latex.replace(/\\operatorname\{sech\}\s*([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g, "\\sech($1)");
+  // Route powered sech through the existing function-power grammar before alias normalization.
+  latex = latex.replace(/\\operatorname\{sech\}\s*(?=\^)/g, "\\sech");
   // SY-F-21/22: named inverse hyperbolic sine and bare numeric argument.
   latex = latex.replace(/\\operatorname\{arsinh\}/g, "\\asinh ");
   latex = latex.replace(/\\sinh\^\{-1\}\s*([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g, "\\asinh($1)");
