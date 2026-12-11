@@ -51,6 +51,26 @@ import {
   domainRestrictionStep,
 } from "./algebraUtils";
 
+const exactRadicalConstant = /^[-+*/()\d]*(?:sqrt\(\d{1,4}\)[-+*/()\d]*)+$/;
+
+function reciprocalTargetOutOfRange(constant: string): boolean {
+  try {
+    // Algebrite appends an ellipsis to truncated decimal output.
+    const target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
+    if (!Number.isFinite(target)) return false;
+    if (target === 0 || Math.abs(1 / target) > 1 + 1e-12) return true;
+
+    const compact = constant.replace(/\s+/g, "");
+    // At the rounded boundary, use the exact sign when the radical
+    // expression simplifies to a rational difference.
+    return Math.abs(Math.abs(target) - 1) <= 1e-12 &&
+      compact.length <= 40 && exactRadicalConstant.test(compact) &&
+      realNumericSign(`abs(${compact})-1`) === -1;
+  } catch {
+    return false;
+  }
+}
+
 function wordBoundaryPattern(variable: string): RegExp {
   return new RegExp(String.raw`\b` + variable + String.raw`\b`);
 }
@@ -78,18 +98,7 @@ function reciprocalCosineRealContradiction(
   const reciprocalCosine = `(1/cos(${variable}))`;
   const constant = compactLeft === reciprocalCosine ? right :
     compactRight === reciprocalCosine ? left : null;
-  if (constant === null) return null;
-
-  let target: number;
-  try {
-    // Algebrite marks truncated decimals with a trailing "..." (1/3 -> 0.333333...).
-    target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
-  } catch {
-    return null;
-  }
-  if (!Number.isFinite(target)) return null;
-  const cosineTarget = target === 0 ? Infinity : 1 / target;
-  if (Math.abs(cosineTarget) <= 1 + 1e-12) return null;
+  if (constant === null || !reciprocalTargetOutOfRange(constant)) return null;
 
   return {
     id: "trigonometric-reciprocal-cosine-domain",
@@ -112,18 +121,7 @@ function reciprocalSineRealContradiction(
   const reciprocalSine = `(1/sin(${variable}))`;
   const constant = compactLeft === reciprocalSine ? right :
     compactRight === reciprocalSine ? left : null;
-  if (constant === null) return null;
-
-  let target: number;
-  try {
-    // Algebrite marks truncated decimals with a trailing "..." (1/3 -> 0.333333...).
-    target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
-  } catch {
-    return null;
-  }
-  if (!Number.isFinite(target)) return null;
-  const sineTarget = target === 0 ? Infinity : 1 / target;
-  if (Math.abs(sineTarget) <= 1 + 1e-12) return null;
+  if (constant === null || !reciprocalTargetOutOfRange(constant)) return null;
 
   return {
     id: "trigonometric-reciprocal-sine-domain",
@@ -162,7 +160,7 @@ function reciprocalTrigReduction(
     } else {
       // Exact algebraic constants built only from integers, sqrt and the four
       // operations (e.g. sqrt(2), -sqrt(2), 2/sqrt(3)); no variables or calls.
-      if (constant.length > 40 || !/^[-+*/()\d]*(?:sqrt\(\d{1,4}\)[-+*/()\d]*)+$/.test(constant)) return null;
+      if (constant.length > 40 || !exactRadicalConstant.test(constant)) return null;
       try {
         target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
         inverse = evaluate(`simplify(1/(${constant}))`).replace(/\s+/g, "");

@@ -53,3 +53,26 @@ describe('sec/csc reduction with exact radical constants',()=>{
     expect(solve('sec(x)=sqrt(2)/2').truth).toBe('contradiction');
   },30000);
 });
+
+describe('reciprocal trigonometric equations at the exact real boundary', () => {
+  it.each([
+    'sec(x)=sqrt(4)/2-1/10000000000000',
+    '-sqrt(4)/2+1/10000000000000=csc(x)',
+  ])('classifies %s as a contradiction', (expression) => {
+    expect(solve(expression)).toMatchObject({
+      truth: 'contradiction',
+      solutionsAlgebrite: [],
+    });
+  });
+
+  it.each([
+    ['sec(x)=sqrt(4)/2', ['0', '2*pi']],
+    ['csc(x)=-sqrt(9)/3', ['3/2*pi']],
+    ['sec(x)=sqrt(4)/2+1/10000000000000', [
+      'arccos(10000000000000/10000000000001)',
+      '2*pi-arccos(10000000000000/10000000000001)',
+    ]],
+  ])('preserves the exact roots of %s', (expression, roots) => {
+    expect(solve(expression).solutionsAlgebrite).toEqual(roots);
+  });
+});
