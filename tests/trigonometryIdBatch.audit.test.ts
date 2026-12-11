@@ -1,13 +1,25 @@
-import {describe,it,expect} from 'vitest';
+import {afterAll,beforeAll,describe,it,expect,vi} from 'vitest';
 import Algebrite from 'algebrite';
 import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {calcDefiniteIntegral} from '../src/engine/stepEngine/calculus';
 import {parseExpression} from '../src/engine/parsing';
+import type {ComputeRequest} from '../src/workers/compute.worker';
 type Row = {id:string; literal:string; source_expected:string; expression:string;
  lower:string; upper:string; exact_oracle:string; numeric_oracle:number};
 const rows:Row[]=JSON.parse(readFileSync(new URL('../qa/certification/tr324_definite_integrals.json',import.meta.url),'utf8'));
 const source=gunzipSync(readFileSync(new URL('../qa/certification/legacy_sources/ejercicios_trigonometria.md.gz',import.meta.url))).toString();
+const worker={postMessage:vi.fn(),onmessage:undefined as ((message:{data:ComputeRequest})=>void)|undefined};
+beforeAll(async()=>{
+ vi.stubGlobal('self',worker);
+ await import('../src/workers/compute.worker');
+});
+afterAll(()=>vi.unstubAllGlobals());
+function evaluateInline(expressionAlgebrite:string,requestId:string){
+ worker.postMessage.mockClear();
+ worker.onmessage!({data:{type:'evaluate',requestId,expressionAlgebrite}});
+ return worker.postMessage.mock.lastCall?.[0];
+}
 const bound=(s:string):number=> {
  const values:Record<string,number>={'pi':Math.PI,'-pi':-Math.PI,'pi/2':Math.PI/2,'pi/3':Math.PI/3,'pi/4':Math.PI/4,'pi/6':Math.PI/6,'1/2':.5,'ln(2)':Math.log(2)};
  return Object.prototype.hasOwnProperty.call(values,s)?values[s]:Number(s);
@@ -34,6 +46,9 @@ describe('TR324 definite integrals numeric observation',()=>{
     const result=calcDefiniteIntegral(algebrite,'x',0,1);
     expect(result.confidence).toBe('SYMBOLIC');
     expect(result.resultLatex).toBe(row.source_expected);
+    expect(evaluateInline(algebrite,row.id)).toMatchObject({
+     success:true,requestId:row.id,confidence:'SYMBOLIC',resultLatex:row.source_expected,
+    });
    });
   }else{
    it(row.id+' real definite value',()=>{
@@ -66,6 +81,9 @@ describe('TR324 improper endpoint controls', () => {
  it('preserves divergence for the neighboring pole and logarithmic tail', () => {
   expect(() => calcDefiniteIntegral('1/y','y',0,Infinity)).toThrow(expect.objectContaining({code:'DOMAIN_ERROR'}));
   expect(() => calcDefiniteIntegral('y/(1+y^2)','y',0,Infinity)).toThrow(expect.objectContaining({code:'DOMAIN_ERROR'}));
+  expect(evaluateInline('defintegral(1/y,0,oo,y)','divergent')).toMatchObject({
+   success:false,requestId:'divergent',errorCode:'DOMAIN_ERROR',
+  });
  });
 });
 
