@@ -18,12 +18,12 @@ export function realDefiniteEndpoint(
   const domain=(ok:boolean,message="La integral sale del dominio real de su integrando.")=>{
     if(!ok)throw {code:ErrorCode.DOMAIN_ERROR,message} as AppError;
   };
-  const result=(value:number,reason:string):CalculusResult=>{
+  const result=(value:number,reason:string,exactLatex?:string):CalculusResult=>{
     domain(Number.isFinite(value),"La integral no tiene un valor finito representable.");
-    const text=String(value===0?0:value);
-    return {resultLatex:text,confidence:"NUMERIC_FALLBACK",steps:[
+    const text=exactLatex??String(value===0?0:value);
+    return {resultLatex:text,confidence:exactLatex===undefined?"NUMERIC_FALLBACK":"SYMBOLIC",steps:[
       {id:"original",latex:source,explanation:"Integral definida; se comprueban los extremos del dominio."},
-      {id:"result",latex:text,explanation:reason+" Valor evaluado numéricamente."},
+      {id:"result",latex:text,explanation:exactLatex===undefined?reason+" Valor evaluado numéricamente.":reason},
     ]};
   };
   const {PI,LN2,exp,log,sqrt,atan,sin,cos,asin}=Math;
@@ -82,6 +82,14 @@ export function realDefiniteEndpoint(
   if(low===-Infinity&&high===Infinity&&same("exp(-@^2/2)","exp(-(@^2)/2)","e^(-@^2/2)","e^(-(@^2)/2)"))
     return result(direction*sqrt(2*PI),"Integral gaussiana en toda la recta, absolutamente convergente.");
   if(high!==Infinity||!Number.isFinite(low))return null;
+  if (same("1/(1+@^2)", "1/(@^2+1)")) {
+    const exact = low === 0 ? (direction < 0 ? "-" : "") + String.raw`\frac{\pi}{2}` : undefined;
+    return result(direction * Math.atan2(1, low), "La primitiva arctan(x) tiende a π/2 en +infinito.", exact);
+  }
+  if (same("(1/cosh(@))^2", "1/cosh(@)^2", "cosh(@)^(-2)")) {
+    const exact = low === 0 ? String(direction) : undefined;
+    return result(direction * 2 / (1 + exp(2 * low)), "La primitiva tanh(x) tiende a 1 en +infinito.", exact);
+  }
   if(same("exp(-@)","e^(-@)"))
     return result(direction*exp(-low),"La primitiva -e^(-x) tiende a cero en +infinito.");
   if(same("@^2*exp(-@)","exp(-@)*@^2","@^2*e^(-@)","e^(-@)*@^2"))
