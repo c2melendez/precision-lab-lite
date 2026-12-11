@@ -1,6 +1,7 @@
 import { realLimitKey } from "./realExpressionKey";
 import { verifyFactorResult } from "./polynomialFactorZ";
 import { simplifyExpLogResult } from "./expLogSimplify";
+import { infiniteSeries } from "./infiniteSeries";
 import { rewriteInverseTrigComposition } from "./inverseTrigComposition";
 import { simplifyLogResult } from "./logSimplify";
 import { rationalizeUnitConjugate } from "./radicalRationalize";
@@ -52,6 +53,8 @@ const MAY_NEED_FLOAT = /\b(sinh|cosh|tanh|asinh|acosh|atanh|sign)\(/;
 export function evaluate(expressionLatex: string): string {
   try {
     assertExpressionLength(expressionLatex);
+    const series=infiniteSeries(expressionLatex);
+    if(series!==null)return series.value;
     // Algebrite truncates float(decimal-literal) to its display precision.
     // Preserve an already computed finite literal exactly for numerical-root
     // verification and downstream rendering.
@@ -676,6 +679,16 @@ export function indefiniteIntegral(expressionAlgebrite: string, variable: string
 
 /** Límite simbólico — best-effort; no se asume que Algebrite siempre lo resuelva (ver README, riesgos). */
 export function symbolicLimit(expressionAlgebrite: string, variable: string, point: string): string {
+  // lim_{t→+∞}(1+p/t)^t = exp(p) for any fixed real p. The base
+  // is eventually positive, so this case does not need a positivity
+  // assumption on p. Match the complete bounded AST, never a source ID.
+  if (point === "oo" && /^[a-z]$/.test(variable) && !/^[eiz]$/.test(variable)) {
+    const shape = realLimitKey(expressionAlgebrite)?.match(/^\^\(\+\(1,\/\(([a-z]),([a-z])\)\),([a-z])\)$/);
+    if (shape && shape[2] === variable && shape[3] === variable &&
+        shape[1] !== variable && !/^[eiz]$/.test(shape[1])) {
+      return "e^(" + shape[1] + ")";
+    }
+  }
   try {
     const result: string = Algebrite.run(`limit(${expressionAlgebrite},${variable},${point})`);
     if (typeof result !== "string" || /stop|Stop|limit\(/.test(result)) {
@@ -1120,6 +1133,8 @@ export function simplifyExpression(expressionAlgebrite: string): string {
   }
 }
 
+export { simplifyRealIdentity as simplifyRealExpression, type RealIdentityAssumptions, type RealIdentityResult } from "./realIdentity";
+export { taylorPolynomial, type TaylorPolynomialResult } from "./taylorPolynomial";
 export { ErrorCode };
 
 

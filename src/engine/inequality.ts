@@ -17,6 +17,7 @@
 // no resuelto, en vez de inventar un resultado).
 import { evaluate, solveEquation } from "./algebriteClient";
 import { compileNumeric } from "./numericFallback";
+import { realLimitKey } from "./realExpressionKey";
 import { parseComplex } from "./complexFunctions";
 import { ErrorCode, type AppError } from "../types";
 import type { InequalityOperator } from "./parsing/inequalitySplit";
@@ -87,6 +88,15 @@ function reduceRealTranscendentalInequality(diff: string, op: InequalityOperator
   const bounded=(lo:string,hi:string,lc:boolean,hc:boolean,latex:string,why:string)=>
     result(lo+" "+(lc?"<=":"<")+" "+v+" "+(hc?"<=":"<")+" "+hi,latex,why);
 
+  // Strict positive exponential and log tangent-line bound. Compare the
+  // complete parsed shape with the original relation (including reversal).
+  const structural=(left:string,right:string,relation:InequalityOperator)=>
+    (realLimitKey(a)===realLimitKey(shape(left))&&realLimitKey(b)===realLimitKey(shape(right))&&op===relation)||
+    (realLimitKey(b)===realLimitKey(shape(left))&&realLimitKey(a)===realLimitKey(shape(right))&&op===rev[relation]);
+  if(structural("e^@","0","<")||structural("e^@","0","<="))
+    return result("∅","\\varnothing","La exponencial real es estrictamente positiva para todo argumento real.");
+  if(structural("ln(@)","@",">")||structural("ln(@)","@",">="))
+    return result("∅","\\varnothing","En x>0, ln(x)≤x−1<x; no existe solución real.");
   // Radical reductions preserve the real branch before squaring.
   // General real affine radical family: sqrt(A*x+B) relation C.
   // Integer coefficients are exact and bounded, so endpoint arithmetic

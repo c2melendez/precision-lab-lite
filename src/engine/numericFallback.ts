@@ -49,6 +49,8 @@ const UNARY_FUNCTIONS: Record<string, Fn> = {
   atanh: Math.atanh,
   exp: Math.exp,
   sign: Math.sign,
+  // Algebrite emits sgn for derivatives of abs; the real sign alias has the same values.
+  sgn: Math.sign,
   factorial: (x) => {
     if (!Number.isInteger(x) || x < 0) return NaN;
     let result = 1;

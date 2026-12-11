@@ -21,6 +21,12 @@ import {
   ErrorCode,
 } from "../algebriteClient";
 import { realLimitKey } from "../realExpressionKey";
+import { conditionalRealLimit } from "./conditionalRealLimit";
+export { conditionalRealDerivative, type ConditionalDerivativeRequest, type DerivativeAssumptions, type ConditionalDerivativeResult } from "./conditionalRealDerivative";
+export { calcRealPlaneLimit, calcPositiveIntegerLimit } from "./realPlaneLimit";
+import { specialRealPrimitive } from "./specialRealPrimitive";
+import { realDefiniteEndpoint } from "./realDefiniteEndpoint";
+import { conditionalDefiniteIntegral, type DefiniteIntegralAssumptions } from "./conditionalDefiniteIntegral";
 import { assertInverseHyperbolicIntegralDomain, inverseHyperbolicEndpointIntegral } from "./itHiDomainGuards";
 import { reciprocalPoleLimit, reciprocalLimitAtInfinity } from "../reciprocalLimit";
 import { compileNumeric, numericLimit, numericLimitAtInfinity, simpsonIntegral } from "../numericFallback";
@@ -118,15 +124,41 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
   // no generic simplification of absolute values or complex branches.
   const absLog = order === 1 && /^[A-Za-z]$/.test(variable) &&
     realLimitKey(operand) === realLimitKey("ln(abs("+variable+"))");
+  const operandKey=realLimitKey(operand);
+  const realAbsFamily = order === 1 && /^[A-Za-z]$/.test(variable) && operandKey!==null &&
+    ["abs("+variable+")","sqrt("+variable+"^2)","("+variable+"^2)^(1/2)"].some(form=>realLimitKey(form)===operandKey);
+  const directRealAbs = realAbsFamily && realPoint !== undefined;
+  // Distinguish an infinite two-sided slope from a finite derivative,
+  // and distinguish the vertical tangent from a cusp with opposite sides.
+  if(order===1&&realPoint!==undefined&&/^[A-Za-z]$/.test(variable)&&operandKey!==null){
+    const point=compileNumeric(realPoint,"__no_var__")(0);
+    if(Number.isFinite(point)&&point===0){
+      if(["cbrt("+variable+")",variable+"^(1/3)"].some(form=>realLimitKey(form)===operandKey)){
+        return {resultLatex:"+\\infty",confidence:"SYMBOLIC",steps:[
+          {id:"original",latex:operand,explanation:"Raíz cúbica real en cero."},
+          {id:"vertical-tangent",latex:"+\\infty",explanation:"Los cocientes incrementales son 1/cbrt(h)^2 y tienden a +∞ por ambos lados. Tangente vertical; no existe derivada real finita."}]};
+      }
+      if([variable+"^(2/3)","cbrt("+variable+"^2)","cbrt("+variable+")^2"].some(form=>realLimitKey(form)===operandKey))
+        throw {code:ErrorCode.DOMAIN_ERROR,message:"La derivada no existe en cero: cúspide, cocientes laterales −∞ y +∞."} as AppError;
+    }
+  }
   const quadraticLogRoot = order === 1 ? positiveQuadraticLogRootDerivative(operand,variable) : null;
-  const result = absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
-  let resultLatex = toLatex(result);
+  const result = directRealAbs ? "sgn("+variable+")" : realAbsFamily ? variable+"/abs("+variable+")" : absLog ? "1/"+variable : quadraticLogRoot ?? symbolicDerivative(rewriteReciprocalFunctions(operand), variable, order);
+  // Keep the real absolute derivative's denominator explicit in the
+  // reenterable LaTeX. CAS pretty printing of abs may emit unsupported
+  // control sequences; using the accepted operator grammar preserves x!=0.
+  let resultLatex = realAbsFamily && realPoint === undefined
+    ? "\\frac{"+variable+"}{\\operatorname{abs}("+variable+")}"
+    : toLatex(result);
   if (realPoint !== undefined) {
     // Explicit real-valued derivative-at-point channel. Symbolic and complex
     // algebra remain unchanged. A numeric check must succeed for both f and f'.
     const point = compileNumeric(realPoint,"__no_var__")(0);
     if (!Number.isFinite(point)) {
       throw { code: ErrorCode.DOMAIN_ERROR, message: "El punto debe ser real y finito." } as AppError;
+    }
+    if (realAbsFamily && point === 0) {
+      throw { code: ErrorCode.DOMAIN_ERROR, message: "La derivada no existe en cero: las pendientes laterales del valor absoluto son -1 y +1." } as AppError;
     }
     const originalValue = compileNumeric(rewriteReciprocalFunctions(operand),variable)(point);
     const slope = compileNumeric(result,variable)(point);
@@ -143,13 +175,16 @@ export function calcDerivative(exprAlgebrite: string, variable: string, order: n
       const numerator = (whole+fraction).replace(/^0+(?=\d)/,"");
       exactPoint = "("+(sign==="-"?"-":"")+numerator+"/1"+"0".repeat(fraction.length)+")";
     }
-    resultLatex = toLatex(substituteExact(result,variable,exactPoint));
+    // For a real nonzero input the derivative of |x| is exactly its sign.
+    // The explicit zero guard above prevents treating the cusp as sgn(0).
+    resultLatex = directRealAbs ? String(Math.sign(point)) : toLatex(substituteExact(result,variable,exactPoint));
   }
   return {
     resultLatex,
     confidence: "SYMBOLIC",
     steps: [
       { id: "original", latex: operand, explanation: "Expresión original." },
+      ...(realAbsFamily?[{id:"real-absolute-derivative-domain",latex:variable+"\\ne0",explanation:"En el dominio real, sqrt(x²)=|x|; su derivada es x/|x| para x≠0 y no existe en cero."}]:[]),
       {
         id: "result",
         latex: `\\frac{d${order > 1 ? `^${order}` : ""}}{d${variable}${order > 1 ? `^${order}` : ""}} = ${resultLatex}`,
@@ -216,6 +251,12 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("oo")&&same("@^(1/@)"))return answer("1","ln(x)/x→0.");
   if(at("oo")&&(same("e^(-@)*sin(@)")||same("e^(-@)*cos(@)")||family("e^(-sciCoefficient*@)*sin(@)")||family("e^(-sciCoefficient*@)*cos(@)")))return answer("0","Acotación de seno/coseno y decaimiento exponencial positivo.");
   if(at("oo")&&(same("sin(@)/ln(@)")||same("cos(@)/ln(@)")))return answer("0","Acotación de seno/coseno y ln(x)→+∞.");
+  if(at("0")){
+    for(const a of [...new Set(expr.match(/[A-Za-z][A-Za-z0-9]*/g)??[])].filter(s=>/^[a-z]$/.test(s)&&s!==v&&!/^[ei]$/.test(s))){
+      if(same("(exp("+a+"+@)-exp("+a+"))/@")||same("(exp(@+"+a+")-exp("+a+"))/@"))
+        return answer("e^{"+a+"}","Factorizar exp del parámetro constante; (exp(h)−1)/h→1 por ambos lados.");
+    }
+  }
   if(at("0")&&same("(e^sin(@)-1)/@"))return answer("1","(exp(u)-1)/u→1 y sin(x)/x→1.");
   if(at("0")&&same("ln(cos(@))/@^2"))return answer("\\frac{-1}{2}","cos(x)=1-x²/2+O(x⁴), ln(1+u)~u.");
   const cosLog=family("ln(cos(sciCoefficient*@))/@^2");
@@ -263,6 +304,14 @@ function realLogExpRadicalLimit(expr:string,v:string,point:string,dir:LimitDirec
   if(at("0")&&same("(@-ln(1+@))/@^2"))return answer("\\frac{1}{2}","Taylor: ln(1+x)=x-x²/2+O(x³).");
   if(at("0","right")&&same("ln(@)"))return answer("-\\infty","El logaritmo real decrece sin cota cuando x→0 por la derecha.");
   if(at("0")&&same("ln(abs(@))"))return answer("-\\infty","|x|→0 por valores positivos en ambos lados.");
+  if(at("0")&&same("1/ln(abs(@))"))return answer("0","El logaritmo de |x| tiende a −∞ por ambos lados; su recíproco tiende a cero.");
+  if(at("0")&&(same("e^(1/@)")||family("e^(sciCoefficient/@)"))){
+    if(dir==="left")return answer("0","a/x→−∞ por la izquierda, a>0.");
+    if(dir==="right")return answer("+\\infty","a/x→+∞ por la derecha, a>0.");
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: laterales izquierdo 0 y derecho +∞."} as AppError;
+  }
+  if((at("oo")||at("-oo"))&&(same("sin(@)")||same("cos(@)")))
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite no existe: oscilación persistente."} as AppError;
   if(at("oo")&&(same("ln(@)/@")||same("ln(@)/sqrt(@)")||family("ln(@)/@^sciPower")))return answer("0","Toda potencia positiva domina al logaritmo en +∞.");
   if(at("0","right")&&(same("@*ln(@)")||family("@^sciPower*ln(@)")))return answer("0","Con t=-ln(x)→∞, t exp(-k t)→0 para k>0.");
   if(at("0")&&same("1/@-1/ln(1+@)"))return answer("-\\frac{1}{2}","Por Taylor, 1/ln(1+x)=1/x+1/2+O(x).");
@@ -291,6 +340,7 @@ export function calcLimit(
   pointAlgebrite: string,
   pointNumeric: number,
   direction: LimitDirection = "both",
+  assumptions?: { readonly positiveParameters: readonly string[] },
 ): CalculusResult {
   const call = parseCalculusOperator(exprAlgebrite);
   if (call?.name === "limit") {
@@ -306,6 +356,20 @@ export function calcLimit(
   const isInfinite = pointAlgebrite === "oo" || pointAlgebrite === "-oo";
   const limitLatex = `\\lim_{${variable}\\to ${pointAlgebrite}${direction === "right" ? "^+" : direction === "left" ? "^-" : ""}} ${exprAlgebrite}`;
 
+  const conditional = conditionalRealLimit(exprAlgebrite, variable, pointAlgebrite);
+  if (conditional) {
+    const missing = conditional.positive.filter(p => !assumptions?.positiveParameters.includes(p));
+    if (missing.length) throw {
+      code: ErrorCode.UNSUPPORTED_OPERATION,
+      message: "El límite requiere condiciones explícitas de dominio: " + missing.map(p => p + ">0").join(", "),
+    } as AppError;
+    const domain = conditional.positive.map(p => p + ">0").join(", ");
+    return {resultLatex: conditional.value, confidence: "SYMBOLIC", steps: [
+      {id: "original", latex: limitLatex, explanation: "Límite planteado."},
+      {id: "parameter-domain", latex: domain, explanation: "Resultado condicionado al dominio explícito de los parámetros."},
+      {id: "result", latex: conditional.value, explanation: conditional.reason},
+    ]};
+  }
   const reducedReal=realLogExpRadicalLimit(exprAlgebrite,variable,pointAlgebrite,direction);
   if(reducedReal)return {resultLatex:reducedReal.value,confidence:"SYMBOLIC",steps:[
     {id:"original",latex:limitLatex,explanation:"Límite planteado con dominio y dirección."},
@@ -882,6 +946,8 @@ export function calcIndefiniteIntegral(exprAlgebrite: string, variable: string):
   const operand = operandOf(exprAlgebrite, ["integral"]);
   assertNoBareFunction(operand, variable);
   exprAlgebrite = rewriteReciprocalFunctions(operand);
+  const namedSpecial = specialRealPrimitive(exprAlgebrite,variable);
+  if(namedSpecial!==null)return namedSpecial;
   // The native CAS can omit abs in log(1+log(x)); structural equality
   // preserves the original reciprocal on both real components without
   // depending on a CAS simplification of ln versus log.
@@ -970,17 +1036,36 @@ export function calcDefiniteIntegral(
   variable: string,
   lower: number,
   upper: number,
+  assumptions?: DefiniteIntegralAssumptions,
 ): CalculusResult {
   const call = parseCalculusOperator(exprAlgebrite);
   if (call?.name === "defintegral") {
     exprAlgebrite = call.args[0];
-    lower = resolveLiteralBound(call.args[1]);
-    upper = resolveLiteralBound(call.args[2]);
+    const bound=(text:string)=>{
+      const key=realLimitKey(text);
+      if(key==="oo")return Infinity;
+      if(key==="neg(oo)")return -Infinity;
+      if(key==="pi")return Math.PI;
+      if(key==="/(pi,2)")return Math.PI/2;
+      if(key==="/(pi,4)")return Math.PI/4;
+      if(key==="*(2,pi)"||key==="*(pi,2)")return 2*Math.PI;
+      if(key==="e")return Math.E;
+      return resolveLiteralBound(text);
+    };
+    lower = bound(call.args[1]);
+    upper = bound(call.args[2]);
   } else if (call?.name === "integral") {
     exprAlgebrite = call.args[0];
   }
   assertNoBareFunction(exprAlgebrite, variable);
   exprAlgebrite = rewriteReciprocalFunctions(exprAlgebrite);
+  const conditional=conditionalDefiniteIntegral(exprAlgebrite,variable,lower,upper,assumptions);
+  if(conditional!==null)return conditional;
+  const verifiedEndpoint=realDefiniteEndpoint(exprAlgebrite,variable,lower,upper);
+  if(verifiedEndpoint!==null)return verifiedEndpoint;
+  if(!Number.isFinite(lower)||!Number.isFinite(upper)){
+    throw {code:ErrorCode.UNSUPPORTED_OPERATION,message:"El límite de integración no es un número real finito y la integral impropia no tiene una ruta verificada."} as AppError;
+  }
   const endpointPrimitive=finiteRealEndpointPrimitive(exprAlgebrite,variable,lower,upper);
   if(endpointPrimitive!==null)return endpointPrimitive;
   // ID-D-12: symmetry and sin(2t)=2 sin(t) cos(t) give the exact

@@ -68,10 +68,17 @@ def ler_ids(prefix, count, excluded=()):
     return [f"{prefix}-{i:02d}" for i in range(1,count+1) if i not in excluded]
 
 LER_MANIFEST = {
-    "tests/lerDefiniteFinite.audit.test.ts": (
-        ler_ids("ID-L", 13, (12,)) + ["ID-E-01", "ID-E-02", "ID-E-03",
-        "ID-E-11", "ID-E-17", "ID-E-18"] + ler_ids("ID-R", 11)
-    ),
+    "tests/lerFinalDerivatives.audit.test.ts": ["DV-E-11","DV-E-12","DV-L-14","DV-M-11","DV-M-12","DV-M-13","DV-M-14","DV-M-15","DV-R-09","DV-R-10","DV-R-11","DV-R-12","DV-R-13"],
+    "tests/lerFinalLimitsSpecial.audit.test.ts": ["IT-S-01","IT-S-02","IT-S-03","IT-S-04","IT-S-05","IT-S-06","IT-S-07","LM-M-12","LM-M-13","LM-V-01","LM-V-02","LM-V-03","LM-V-04","LM-V-05","LM-V-06","LM-V-07","LM-V-08","LM-V-09"],
+    "tests/lerRobustScalar.audit.test.ts": ["RN-01","RN-02","RN-03","RN-04","RN-05","RN-06","RN-07","RN-08","RN-09","RN-10","RN-11","RN-12"],
+    "tests/lerDomainResidual.audit.test.ts": ["CL-09","CL-10","CL-11","CL-12","CL-13","CL-14","CL-15","CL-16","CL-17","CL-18","CL-19","CL-20","CL-21","CL-22"],
+    "tests/lerRealIdentityTaylor.audit.test.ts": ["SP-01","SP-02","SP-03","SP-04","SP-05","SP-06","SP-07","SP-08","SP-09","SP-10","SP-11","SP-19","SP-20","SP-21"],
+    "tests/lerInfiniteSeries.audit.test.ts": ["SP-12","SP-13","SP-14","SP-15","SP-16","SP-17","SP-18"],
+    "tests/lerParametricDefinite.audit.test.ts": ["ID-E-06","ID-E-07","ID-M-14","ID-R-14","ID-R-15"],
+    "tests/lerDivergentIntegrals.audit.test.ts": ["CL-01","CL-02","CL-03","CL-04","CL-05","CL-06","CL-07","CL-08"],
+    "tests/lerDefiniteResidual.audit.test.ts": ["ID-E-04","ID-E-05","ID-E-08","ID-E-09","ID-E-10","ID-E-12","ID-E-13","ID-E-14","ID-E-15","ID-E-16","ID-L-12","ID-M-01","ID-M-02","ID-M-03","ID-M-04","ID-M-05","ID-M-06","ID-M-07","ID-M-08","ID-M-09","ID-M-10","ID-M-11","ID-M-12","ID-M-13","ID-M-15","ID-M-16","ID-M-17","ID-M-18","ID-M-19","ID-M-20","ID-R-12","ID-R-13","ID-R-16","ID-R-17","ID-R-18","ID-R-19","ID-R-20","ID-R-21"],
+    "tests/lerParametricLimits.audit.test.ts": ["LM-E-02","LM-E-05","LM-M-03","LM-M-10","LM-M-11","LM-M-15","LM-M-16"],
+    "tests/lerDefiniteFinite.audit.test.ts": ler_ids("ID-L",13,(12,))+["ID-E-%02d"%i for i in (1,2,3,11,17,18)]+ler_ids("ID-R",11),
     "tests/lerIntegralMixedTrig.audit.test.ts": ler_ids("IT-M",10)+ler_ids("IT-T",12),
     "tests/lerIntegralFamilies.audit.test.ts": ler_ids("IT-L",12)+ler_ids("IT-E",15)+ler_ids("IT-R",15),
     "tests/lerDerivativesResidual.audit.test.ts": ["DV-L-02","DV-E-02","DV-R-02","DV-R-06","DV-M-08","DV-T-13"],
@@ -194,10 +201,22 @@ def observations(xml, ids, matrix='MV153'):
         status = ("FAIL_OBSERVED" if case.find("failure") is not None or case.find("error") is not None
                   else "SKIPPED_OBSERVED" if case.find("skipped") is not None
                   else "TEST_OK_OBSERVED")
+        # A source-declared non-elementary outcome is a separate reviewable
+        # negative witness, never an elementary primitive or automatic PASS.
+        classname = case.get("classname","").replace("\\","/")
+        special_suite = classname in ("tests/lerFinalLimitsSpecial.audit.test.ts","lerFinalLimitsSpecial.audit.test.ts")
+        worker_channel = "[worker-channel]" in leaf
+        if worker_channel and not (matrix == "LER" and special_suite and
+                len(matches)==1 and matches <= {f"IT-S-{n:02d}" for n in range(1,8)}):
+            matches = set()
+        source_declared = "[source-declared-non-elementary]" in leaf
+        if source_declared and not (matrix == "LER" and matches in ({"IT-S-06"},{"IT-S-07"}) and
+                special_suite):
+            matches = set()
         # Only explicit capability-negative naming is classified as such.
         # Required domain rejection is a different, valid contract witness.
         role = ("capability_negative" if re.search(r"\[capability-negative\]|capability_unsupported", leaf, re.I)
-                else "contract_negative" if re.search(r"domain[_ ]error|out[_ -]of[_ -]domain|outside the real domain", leaf, re.I)
+                else "contract_negative" if source_declared and matches or re.search(r"domain[_ ]error|out[_ -]of[_ -]domain|outside the real domain", leaf, re.I)
                 else "unclassified")
         if matrix in ("TR324", "LER") and role == "capability_negative" and status == "TEST_OK_OBSERVED":
             status = "CAPABILITY_NEGATIVE_OBSERVED"
@@ -205,7 +224,7 @@ def observations(xml, ids, matrix='MV153'):
         if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
         if matrix == "LER" and matches:
-            item["channel"] = "native_engine_call"
+            item["channel"] = "native_worker_call" if worker_channel else "native_engine_call"
             item["layer"] = "engine"
             item["oracle_scope"] = "reviewed_test_assertions_not_adjudicated"
         if len(matches)==1 and next(iter(matches)) in mapped:

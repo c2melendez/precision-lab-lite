@@ -583,7 +583,7 @@ function normalizeAllLogBases(source: string, depth = 0): string {
       // Only consume an unambiguous bare atom when its braced base and
       // argument boundary are known. Keep powers and unbraced bases on
       // the existing path so their precedence is unchanged.
-      const atom = bracedBase ? /^(?:[0-9]+(?:\.[0-9]+)?|[A-Za-z])(?=\s*(?:[=+\-<>≤≥)]|\\(?:right|leq?|geq?)\b|$))/.exec(source.slice(j)) : null;
+      const atom = bracedBase ? /^(?:[0-9]+(?:\.[0-9]+)?|[A-Za-z])(?=\s*(?:[=+\-*/<>≤≥)]|\\(?:right|leq?|geq?|cdot|times|div)\b|$))/.exec(source.slice(j)) : null;
       if (!atom) {
         out += marker;
         i = resume;
@@ -958,10 +958,12 @@ export function preprocessLatex(latex: string): string {
   }
   // The TR324 source writes arcoth x without parentheses. Anchor the
   // single-letter argument before generic operatorname normalization.
-  latex = latex.replace(/\\operatorname\{(arcoth|arsech|arcsech)\}\s+([A-Za-z])(?![A-Za-z0-9_])/g, "\\operatorname{$1}($2)");
+  latex = latex.replace(/\\operatorname\{(arcoth|arsech|arcsech|arcsec)\}\s*([A-Za-z])(?![A-Za-z0-9_])/g, "\\operatorname{$1}($2)");
   latex = normalizeExternalSyntaxF3c(normalizeExternalSyntax(normalizeUnicodePaste(normalizePastedLatex(latex))));
   // SY-F-24: operatorname sech with an unparenthesized numeral is a function call.
   latex = latex.replace(/\\operatorname\{sech\}\s*([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g, "\\sech($1)");
+  // Route powered sech through the existing function-power grammar before alias normalization.
+  latex = latex.replace(/\\operatorname\{sech\}\s*(?=\^)/g, "\\sech");
   // SY-F-21/22: named inverse hyperbolic sine and bare numeric argument.
   latex = latex.replace(/\\operatorname\{arsinh\}/g, "\\asinh ");
   latex = latex.replace(/\\sinh\^\{-1\}\s*([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g, "\\asinh($1)");
@@ -1324,6 +1326,8 @@ export function preprocessLatex(latex: string): string {
     const sumMatch = expr.match(/\\sum_\{([^{}]*)\}\^\{([^{}]*)\}(.*)$/s);
     if (sumMatch) {
       const [, varStart, end, body] = sumMatch;
+      if (/\\infty|∞|\boo\b/.test(end) && sumMatch.index !== 0)
+        throw parseError("La serie infinita debe ser una expresión completa.");
       const eqIndex = varStart.indexOf("=");
       if (eqIndex === -1) {
         throw parseError('Σ espera la forma "variable=inicio" (ej. i=1) en el límite inferior.');

@@ -21,13 +21,18 @@ import { tryPlusMinus } from "../engine/plusMinus";
 import { trySymbolicBinomialPair } from "../engine/binomial";
 import { tryPermutationAlias } from "../engine/permutationAlias";
 import { tryFiniteProduct } from "../engine/product";
+import { tryStableRealScalar } from "../engine/stableRealScalar";
 import { validateFiniteSumRange, trySymbolicIdentitySum } from "../engine/sum";
+import { infiniteSeries } from "../engine/infiniteSeries";
 import { tryCbrtSign } from "../engine/cbrtSign";
 import { solveLinearInequalitySystem } from "../engine/stepEngine/linearInequalitySystem";
 import type { InequalityOperator } from "../engine/parsing/inequalitySplit";
 import { solveInequality, solveBoundedInequality } from "../engine/inequality";
 import { intersectLinearInequalities, type LinearConstraint } from "../engine/linearInequalityIntersection";
 import { solveAlgebra } from "../engine/stepEngine/algebra";
+import { parseCalculusOperator } from "../engine/stepEngine/calculusOperators";
+import { realLimitKey } from "../engine/realExpressionKey";
+import { specialRealPrimitive } from "../engine/stepEngine/specialRealPrimitive";
 import {
   calcDerivative,
   calcLimit,
@@ -397,11 +402,11 @@ function handleSolveAlgebra(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, nonunitPositiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: positiveDomainIdentity ? `${variable}\\in(0,\\infty)` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: nonunitPositiveDomainIdentity ? `${variable}\\in(0,1)\\cup(1,\\infty)` : positiveDomainIdentity ? `${variable}\\in(0,\\infty)` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
@@ -447,11 +452,11 @@ function handleConstrainedEquation(
   requestId: string,
 ): MathResult {
   try {
-    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
+    const { steps, solutionsAlgebrite, truth, positiveDomainIdentity, nonunitPositiveDomainIdentity, approximate } = solveAlgebra(leftAlgebrite, rightAlgebrite, variable);
     if (truth) {
       return {
         success: true,
-        resultLatex: positiveDomainIdentity ? `${variable}>0,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
+        resultLatex: nonunitPositiveDomainIdentity ? `${variable}>0,\\quad ${variable}\\ne1,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : positiveDomainIdentity ? `${variable}>0,\\quad ${variable}${operator === "<=" ? "\\le" : operator === ">=" ? "\\ge" : operator}${bound}` : truth === "identity" ? "\\text{Verdadero para todos los valores}" : "\\text{Falso: no hay solución}",
         steps,
         hasDetailedSteps: false,
         confidence: "SYMBOLIC",
@@ -636,15 +641,20 @@ function tryLimitFallback(raw: string): { value: string; confidence: ResultConfi
  * límites simbólicos como pi). Mismo motivo por el que
  * calcDefiniteIntegral (stepEngine/calculus.ts) ya lo hacía en dos pasos.
  */
-function tryDefiniteIntegral(expr: string): string | null {
-  const match = expr.match(/^defintegral\((.*)\)$/s);
-  if (!match) return null;
-  const args = splitTopLevelArgs(match[1]);
-  if (args.length !== 3 && args.length !== 4) return null;
-  const [body, lower, upper, variableRaw] = args;
+function tryDefiniteIntegral(expr: string, requestId: string): MathResult | null {
+  const call = parseCalculusOperator(expr);
+  if (call?.name !== "defintegral") return null;
+  const [body, lower, upper, variableRaw] = call.args;
   const variable = variableRaw?.trim() || "x";
   if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(variable)) {
     throw { code: ErrorCode.PARSE_ERROR, message: "Variable de integración inválida." } as AppError;
+  }
+  if ([lower, upper].some((bound) => {
+    const key = realLimitKey(bound);
+    return key === "oo" || key === "neg(oo)";
+  })) {
+    // The complete operator supplies both bounds to the shared calculus route.
+    return runCalculus(requestId, body, () => calcDefiniteIntegral(expr, variable, 0, 0));
   }
   const antiderivative = evaluate(`integral((${body}),${variable})`);
   if (/^integral\(/.test(antiderivative)) {
@@ -655,7 +665,16 @@ function tryDefiniteIntegral(expr: string): string | null {
   // puede traer "..." literal de Algebrite indicando precisión truncada
   // (ej. "2.666667...") — no es válido reinyectarlo en otra llamada a
   // Algebrite (toLatex/toFractionResult lo intentan y da "NaN...").
-  return raw.replace(/\.\.\.$/, "");
+  const value = raw.replace(/\.\.\.$/, "");
+  return {
+    success: true,
+    resultLatex: toLatex(value),
+    fraction: toFractionResult(value),
+    steps: [],
+    hasDetailedSteps: false,
+    confidence: "NUMERIC_FALLBACK",
+    requestId,
+  };
 }
 
 function tryNumericFallback(expr: string): string | null {
@@ -706,6 +725,21 @@ function absoluteRatioSignSteps(raw: string): MathResult["steps"] {
 
 function handleEvaluate(expr: string, requestId: string): MathResult {
   try {
+    // The scientific screen submits a complete integral via evaluate.
+    // Share the bounded special-primitive recognizer with CalculusMode.
+    // Unknown and ordinary integrals keep the established CAS route;
+    // never swallow the explicit non-elementary/domain diagnostic.
+    const call = parseCalculusOperator(expr);
+    if (call?.name === "integral") {
+      const special = specialRealPrimitive(call.args[0], call.args[1]);
+      if (special !== null) return runCalculus(requestId, expr, () => special);
+    }
+    const stable=tryStableRealScalar(expr);
+    if(stable!==null){
+      return {success:true,resultLatex:stable.resultLatex,decimalApprox:stable.decimalApprox,
+        confidence:stable.confidence,steps:[{id:"stable-scalar",latex:stable.resultLatex,explanation:stable.reason}],
+        hasDetailedSteps:true,requestId};
+    }
     // S16 REG-005: un entero literal puede exceder Number.MAX_SAFE_INTEGER.
     // No debe pasar por conversiones numéricas de JS/Fraction.js ni por
     // una aproximación que lo corrompa silenciosamente. Para un literal
@@ -759,18 +793,8 @@ function handleEvaluate(expr: string, requestId: string): MathResult {
     // Fase 2 externa: integral con límites (\int_{a}^{b}), reescrita a
     // "defintegral(...)" — se resuelve aparte por el mismo motivo que las
     // funciones de estadística (Algebrite nunca la ve tal cual).
-    const definiteIntegralResult = tryDefiniteIntegral(expr);
-    if (definiteIntegralResult !== null) {
-      return {
-        success: true,
-        resultLatex: toLatex(definiteIntegralResult),
-        fraction: toFractionResult(definiteIntegralResult),
-        steps: [],
-        hasDetailedSteps: false,
-        confidence: "NUMERIC_FALLBACK",
-        requestId,
-      };
-    }
+    const definiteIntegralResult = tryDefiniteIntegral(expr, requestId);
+    if (definiteIntegralResult !== null) return definiteIntegralResult;
 
     // AS-CONV (sección L, paridad con Plus): raíz impar EXACTA de constante
     // negativa se resuelve en ℝ antes que la rama principal ℂ de
@@ -851,6 +875,12 @@ function handleEvaluate(expr: string, requestId: string): MathResult {
       };
     }
 
+    const infinite=infiniteSeries(expr);
+    if(infinite!==null){
+      const latex=toLatex(infinite.value);
+      return {success:true,resultLatex:latex,steps:[{id:"series",latex,explanation:infinite.reason}],
+        hasDetailedSteps:true,confidence:"SYMBOLIC",requestId};
+    }
     const symbolicSum = trySymbolicIdentitySum(expr);
     if (symbolicSum !== null) {
       return {
