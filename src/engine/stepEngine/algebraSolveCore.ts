@@ -188,14 +188,26 @@ function cotangentReduction(
   const constant = compactLeft === quotient ? compactRight :
     compactRight === quotient ? compactLeft : null;
   if (constant === null || constant.length > 40) return null;
-  const rational = /^\(?-?\(?\d{1,4}(?:\/\d{1,4})?\)?\)?$/.test(constant);
-  if (!rational && !exactRadicalConstant.test(constant)) return null;
+  const rationalExpression = /^[+\-/()\d]+$/.test(constant);
+  if (!rationalExpression && !exactRadicalConstant.test(constant)) return null;
   let target: number;
   let roots: string[];
   try {
-    target = Number(evaluate(`float(${constant})`).trim().replace(/\.\.\.$/, ""));
+    const exact = rationalExpression ? evaluate(`simplify(${constant})`).replace(/\s+/g, "") : constant;
+    if (rationalExpression && !/^-?\d{1,4}(?:\/[1-9]\d{0,3})?$/.test(exact)) return null;
+    if (exact === "0") {
+      return {
+        steps: [{
+          id: "trigonometric-cotangent-general-reduction",
+          latex: `\\cos(${variable})=0`,
+          explanation: "El cociente cotangente es cero cuando el coseno es cero y el seno no se anula.",
+        }],
+        solutionsAlgebrite: ["pi/2", "3*pi/2"],
+      };
+    }
+    target = Number(evaluate(`float(${exact})`).trim().replace(/\.\.\.$/, ""));
     if (!Number.isFinite(target) || target === 0) return null;
-    const angle = `arctan(1/(${constant}))`;
+    const angle = `arctan(1/(${exact}))`;
     const shifts = target > 0 ? ["0", "pi"] : ["pi", "2*pi"];
     roots = shifts.map((shift) => evaluate(`simplify(${shift}+${angle})`).replace(/\s+/g, ""));
   } catch {

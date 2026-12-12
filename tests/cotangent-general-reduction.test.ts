@@ -29,3 +29,28 @@ describe('cot(x)=c for exact nonzero c on [0, 2pi)',()=>{
     expect(solve('cot(x)=0').solutionsAlgebrite).toEqual(['pi/2','3*pi/2']);
   },30000);
 });
+
+describe('parenthesized rational cotangent literal', () => {
+  it.each([
+    ['cot(x)=(5)/7',5/7],
+    ['cot(x)=(-5)/7',-5/7],
+    ['cot(x)=5/(-7)',-5/7],
+    ['cot(x)=((12)/(3))',4],
+    ['cot(x)=(0)/3',0],
+    ['cot(x)=((1)/(1))',1],
+    ['cot(x)=(2)/(-3)',-2/3],
+    ['(-2)/(3)=cot(x)',-2/3],
+  ] as const)('%s', (expr,target) => {
+    const result = solve(expr);
+    const expected = Math.atan2(1,target);
+    const roots = result.solutionsAlgebrite.map(num);
+    expect(roots).toHaveLength(2);
+    expect(roots[0]).toBeCloseTo(expected,12);
+    expect(roots[1]).toBeCloseTo(expected + Math.PI,12);
+    for (const root of roots) {
+      expect(root).toBeGreaterThanOrEqual(0);
+      expect(root).toBeLessThan(2 * Math.PI);
+      expect(Math.cos(root)/Math.sin(root)).toBeCloseTo(target,9);
+    }
+  }, 30000);
+});

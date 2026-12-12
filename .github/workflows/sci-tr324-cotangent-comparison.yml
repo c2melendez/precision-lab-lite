@@ -18,10 +18,11 @@ jobs:
     timeout-minutes: 12
     env:
       BASE: ${{ github.event.pull_request.base.sha }}
+      PREVIOUS_CANDIDATE: 8dc852f7125f6128800dc5ea89536263c39d6de4
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -49,6 +50,13 @@ jobs:
           result=0
           npx --no-install vitest run tests/cotangent-general-reduction.test.ts --reporter=json --outputFile="$out/baseline.json" || result=$?
           test "$result" = 1
+
+          git merge-base --is-ancestor "$PREVIOUS_CANDIDATE" HEAD^2
+          printf '%s\n' "$PREVIOUS_CANDIDATE" > "$out/previous-candidate.txt"
+          git show "$PREVIOUS_CANDIDATE:$solver" > "$solver"
+          result=0
+          npx --no-install vitest run tests/cotangent-general-reduction.test.ts -t 'parenthesized rational cotangent literal' --reporter=json --outputFile="$out/previous-candidate.json" || result=$?
+          test "$result" = 1
           node - "$out" <<'JS'
           const assert = require("node:assert/strict");
           const fs = require("node:fs");
@@ -56,16 +64,20 @@ jobs:
           const load = name => JSON.parse(fs.readFileSync(out + "/" + name + ".json", "utf8"));
           const before = load("baseline");
           const after = load("candidate");
-          assert.equal(before.numPassedTests, 1);
-          assert.equal(before.numFailedTests, 8);
-          const failures = before.testResults.flatMap(suite => suite.assertionResults)
-            .filter(test => test.status === "failed");
-          assert.equal(failures.length, 8);
-          assert.equal(new Set(failures.map(test => test.title)).size, 8);
-          for (const failure of failures) {
-            assert.match(failure.failureMessages[0], /No se encontró una solución algebraica/);
+          function verifyReproducedFailures(record, passed, failed) {
+            assert.equal(record.numPassedTests, passed);
+            assert.equal(record.numFailedTests, failed);
+            const failures = record.testResults.flatMap(suite => suite.assertionResults)
+              .filter(test => test.status === "failed");
+            assert.equal(failures.length, failed);
+            assert.equal(new Set(failures.map(test => test.title)).size, failed);
+            for (const failure of failures) {
+              assert.match(failure.failureMessages[0], /No se encontró una solución algebraica/);
+            }
           }
-          assert.equal(after.numPassedTests, 9);
+          verifyReproducedFailures(before, 1, 16);
+          verifyReproducedFailures(load("previous-candidate"), 0, 8);
+          assert.equal(after.numPassedTests, 17);
           assert.equal(after.numFailedTests, 0);
           JS
       - uses: actions/upload-artifact@v4
