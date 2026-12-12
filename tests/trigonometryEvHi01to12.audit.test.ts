@@ -21,6 +21,14 @@ function rowOf(id: string): string {
   return MATRIX.split("\n").find((line) => new RegExp(`\\|\\s*${id}\\s*\\|`).test(line)) ?? "";
 }
 
+function literalOf(id: string): string {
+  const literal = rowOf(id).split("|")[2]?.trim();
+  if (!literal?.startsWith("`") || !literal.endsWith("`")) {
+    throw new Error(`Missing frozen LaTeX input for ${id}`);
+  }
+  return literal.slice(1, -1);
+}
+
 function run(input: string): string {
   return String(evaluate(parseExpression(input, "RAD").algebrite)).replace(/\s+/g, "");
 }
@@ -120,4 +128,23 @@ describe("Trigonometry EV-HI-04..09 exact symbolic equivalence", () => {
       expect(difference).toBe("0");
     });
   }
+});
+
+describe("Trigonometry EV-HI exact LaTeX fractions", () => {
+  it.each([
+    ["EV-HI-06", "ln(3)/2"],
+    ["EV-HI-08", "ln(2+sqrt(3))"],
+  ])("%s preserves its frozen exact logarithm", (id, expected) => {
+    const actual = run(literalOf(id));
+    expect(actual).toContain("ln(");
+    expect(evaluate(`simplify((${actual})-(${expected}))`)).toBe("0");
+  });
+
+  it("preserves the real domain and distinguishes another fraction", () => {
+    expect(domainError(literalOf("EV-HI-12")).code).toBe(ErrorCode.DOMAIN_ERROR);
+    expect(numeric(String.raw`\operatorname{artanh}\left(\frac{1}{4}\right)`))
+      .toBeCloseTo(Math.atanh(1 / 4), 12);
+    expect(numeric(String.raw`\operatorname{arsech}\left(\frac{1}{4}\right)`))
+      .toBeCloseTo(Math.acosh(4), 12);
+  });
 });
