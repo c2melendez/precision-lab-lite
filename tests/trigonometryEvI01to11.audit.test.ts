@@ -33,30 +33,32 @@ describe("Trigonometry EV-I-01..06 inverse functions at documented points", () =
   ];
 
   for (const [id, input, latex, expected, value] of cases) {
-    it(`${id} row and value ${input} -> ${expected}`, () => {
-      const row = rowOf(id);
-      expect(row).not.toBe("");
-      expect(row).toContain(latex);
+    it(`${id} exact frozen LaTeX and ASCII branch value`, () => {
+      const literal = rowOf(id).split("`")[1];
+      expect(literal).toBe(latex);
       expect(run(input)).toBe(expected);
       expect(approx(input)).toBeCloseTo(value, 6);
+      expect(run(literal)).toBe(expected);
+      expect(approx(literal)).toBeCloseTo(value, 6);
     });
   }
 });
 
 describe("Trigonometry EV-I-08 arccot(0) and EV-I-11 cos(arctan 2)", () => {
-  it("EV-I-08 row and exact pi/2", () => {
-    const row = rowOf("EV-I-08");
-    expect(row).toContain("\\operatorname{arccot}(0)");
+  it("EV-I-08 exact frozen LaTeX and ASCII branches at zero", () => {
+    const literal = rowOf("EV-I-08").split("`")[1];
+    expect(literal).toBe("\\operatorname{arccot}(0)");
     expect(run("arccot(0)")).toBe("1/2*pi");
+    expect(run(literal)).toBe("1/2*pi");
   });
 
-  it("EV-I-11 cos(arctan(2)) is exactly 1/sqrt(5) (sqrt(5)/5)", () => {
-    const row = rowOf("EV-I-11");
-    expect(row).not.toBe("");
-    expect(row).toContain("\\cos(\\arctan 2)");
-    const got = run("cos(arctan(2))");
-    // Exactness: squaring must give 1/5 and the value must be positive.
-    expect(run(`(${got})^2`)).toBe("1/5");
-    expect(Number(evaluate(`float(${got})`).trim().replace(/\.\.\.$/, ""))).toBeCloseTo(Math.sqrt(5) / 5, 6);
+  it("EV-I-11 exact frozen LaTeX and ASCII compositions give the positive root", () => {
+    const literal = rowOf("EV-I-11").split("`")[1];
+    expect(literal).toBe("\\cos(\\arctan 2)");
+    for (const input of ["cos(arctan(2))", literal]) {
+      const got = run(input);
+      expect(run(`(${got})^2`)).toBe("1/5");
+      expect(Number(evaluate(`float(${got})`).trim().replace(/\.\.\.$/, ""))).toBeCloseTo(Math.sqrt(5) / 5, 6);
+    }
   });
 });
