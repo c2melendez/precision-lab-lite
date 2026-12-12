@@ -242,6 +242,83 @@ function cotangentReduction(
   };
 }
 
+/** Isolates a single trigonometric atom that appears only linearly, e.g.
+ * 2*sec(x)=4, csc(x)+sqrt(2)=0, 2*cot(x)=1 or 2*cos(x)-sqrt(3)=0, and
+ * re-solves the isolated equation atom=c with the existing routes. Only
+ * one atom kind may contain the variable; the coefficient must be a nonzero
+ * constant. Every resulting root is verified numerically on the original
+ * equation. Last resort before reporting an unsupported equation. */
+function linearTrigAtomIsolation(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const placeholder = "zztrigatom";
+  const variablePattern = wordBoundaryPattern(variable);
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  const atoms = [
+    `(cos(${variable})/sin(${variable}))`,
+    `(1/cos(${variable}))`,
+    `(1/sin(${variable}))`,
+    `cos(${variable})`,
+    `sin(${variable})`,
+  ];
+  for (const atom of atoms) {
+    if (compactLeft === atom || compactRight === atom) return null;
+    const replaced = `(${compactLeft})-(${compactRight})`.split(atom).join(placeholder);
+    if (!replaced.includes(placeholder) || variablePattern.test(replaced)) continue;
+    let constant: string;
+    let coefficient: string;
+    try {
+      const linear = evaluate(`simplify(${replaced})`);
+      coefficient = derivative(linear, placeholder).trim();
+      if (coefficient === "0" || coefficient.includes(placeholder)) return null;
+      const offset = substituteExact(linear, placeholder, "0");
+      if (offset.includes(placeholder)) return null;
+      constant = evaluate(`simplify(-(${offset})/(${coefficient}))`).replace(/\s+/g, "")
+        .replace(/(\d{1,4})\^\(1\/2\)/g, "sqrt($1)");
+    } catch {
+      return null;
+    }
+    if (constant.includes(placeholder) || variablePattern.test(constant) || constant.length > 40) return null;
+    let isolated: AlgebraSolveResult;
+    try {
+      isolated = solveAlgebra(atom, constant, variable);
+    } catch {
+      return null;
+    }
+    if (isolated.truth === "contradiction") {
+      return { ...isolated, steps: [{
+        id: "trigonometric-linear-atom-isolation",
+        latex: `${atom}=${constant}`,
+        explanation: "Se despeja la única función trigonométrica, que aparece de forma lineal.",
+      }, ...isolated.steps.filter((step) => step.id !== "original")] };
+    }
+    if (isolated.truth !== undefined || isolated.approximate || isolated.solutionsAlgebrite.length === 0) return null;
+    const scale = Math.max(1, Math.abs(Number(evaluate(`float(${coefficient})`).trim().replace(/\.\.\.$/, ""))) || 1);
+    const verified = isolated.solutionsAlgebrite.every((root) => {
+      try {
+        const residual = Number(evaluate(`float(${substituteExact(`(${compactLeft})-(${compactRight})`, variable, `(${root})`)})`)
+          .trim().replace(/\.\.\.$/, ""));
+        return Number.isFinite(residual) && Math.abs(residual) < 1e-4 * scale;
+      } catch {
+        return false;
+      }
+    });
+    if (!verified) return null;
+    return {
+      steps: [{
+        id: "trigonometric-linear-atom-isolation",
+        latex: `${atom}=${constant}`,
+        explanation: "Se despeja la única función trigonométrica, que aparece de forma lineal; cada raíz se verifica en la ecuación original.",
+      }, ...isolated.steps.filter((step) => step.id !== "original")],
+      solutionsAlgebrite: isolated.solutionsAlgebrite,
+    };
+  }
+  return null;
+}
+
 function reciprocalTrigReduction(
   left: string,
   right: string,
@@ -766,6 +843,8 @@ export function solveAlgebra(
     if (reciprocal !== null) return { ...reciprocal, steps: [...steps, ...reciprocal.steps] };
     const cotangent = cotangentReduction(leftAlgebrite, rightAlgebrite, variable);
     if (cotangent !== null) return { ...cotangent, steps: [...steps, ...cotangent.steps] };
+    const isolatedAtom = linearTrigAtomIsolation(leftAlgebrite, rightAlgebrite, variable);
+    if (isolatedAtom !== null) return { ...isolatedAtom, steps: [...steps, ...isolatedAtom.steps] };
     throw { code: ErrorCode.UNSUPPORTED_OPERATION, message: `No se encontró una solución algebraica para "${variable}".` } as AppError;
   }
 
