@@ -29,24 +29,30 @@ jobs:
           from pathlib import Path
           import re
 
-          MANDATE_PIN = "372cce2ff1d16cc8c06756ad954c654c74bf1dcf"
+          PIN = "372cce2ff1d16cc8c06756ad954c654c74bf1dcf"
           PACE_PIN = "d25f3aeff480bdd9ba7a04f3f39a27c964cfaf62"
           continuation = Path("qa/certification/CONTINUATION_PROMPT.md").read_text()
           mandate = Path("qa/certification/PROMPT_SCI.md").read_text()
-          mandate_paths = {
-              "sistema-maestro/stem/v2/PROMPT_MAESTRO.md",
-              "sistema-maestro/stem/v2/PROMPT_SCI.md",
+          expected_refs = {
+              "sistema-maestro/stem/v2/PROMPT_MAESTRO.md": PIN,
+              "sistema-maestro/stem/v2/PROMPT_SCI.md": PIN,
+              "sistema-maestro/stem/pace.py": PACE_PIN,
           }
-          pace_path = "sistema-maestro/stem/pace.py"
 
-          def state(cont, sci):
+          def state(cont, sci, reject_duplicates=True):
               refs = re.findall(
                   r"Academia_Play/blob/([0-9a-f]{40})/"
                   r"(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))",
                   cont,
               )
-              mandate_exact = {path for pin, path in refs if pin == MANDATE_PIN}
-              pace_exact = {path for pin, path in refs if pin == PACE_PIN}
+              observed = {path: pin for pin, path in refs}
+              unambiguous_refs = (
+                  len(refs) == len(expected_refs)
+                  and len(observed) == len(expected_refs)
+              )
+              pins = all(observed.get(path) == pin for path, pin in expected_refs.items())
+              if reject_duplicates:
+                  pins = pins and unambiguous_refs
               candidate = cont.startswith("**CANDIDATO DE MIGRACIÓN")
               non_activation = "Esta rama prepara la sustitución, no activa mandatos." in cont
               local_authority = (
@@ -55,24 +61,19 @@ jobs:
               )
               receipt = "autorización conforme §10" in cont and "después de §10" in sci
               local_pin = (
-                  f"Academia_Play/blob/{MANDATE_PIN}/sistema-maestro/stem/v2/PROMPT_SCI.md"
+                  f"Academia_Play/blob/{PIN}/sistema-maestro/stem/v2/PROMPT_SCI.md"
                   in sci
-              )
-              pins = (
-                  mandate_paths <= mandate_exact
-                  and pace_path in pace_exact
-                  and local_pin
               )
               eligible = (
                   candidate and non_activation and local_authority and receipt
-                  and pins
+                  and pins and local_pin
               )
               return {
                   "candidate": candidate,
                   "non_activation": non_activation,
                   "local_authority": local_authority,
                   "receipt": receipt,
-                  "pins": pins,
+                  "pins": pins and local_pin,
                   "eligible": eligible,
                   "active": False,
               }
@@ -95,8 +96,22 @@ jobs:
           }
           assert state(continuation, mandate) == expected
 
+          sci_ref = (
+              f"Academia_Play/blob/{PIN}/"
+              "sistema-maestro/stem/v2/PROMPT_SCI.md"
+          )
+          assert sci_ref in continuation
+          altered_sci_ref = sci_ref.replace(PIN, "0" * 40, 1)
+          ambiguous = continuation.replace(
+              sci_ref,
+              altered_sci_ref + "\n" + sci_ref,
+              1,
+          )
+          assert state(ambiguous, mandate, reject_duplicates=False)["eligible"] is True
+          assert state(ambiguous, mandate)["eligible"] is False
+
           variants = [
-              (continuation.replace(MANDATE_PIN, "0" * 40, 1), mandate),
+              (continuation.replace(PIN, "0" * 40, 1), mandate),
               (continuation.replace(PACE_PIN, "0" * 40, 1), mandate),
               (continuation.replace("**CANDIDATO DE MIGRACIÓN", "**MIGRACIÓN", 1), mandate),
               (continuation.replace("autorización conforme §10", "autorización", 1), mandate),
