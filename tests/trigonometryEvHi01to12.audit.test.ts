@@ -130,18 +130,49 @@ describe("Trigonometry EV-HI-04..09 exact symbolic equivalence", () => {
   }
 });
 
-describe("Trigonometry EV-HI exact LaTeX fractions", () => {
+describe("Trigonometry EV-HI frozen inverse hyperbolic LaTeX inputs", () => {
   it.each([
-    ["EV-HI-06", "ln(3)/2"],
-    ["EV-HI-08", "ln(2+sqrt(3))"],
-  ])("%s preserves its frozen exact logarithm", (id, expected) => {
-    const actual = run(literalOf(id));
-    expect(actual).toContain("ln(");
-    expect(evaluate(`simplify((${actual})-(${expected}))`)).toBe("0");
+    ["EV-HI-01", "0"],
+    ["EV-HI-02", "0"],
+    ["EV-HI-03", "0"],
+    ["EV-HI-10", "3"],
+  ] as const)("%s preserves its frozen exact integer", (id, expected) => {
+    expect(rowOf(id).split("`")[3]).toBe(expected);
+    expect(run(literalOf(id))).toBe(expected);
   });
 
-  it("preserves the real domain and distinguishes another fraction", () => {
-    expect(domainError(literalOf("EV-HI-12")).code).toBe(ErrorCode.DOMAIN_ERROR);
+  it.each([
+    ["EV-HI-04", "ln(1+sqrt(2))", String.raw`\ln\left(1+\sqrt{2}\right)`, "0.881373587"],
+    ["EV-HI-05", "ln(2+sqrt(3))", String.raw`\ln\left(2+\sqrt{3}\right)`, "1.316957897"],
+    ["EV-HI-06", "ln(3)/2", String.raw`\frac{1}{2}\ln 3`, "0.549306144"],
+    ["EV-HI-07", "ln(1+sqrt(2))", String.raw`\ln\left(1+\sqrt{2}\right)`, null],
+    ["EV-HI-08", "ln(2+sqrt(3))", String.raw`\ln\left(2+\sqrt{3}\right)`, null],
+    ["EV-HI-09", "ln(3)/2", String.raw`\frac{1}{2}\ln 3`, null],
+  ] as const)("%s preserves its frozen exact logarithm", (id, expected, documentedFormula, decimal) => {
+    const expectedCell = decimal === null
+      ? documentedFormula
+      : `${documentedFormula}\\approx ${decimal}`;
+    expect(rowOf(id).split("`")[3]).toBe(expectedCell);
+    const literal = literalOf(id);
+    const actual = run(literal);
+    expect(actual).toContain("ln(");
+    expect(evaluate(`simplify((${actual})-(${expected}))`)).toBe("0");
+    if (decimal !== null) {
+      expect(numeric(literal).toFixed(9)).toBe(decimal);
+    }
+  });
+
+  it.each([
+    ["EV-HI-11", "no definida"],
+    ["EV-HI-12", "fuera del dominio real"],
+  ] as const)("%s rejects the frozen out-of-domain input", (id, documented) => {
+    expect(rowOf(id)).toContain(documented);
+    const error = domainError(literalOf(id));
+    expect(error.code).toBe(ErrorCode.DOMAIN_ERROR);
+    expect(error.message).toMatch(/dominio real/);
+  });
+
+  it("distinguishes another fraction from the frozen values", () => {
     expect(numeric(String.raw`\operatorname{artanh}\left(\frac{1}{4}\right)`))
       .toBeCloseTo(Math.atanh(1 / 4), 12);
     expect(numeric(String.raw`\operatorname{arsech}\left(\frac{1}{4}\right)`))
