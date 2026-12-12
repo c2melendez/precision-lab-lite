@@ -60,6 +60,9 @@ const EV_HI_EXACT_FORMS: Readonly<Record<string, string>> = {
   "asinh(1/(1))": "ln(1+sqrt(2))",
   "acosh(1/(1/2))": "ln(2+sqrt(3))",
   "atanh(1/(2))": "ln(3)/2",
+  // The LaTeX parser groups the fraction, numerator and denominator separately.
+  "atanh(((1)/(2)))": "ln(3)/2",
+  "acosh(1/(((1)/(2))))": "ln(2+sqrt(3))",
 };
 
 export function simplifyInverseHyperbolicExact(
