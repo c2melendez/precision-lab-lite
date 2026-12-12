@@ -1,0 +1,47 @@
+name: SCI TR324 literal evaluation in the native browser
+
+on:
+  pull_request:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - 'e2e/tr324-ev-d-literal.spec.ts'
+      - '.github/workflows/sci-tr324-evd-literal-ui.yml'
+  push:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - 'e2e/tr324-ev-d-literal.spec.ts'
+      - '.github/workflows/sci-tr324-evd-literal-ui.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  literal-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install reviewed app dependencies
+        run: npm ci
+      - name: Install existing Playwright runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.63.0 @axe-core/playwright@4.13.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify frozen EV-D literals against the native build
+        run: npx playwright test e2e/tr324-ev-d-literal.spec.ts --retries=0
+      - name: Preserve scoped UI observations
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lite-tr324-evd-literal-ui
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: error
+          retention-days: 14
