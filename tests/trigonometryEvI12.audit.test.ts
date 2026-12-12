@@ -15,6 +15,9 @@ interface AppErr {
   message?: string;
 }
 
+const MATRIX = gunzipSync(readFileSync(SOURCE_GZ)).toString("utf8");
+const ROW = MATRIX.split("\n").find((line) => /\|\s*EV-I-12\s*\|/.test(line)) ?? "";
+
 function run(input: string): string {
   return evaluate(parseExpression(input, "RAD").algebrite).replace(/\s+/g, "");
 }
@@ -30,16 +33,14 @@ function domainError(input: string): AppErr {
 
 describe("Trigonometry EV-I-12 arcsin(2) outside the real domain", () => {
   it("official EV-I-12 row exists in frozen matrix and requires a clear error", () => {
-    const text = gunzipSync(readFileSync(SOURCE_GZ)).toString("utf8");
-    const row = text.split("\n").find((line) => /\|\s*EV-I-12\s*\|/.test(line)) ?? "";
-    expect(row).not.toBe("");
-    expect(row).toContain("\\arcsin(2)");
-    expect(row.toLowerCase()).toContain("fuera del dominio real");
-    expect(row.toLowerCase()).toContain("error claro");
+    expect(ROW.split("`")[1]).toBe("\\arcsin(2)");
+    expect(ROW.toLowerCase()).toContain("fuera del dominio real (error claro)");
   });
 
-  it("EV-I-12: arcsin(2) and arccos(2) raise DOMAIN_ERROR instead of echoing the call", () => {
-    for (const input of ["arcsin(2)", "arccos(2)", "arcsin(-2)", "arccos(-1.5)"]) {
+  it("EV-I-12: frozen LaTeX and ASCII inputs outside the real domain raise DOMAIN_ERROR", () => {
+    const literal = ROW.split("`")[1];
+    expect(literal).toBe("\\arcsin(2)");
+    for (const input of [literal, "arcsin(2)", "arccos(2)", "arcsin(-2)", "arccos(-1.5)"]) {
       const err = domainError(input);
       expect(err.code).toBe(ErrorCode.DOMAIN_ERROR);
       expect(err.message ?? "").toMatch(/fuera del dominio real/i);
