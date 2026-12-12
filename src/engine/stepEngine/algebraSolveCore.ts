@@ -172,6 +172,76 @@ function reciprocalSineRealContradiction(
  * to cos(x)=1/c / sin(x)=1/c, solved by the existing route. Used only as a
  * last resort before reporting an unsupported equation; every candidate is
  * verified numerically against the original reciprocal equation. */
+/** Solves parser-normalized cot(x)=c, i.e. cos(x)/sin(x)=c, for an exact
+ * nonzero constant c (rational or integer radicals) on [0, 2*pi), matching
+ * the interval convention of the frozen cot(x)=1 helper (EC-D-09). The two
+ * roots are arctan(1/c) shifted into [0, 2*pi) and that angle plus pi; each
+ * root is verified numerically on the original cotangent. Last resort only. */
+function cotangentReduction(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  const quotient = `(cos(${variable})/sin(${variable}))`;
+  const constant = compactLeft === quotient ? compactRight :
+    compactRight === quotient ? compactLeft : null;
+  if (constant === null || constant.length > 40) return null;
+  const rationalExpression = /^[+\-/()\d]+$/.test(constant);
+  if (!rationalExpression && !exactRadicalConstant.test(constant)) return null;
+  let target: number;
+  let roots: string[];
+  try {
+    const exact = rationalExpression ? evaluate(`simplify(${constant})`).replace(/\s+/g, "") : constant;
+    if (rationalExpression && !/^-?\d{1,4}(?:\/[1-9]\d{0,3})?$/.test(exact)) return null;
+    if (exact === "0") {
+      return {
+        steps: [{
+          id: "trigonometric-cotangent-general-reduction",
+          latex: `\\cos(${variable})=0`,
+          explanation: "El cociente cotangente es cero cuando el coseno es cero y el seno no se anula.",
+        }],
+        solutionsAlgebrite: ["pi/2", "3*pi/2"],
+      };
+    }
+    target = Number(evaluate(`float(${exact})`).trim().replace(/\.\.\.$/, ""));
+    if (!Number.isFinite(target) || target === 0) return null;
+    const angle = `arctan(1/(${exact}))`;
+    const shifts = target > 0 ? ["0", "pi"] : ["pi", "2*pi"];
+    roots = shifts.map((shift) => evaluate(`simplify(${shift}+${angle})`).replace(/\s+/g, ""));
+  } catch {
+    return null;
+  }
+  const values: number[] = [];
+  for (const root of roots) {
+    let value: number;
+    try {
+      value = Number(evaluate(`float(${root})`).trim().replace(/\.\.\.$/, ""));
+    } catch {
+      return null;
+    }
+    // CAS floats keep six decimals; compare on the bounded angle side.
+    if (!Number.isFinite(value) || value < -1e-9 || value >= 2 * Math.PI - 1e-9) return null;
+    const expected = Math.atan2(1, target);
+    const principal = ((expected % Math.PI) + Math.PI) % Math.PI;
+    const offset = ((value - principal) % Math.PI + Math.PI) % Math.PI;
+    if (Math.min(offset, Math.PI - offset) > 1e-5) return null;
+    values.push(value);
+  }
+  if (Math.abs(values[1] - values[0] - Math.PI) > 1e-5) return null;
+  return {
+    steps: [{
+      id: "trigonometric-cotangent-general-reduction",
+      latex: `\\tan(${variable})=\\frac{1}{${constant}},\\quad ${variable}\\in[0,2\\pi):\\quad ` +
+        roots.map((root) => `${variable}=${root}`).join(",\\quad "),
+      explanation: "Se usa cot(x)=cos(x)/sin(x), equivalente a tan(x)=1/c donde sin(x)≠0 y c≠0. " +
+        "Se toman las dos ramas de la tangente en [0, 2π) y cada raíz se verifica en la ecuación cotangente original.",
+    }],
+    solutionsAlgebrite: roots,
+  };
+}
+
 function reciprocalTrigReduction(
   left: string,
   right: string,
@@ -694,6 +764,8 @@ export function solveAlgebra(
   } catch {
     const reciprocal = reciprocalTrigReduction(leftAlgebrite, rightAlgebrite, variable);
     if (reciprocal !== null) return { ...reciprocal, steps: [...steps, ...reciprocal.steps] };
+    const cotangent = cotangentReduction(leftAlgebrite, rightAlgebrite, variable);
+    if (cotangent !== null) return { ...cotangent, steps: [...steps, ...cotangent.steps] };
     throw { code: ErrorCode.UNSUPPORTED_OPERATION, message: `No se encontró una solución algebraica para "${variable}".` } as AppError;
   }
 

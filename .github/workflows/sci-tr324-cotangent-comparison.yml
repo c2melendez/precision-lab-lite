@@ -1,0 +1,88 @@
+name: SCI TR324 cotangent comparison
+on:
+  pull_request:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - '.github/workflows/sci-tr324-cotangent-comparison.yml'
+      - 'tests/cotangent-general-reduction.test.ts'
+  push:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - '.github/workflows/sci-tr324-cotangent-comparison.yml'
+      - 'tests/cotangent-general-reduction.test.ts'
+permissions:
+  contents: read
+jobs:
+  cotangent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      PREVIOUS_CANDIDATE: 8dc852f7125f6128800dc5ea89536263c39d6de4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Verify roots and their real branches on the checkout
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/tr324-cotangent"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/checkout.txt"
+          npx --no-install vitest run tests/cotangent-general-reduction.test.ts --reporter=json --outputFile="$out/candidate.json"
+      - name: Reproduce unsupported cases on the previous canonical solver
+        if: github.event_name == 'pull_request' && github.head_ref == 'sci/tr324-cotangent-general-20261211' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/tr324-cotangent"
+          solver=src/engine/stepEngine/algebraSolveCore.ts
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          printf '%s\n' "$BASE" > "$out/base.txt"
+          cp "$solver" "$RUNNER_TEMP/candidate-solver.ts"
+          trap 'cp "$RUNNER_TEMP/candidate-solver.ts" "$solver"' EXIT
+          git show "$BASE:$solver" > "$solver"
+          result=0
+          npx --no-install vitest run tests/cotangent-general-reduction.test.ts --reporter=json --outputFile="$out/baseline.json" || result=$?
+          test "$result" = 1
+
+          git merge-base --is-ancestor "$PREVIOUS_CANDIDATE" HEAD^2
+          printf '%s\n' "$PREVIOUS_CANDIDATE" > "$out/previous-candidate.txt"
+          git show "$PREVIOUS_CANDIDATE:$solver" > "$solver"
+          result=0
+          npx --no-install vitest run tests/cotangent-general-reduction.test.ts -t 'parenthesized rational cotangent literal' --reporter=json --outputFile="$out/previous-candidate.json" || result=$?
+          test "$result" = 1
+          node - "$out" <<'JS'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+          const out = process.argv[2];
+          const load = name => JSON.parse(fs.readFileSync(out + "/" + name + ".json", "utf8"));
+          const before = load("baseline");
+          const after = load("candidate");
+          function verifyReproducedFailures(record, passed, failed) {
+            assert.equal(record.numPassedTests, passed);
+            assert.equal(record.numFailedTests, failed);
+            const failures = record.testResults.flatMap(suite => suite.assertionResults)
+              .filter(test => test.status === "failed");
+            assert.equal(failures.length, failed);
+            assert.equal(new Set(failures.map(test => test.title)).size, failed);
+            for (const failure of failures) {
+              assert.match(failure.failureMessages[0], /No se encontró una solución algebraica/);
+            }
+          }
+          verifyReproducedFailures(before, 1, 16);
+          verifyReproducedFailures(load("previous-candidate"), 0, 8);
+          assert.equal(after.numPassedTests, 17);
+          assert.equal(after.numFailedTests, 0);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lite-tr324-cotangent-comparison
+          path: ${{ runner.temp }}/tr324-cotangent/
+          if-no-files-found: error
+          retention-days: 14
