@@ -6,6 +6,8 @@ on:
     paths:
       - 'e2e/ler-ev-symbolic-literal.spec.ts'
       - '.github/workflows/sci-ler-symbolic-literals-ui.yml'
+      - 'src/engine/stableRealScalar.ts'
+      - 'tests/lerRobustScalar.audit.test.ts'
 
 permissions:
   contents: read
@@ -22,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm install --no-save --package-lock=false rollup@4.62.5 @playwright/test
+      - name: Verify stable scalar and frozen EV-T worker semantics
+        run: npx vitest run tests/lerRobustScalar.audit.test.ts tests/logExpEvT01to12.audit.test.ts
       - run: npx playwright install --with-deps chromium
       - name: Verify frozen exact results, decimal display and complex domain
         run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-symbolic-ui.xml npx playwright test e2e/ler-ev-symbolic-literal.spec.ts --grep EV-T- --retries=0 --reporter=list,junit

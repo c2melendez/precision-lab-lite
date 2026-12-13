@@ -118,9 +118,12 @@ for (const rule of cases) {
       expect(Math.abs((observed - value) / scale)).toBeLessThanOrEqual(tolerance);
       await result.getByRole("button", { name: "sqrt", exact: true }).click();
     }
-    const visibleExact = result.locator("math-field[read-only]").first();
+    const plainInteger = rule.exact.every(value => /^-?\d+$/.test(value));
+    const visibleExact = result.locator(plainInteger ? "span.a11y-scale-result-3xl" : "math-field[read-only]").first();
     await expect(visibleExact).toBeVisible();
-    const display = await visibleExact.evaluate(el => (el as HTMLElement & { value: string }).value);
+    const display = plainInteger
+      ? await visibleExact.innerText()
+      : await visibleExact.evaluate(el => (el as HTMLElement & { value: string }).value);
     expect(expectedExact).toContain(normalized(display));
 
     let domain: string | null = null;
