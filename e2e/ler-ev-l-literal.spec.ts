@@ -9,6 +9,10 @@ const cases = [
   ["EV-L-01",3],["EV-L-02",3],["EV-L-03",-3],["EV-L-04",-3],
   ["EV-L-06",1.5],["EV-L-07",1/3],["EV-L-09",2],["EV-L-10",0.5],
   ["EV-L-12",null],["EV-L-14",null],
+  ["EV-E-01", 1], ["EV-E-03", 1024], ["EV-E-04", 1 / 8], ["EV-E-05", 4],
+  ["EV-E-06", 1 / 3], ["EV-E-10", 6], ["EV-E-13", -1], ["EV-E-14", 1],
+  ["EV-R-01", 4], ["EV-R-02", 3], ["EV-R-03", -2], ["EV-R-04", 3],
+  ["EV-R-05", -2], ["EV-R-09", 2], ["EV-R-10", 8],
 ] as const;
 function frozen(id:string) {
   const rows=source.split(/\r?\n/).filter(s=>s.trim().startsWith("| "+id+" |"));
