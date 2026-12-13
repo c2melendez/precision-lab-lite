@@ -5,9 +5,50 @@ import Fraction from "fraction.js";
 import type { FractionResult } from "../types";
 
 const MAX_DECIMAL_DIGITS = 10;
+const MAX_SAFE_COMPONENT = BigInt(Number.MAX_SAFE_INTEGER);
+
+function wideFractionResult(numerator: bigint, denominator: bigint): FractionResult {
+  const negative = (numerator < 0n) !== (denominator < 0n);
+  const magnitude = numerator < 0n ? -numerator : numerator;
+  const divisor = denominator < 0n ? -denominator : denominator;
+  let a = magnitude;
+  let b = divisor;
+  while (b !== 0n) [a, b] = [b, a % b];
+  const reducedNumerator = magnitude / a;
+  const reducedDenominator = divisor / a;
+  const whole = reducedNumerator / reducedDenominator;
+  const remainder = reducedNumerator % reducedDenominator;
+  const sign = negative && magnitude !== 0n ? "-" : "";
+  const improperLatex = sign + `\\frac{${reducedNumerator}}{${reducedDenominator}}`;
+  const mixedLatex = whole > 0n && reducedDenominator !== 1n
+    ? sign + `${whole}\\ \\frac{${remainder}}{${reducedDenominator}}`
+    : null;
+
+  // Scale the remainder before dividing. Each operand can exceed the Number
+  // range while their ratio has a finite decimal representation.
+  const scaled = remainder * (10n ** BigInt(MAX_DECIMAL_DIGITS));
+  const digits = (scaled / reducedDenominator).toString().padStart(MAX_DECIMAL_DIGITS, "0");
+  const truncated = scaled % reducedDenominator !== 0n;
+  const decimal = truncated
+    ? `${sign}${whole}.${digits}…`
+    : `${sign}${whole}` + (remainder ? "." + digits.replace(/0+$/, "") : "");
+  return { improperLatex, mixedLatex, decimal };
+}
 
 /** Convierte un número o fracción decimal ("3/4", "1.5", 2) al contrato FractionResult. */
 export function toFractionResult(value: string | number): FractionResult {
+  if (typeof value === "string") {
+    const ratio = value.match(/^([+-]?\d+)\/([+-]?\d+)$/);
+    if (ratio) {
+      const numerator = BigInt(ratio[1]);
+      const denominator = BigInt(ratio[2]);
+      if (denominator !== 0n &&
+          (numerator < -MAX_SAFE_COMPONENT || numerator > MAX_SAFE_COMPONENT ||
+           denominator < -MAX_SAFE_COMPONENT || denominator > MAX_SAFE_COMPONENT)) {
+        return wideFractionResult(numerator, denominator);
+      }
+    }
+  }
   const f = new Fraction(value);
   const improperLatex = `\\frac{${f.n}}{${f.d}}`;
 
