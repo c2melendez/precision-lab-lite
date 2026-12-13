@@ -1,0 +1,35 @@
+name: SCI LER symbolic literal browser coverage
+
+on:
+  push:
+    branches: [sci/ler-symbolic-literals-proof-20261213]
+    paths:
+      - 'e2e/ler-ev-symbolic-literal.spec.ts'
+      - '.github/workflows/sci-ler-symbolic-literals-ui.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  literal-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false rollup@4.62.5 @playwright/test
+      - run: npx playwright install --with-deps chromium
+      - name: Verify frozen exact results, decimal display and complex domain
+        run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-symbolic-ui.xml npx playwright test e2e/ler-ev-symbolic-literal.spec.ts --retries=0 --reporter=list,junit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-symbolic-literal-observations
+          path: |
+            ler-symbolic-ui.xml
+            test-results/
+          if-no-files-found: error

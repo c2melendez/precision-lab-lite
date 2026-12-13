@@ -1,0 +1,118 @@
+import { expect, test } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+
+const bytes = gunzipSync(readFileSync(new URL("../qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz", import.meta.url)));
+const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
+const sourceSha256 = hash(bytes);
+if (sourceSha256 !== "bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912") {
+  throw Error("Frozen LER source identity changed");
+}
+const source = bytes.toString("utf8").split(/\r?\n/);
+
+type Evaluation = {
+  id: string;
+  reference: string;
+  exact: readonly string[];
+  approximation?: { value: number; scale: number; tolerance: number };
+  domain?: RegExp;
+};
+const close = (value: number, scale = 1, tolerance = 1e-6) => ({ value, scale, tolerance });
+const cases: Evaluation[] = [
+  { id: "EV-L-05", reference: "0.693147181", exact: ["\\ln(2)"], approximation: close(Math.LN2) },
+  { id: "EV-L-08", reference: "1.584962501", exact: ["\\frac{\\ln(3)}{\\ln(2)}"], approximation: close(Math.log2(3)) },
+  { id: "EV-L-11", reference: "115.129254650", exact: ["50\\ln(10)", "50log(10)"], approximation: close(50 * Math.LN10) },
+  { id: "EV-L-13", reference: "i\\pi", exact: ["i\\pi", "\\pi i"] },
+  { id: "EV-E-02", reference: "0.367879441", exact: ["exp(-1)", "e^{-1}"], approximation: close(Math.exp(-1)) },
+  { id: "EV-E-07", reference: "2.665144143", exact: ["2^{\\sqrt{2}}"], approximation: close(2 ** Math.SQRT2) },
+  { id: "EV-E-08", reference: "22.459157718", exact: ["\\pi^e", "\\pi^{e}"], approximation: close(Math.PI ** Math.E) },
+  { id: "EV-E-09", reference: "19.999099979", exact: ["-\\pi+exp(\\pi)", "exp(\\pi)-\\pi", "e^{\\pi}-\\pi"], approximation: close(Math.exp(Math.PI) - Math.PI) },
+  { id: "EV-E-11", reference: "2.688117142", exact: ["exp(100)", "e^{100}"], approximation: close(Math.exp(100), 1e43, 1e-9) },
+  { id: "EV-R-06", reference: "2\\sqrt{3}", exact: ["2\\sqrt{3}"], approximation: close(2 * Math.sqrt(3)) },
+  { id: "EV-R-07", reference: "5\\sqrt{2}", exact: ["5\\sqrt{2}"], approximation: close(5 * Math.SQRT2) },
+  { id: "EV-R-08", reference: "\\sqrt{2}-1", exact: ["\\sqrt{2}-1", "-1+\\sqrt{2}"], approximation: close(Math.SQRT2 - 1) },
+  { id: "EV-R-11", reference: "1+\\sqrt{2}", exact: ["1+\\sqrt{2}", "\\sqrt{2}+1"], approximation: close(1 + Math.SQRT2) },
+  { id: "EV-R-12", reference: "\\sqrt{2}+\\sqrt{3}", exact: ["\\sqrt{2}+\\sqrt{3}", "\\sqrt{3}+\\sqrt{2}"], approximation: close(Math.SQRT2 + Math.sqrt(3)) },
+  { id: "EV-R-13", reference: "2i", exact: ["2i", "2\\imaginaryI"], domain: /Restricciones del dominio/i },
+  { id: "EV-R-14", reference: "1+i\\sqrt{3}", exact: ["1+i\\sqrt{3}", "1+\\sqrt{3}i"], domain: /Restricciones del dominio/i },
+];
+
+function normalized(latex: string) {
+  return latex
+    .replace(/\\(?:left|right)|\\[,; ]|\s+/g, "")
+    .replace(/\\operatorname\{(exp|log)\}|\\(exp|log)\b/g, (_, name, macro) => name ?? macro)
+    .replace(/\\(?:mathrm|mathit)\{(i|e)\}/g, "$1")
+    .replace(/\\(?:imaginaryI|exponentialE)/g, x => x === "\\imaginaryI" ? "i" : "e")
+    .replace(/\^\{([a-z])\}/g, "^$1");
+}
+
+for (const rule of cases) {
+  test(rule.id + " verifies the exact form and applicable scalar or domain view", async ({ page }, info) => {
+    test.setTimeout(60_000);
+    const rows = source.filter(line => line.startsWith("| " + rule.id + " |"));
+    expect(rows).toHaveLength(1);
+    const row = rows[0];
+    expect(row).toContain(rule.reference);
+    const literal = row.split("\x60")[1];
+    const errors: string[] = [];
+    page.on("pageerror", fault => errors.push(fault.message));
+    await page.addInitScript(() => localStorage.setItem("precision-lab-layout-mode", "split"));
+    await page.goto("./");
+    const field = page.locator("math-field[aria-label='Entrada matemática']").first();
+    await expect(field).toBeVisible();
+    await field.evaluate((element, value) => {
+      const math = element as HTMLElement & { setValue(v: string, opts: { silenceNotifications: boolean }): void };
+      math.setValue(value, { silenceNotifications: true });
+    }, literal);
+    await field.dispatchEvent("input", { bubbles: true, inputType: "insertReplacementText", data: literal });
+    const serialized = await field.evaluate(el => (el as HTMLElement & { value: string }).value);
+    expect(serialized).not.toBe("");
+    await page.evaluate(() => window.mathVirtualKeyboard?.hide());
+    await page.getByRole("region", { name: "Entrada" }).getByRole("button", { name: "Calcular", exact: true }).click();
+    const region = page.locator('section[aria-label="Resultado"]').first();
+    const result = region.locator("[data-result-request-id]").first();
+    await expect(result).toBeVisible();
+    await expect(region.locator('[role="alert"]')).toHaveCount(0);
+    const reentry = (await result.getAttribute("data-result-reentry-latex")) ?? "";
+    const expectedExact = rule.exact.map(normalized);
+    expect(expectedExact).toContain(normalized(reentry));
+
+    let decimal: string | null = null;
+    if (rule.approximation) {
+      const visibleDecimal = result.locator("span.a11y-scale-result-3xl").first();
+      await expect(visibleDecimal).toBeVisible();
+      decimal = await visibleDecimal.innerText();
+      const observed = Number(decimal.replace(/…$/, ""));
+      const {value, scale, tolerance} = rule.approximation;
+      expect(Number.isFinite(observed)).toBe(true);
+      expect(Math.abs((observed - value) / scale)).toBeLessThanOrEqual(tolerance);
+      await result.getByRole("button", { name: "sqrt", exact: true }).click();
+    }
+    const visibleExact = result.locator("math-field[read-only]").first();
+    await expect(visibleExact).toBeVisible();
+    const display = await visibleExact.evaluate(el => (el as HTMLElement & { value: string }).value);
+    expect(expectedExact).toContain(normalized(display));
+
+    let domain: string | null = null;
+    if (rule.domain) {
+      await expect(result).toContainText(rule.domain);
+      domain = await result.innerText();
+    }
+    expect(errors).toEqual([]);
+    const receipt = {
+      schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY", matrix: "LER",
+      repository: process.env.GITHUB_REPOSITORY ?? null,
+      checkout: process.env.GITHUB_SHA ?? null,
+      runId: process.env.GITHUB_RUN_ID ?? null,
+      runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+      id: rule.id, project: info.project.name, retry: info.retry, sourceSha256,
+      row, rowSha256: hash(row), literal, serialized, reentry, display, decimal, domain,
+      reference: rule.reference, expectedExact, approximation: rule.approximation ?? null, errors,
+    };
+    mkdirSync(info.outputDir, { recursive: true });
+    const receiptPath = info.outputPath("ler-ev-symbolic-observation.json");
+    writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n", {flag: "wx"});
+    await info.attach(rule.id, {path: receiptPath, contentType: "application/json"});
+  });
+}
