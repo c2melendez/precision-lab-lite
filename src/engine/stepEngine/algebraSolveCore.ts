@@ -248,6 +248,114 @@ function cotangentReduction(
  * one atom kind may contain the variable; the coefficient must be a nonzero
  * constant. Every resulting root is verified numerically on the original
  * equation. Last resort before reporting an unsupported equation. */
+/** Solves a*atom^2+b*atom+c=0 where exactly one trigonometric atom of the
+ * variable (cot, sec, csc, cos, sin or tan) carries it, e.g. sin(x)^2=1/4,
+ * 2*sin(x)^2-sin(x)=0 or tan(x)^2=3. The CAS gives the atom values; each
+ * real value is solved as atom=value with the existing routes. If any real
+ * value cannot be solved the whole helper declines, so roots are never
+ * silently dropped. Every root is verified numerically on the original
+ * equation (general k-families at k=0). Last resort only. */
+function quadraticTrigAtomIsolation(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const placeholder = "zztrigatom";
+  const variablePattern = wordBoundaryPattern(variable);
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  const original = `(${compactLeft})-(${compactRight})`;
+  const atoms = [
+    `(cos(${variable})/sin(${variable}))`,
+    `(1/cos(${variable}))`,
+    `(1/sin(${variable}))`,
+    `cos(${variable})`,
+    `sin(${variable})`,
+    `tan(${variable})`,
+  ];
+  const toNumber = (expression: string) =>
+    Number(evaluate(`float(${expression})`).trim().replace(/\.\.\.$/, ""));
+  for (const atom of atoms) {
+    const replaced = original.split(atom).join(placeholder);
+    if (!replaced.includes(placeholder) || variablePattern.test(replaced)) continue;
+    let values: string[];
+    try {
+      const polynomial = evaluate(`simplify(${replaced})`);
+      const first = derivative(polynomial, placeholder).trim();
+      const second = derivative(first, placeholder).trim();
+      const third = derivative(second, placeholder).trim();
+      if (second === "0" || second.includes(placeholder) || third !== "0") return null;
+      values = solveEquation(polynomial, placeholder)
+        .map((value) => value.replace(/\s+/g, "").replace(/(\d{1,4})\^\(1\/2\)/g, "sqrt($1)"));
+    } catch {
+      return null;
+    }
+    if (values.length === 0 || values.length > 2) return null;
+    const realValues: string[] = [];
+    for (const value of values) {
+      if (value.includes(placeholder) || variablePattern.test(value) || value.length > 40) return null;
+      // A non-real atom value contributes no real root.
+      if (/\bi\b/.test(value)) continue;
+      let numeric: number;
+      try {
+        numeric = toNumber(value);
+      } catch {
+        return null;
+      }
+      if (!Number.isFinite(numeric)) return null;
+      realValues.push(value);
+    }
+    const roots: string[] = [];
+    const steps: Step[] = [{
+      id: "trigonometric-quadratic-atom-isolation",
+      latex: realValues.map((value) => `${atom}=${value}`).join(",\\quad "),
+      explanation: "La única función trigonométrica aparece en un polinomio de grado 2; se obtienen sus valores y se resuelve cada ecuación básica.",
+    }];
+    for (const value of realValues) {
+      let isolated: AlgebraSolveResult;
+      try {
+        isolated = solveAlgebra(atom, value, variable);
+      } catch {
+        return null;
+      }
+      if (isolated.truth === "contradiction") continue;
+      if (isolated.truth !== undefined || isolated.approximate || isolated.solutionsAlgebrite.length === 0) return null;
+      steps.push(...isolated.steps.filter((step) => step.id !== "original"));
+      roots.push(...isolated.solutionsAlgebrite);
+    }
+    if (roots.length === 0) {
+      return { steps, solutionsAlgebrite: [], truth: "contradiction" };
+    }
+    const general = roots.some((root) => /\bk\b/.test(root));
+    let ordered = roots;
+    if (!general) {
+      const withValues: Array<[string, number]> = [];
+      for (const root of roots) {
+        let numeric: number;
+        try {
+          numeric = toNumber(root);
+        } catch {
+          return null;
+        }
+        if (!withValues.some(([, seen]) => Math.abs(seen - numeric) < 1e-5)) withValues.push([root, numeric]);
+      }
+      ordered = withValues.sort((a, b) => a[1] - b[1]).map(([root]) => root);
+    }
+    const verified = ordered.every((root) => {
+      try {
+        const representative = substituteExact(root, "k", "0");
+        const residual = toNumber(substituteExact(original, variable, `(${representative})`));
+        return Number.isFinite(residual) && Math.abs(residual) < 1e-4;
+      } catch {
+        return false;
+      }
+    });
+    if (!verified) return null;
+    return { steps, solutionsAlgebrite: ordered };
+  }
+  return null;
+}
+
 function linearTrigAtomIsolation(
   left: string,
   right: string,
@@ -263,6 +371,7 @@ function linearTrigAtomIsolation(
     `(1/sin(${variable}))`,
     `cos(${variable})`,
     `sin(${variable})`,
+    `tan(${variable})`,
   ];
   for (const atom of atoms) {
     if (compactLeft === atom || compactRight === atom) return null;
@@ -299,7 +408,8 @@ function linearTrigAtomIsolation(
     const scale = Math.max(1, Math.abs(Number(evaluate(`float(${coefficient})`).trim().replace(/\.\.\.$/, ""))) || 1);
     const verified = isolated.solutionsAlgebrite.every((root) => {
       try {
-        const residual = Number(evaluate(`float(${substituteExact(`(${compactLeft})-(${compactRight})`, variable, `(${root})`)})`)
+        const representative = substituteExact(root, "k", "0");
+        const residual = Number(evaluate(`float(${substituteExact(`(${compactLeft})-(${compactRight})`, variable, `(${representative})`)})`)
           .trim().replace(/\.\.\.$/, ""));
         return Number.isFinite(residual) && Math.abs(residual) < 1e-4 * scale;
       } catch {
@@ -845,6 +955,8 @@ export function solveAlgebra(
     if (cotangent !== null) return { ...cotangent, steps: [...steps, ...cotangent.steps] };
     const isolatedAtom = linearTrigAtomIsolation(leftAlgebrite, rightAlgebrite, variable);
     if (isolatedAtom !== null) return { ...isolatedAtom, steps: [...steps, ...isolatedAtom.steps] };
+    const quadraticAtom = quadraticTrigAtomIsolation(leftAlgebrite, rightAlgebrite, variable);
+    if (quadraticAtom !== null) return { ...quadraticAtom, steps: [...steps, ...quadraticAtom.steps] };
     throw { code: ErrorCode.UNSUPPORTED_OPERATION, message: `No se encontró una solución algebraica para "${variable}".` } as AppError;
   }
 
