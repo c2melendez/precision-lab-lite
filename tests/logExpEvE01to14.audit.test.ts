@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseExpression } from "../src/engine/parsing";
 import { evaluate } from "../src/engine/algebriteClient";
+import { toFractionResult } from "../src/engine/fractions";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -79,6 +80,49 @@ describe("Log/Exp matrix EV-E-01..14 (exponentials)", () => {
     expect(run("e^{100}")).toContain("exp(");
     const big = approx("e^{100}");
     expect(Math.abs(big / 1e43 - 2.688117142)).toBeLessThanOrEqual(1e-9);
+  });
+
+  it("EV-E-12 preserves the full rational and a finite decimal through the real worker", async () => {
+    const row = rowOf("EV-E-12");
+    expect(row).toContain("2.716923932");
+    const input = row.split("\x60")[1];
+    const scope = { onmessage: undefined as ((event: { data: unknown }) => void) | undefined, postMessage: vi.fn() };
+    vi.stubGlobal("self", scope);
+    try {
+      await import("../src/workers/compute.worker");
+      const expressionAlgebrite = parseExpression(input, "RAD").algebrite;
+      scope.onmessage!({ data: { type: "evaluate", expressionAlgebrite, requestId: "EV-E-12" } });
+      const reply = scope.postMessage.mock.calls.at(-1)![0];
+      const numerator = 1001n ** 1000n;
+      const denominator = 1000n ** 1000n;
+      const exact = `\\frac{${numerator}}{${denominator}}`;
+      expect(reply.fraction?.decimal).toBe("2.7169239322…");
+      expect(reply).toMatchObject({
+        success: true,
+        resultLatex: exact,
+        fraction: {
+          improperLatex: exact,
+          mixedLatex: `2\\ \\frac{${numerator - 2n * denominator}}{${denominator}}`,
+          decimal: "2.7169239322…",
+        },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("distinguishes a signed truncated large rational from a terminating one", () => {
+    const scale = 10n ** 310n;
+    expect(toFractionResult(`-${7n * scale}/${3n * scale}`)).toEqual({
+      improperLatex: "-\\frac{7}{3}",
+      mixedLatex: "-2\\ \\frac{1}{3}",
+      decimal: "-2.3333333333…",
+    });
+    expect(toFractionResult(`${3n * scale}/${8n * scale}`)).toEqual({
+      improperLatex: "\\frac{3}{8}",
+      mixedLatex: null,
+      decimal: "0.375",
+    });
   });
 
   it("EV-E-10 evaluates the sum of logarithms exactly (regression)", () => {
