@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -31,24 +31,29 @@ function numericLatex(value:string):number {
   throw Error("Nonconstant or unsupported exact rendering: "+value);
 }
 
+async function submitLiteral(page: Page, literal: string) {
+  await page.addInitScript(()=>localStorage.setItem("precision-lab-layout-mode","split"));
+  await page.goto("./");
+  const field=page.locator("math-field[aria-label='Entrada matemática']").first();
+  await expect(field).toBeVisible();
+  await field.evaluate((node,value)=>{
+    const mf=node as HTMLElement & {setValue(v:string,opts?:{silenceNotifications?:boolean}):void};
+    mf.setValue(value,{silenceNotifications:true});
+  },literal);
+  await field.dispatchEvent("input",{bubbles:true,inputType:"insertReplacementText",data:literal});
+  const serialized=await field.evaluate(n=>(n as HTMLElement & {value:string}).value);
+  expect(serialized.trim()).not.toBe("");
+  await page.evaluate(()=>window.mathVirtualKeyboard?.hide());
+  await page.getByRole("region",{name:"Entrada"}).getByRole("button",{name:"Calcular",exact:true}).click();
+  return serialized;
+}
+
 for (const [id,expected] of cases) {
   test(id+" frozen literal MathLive evaluation and visible result",async({page},testInfo)=>{
     test.setTimeout(60000);
     const f=frozen(id),errors:string[]=[];
     page.on("pageerror",e=>errors.push(e.message));
-    await page.addInitScript(()=>localStorage.setItem("precision-lab-layout-mode","split"));
-    await page.goto("./");
-    const field=page.locator("math-field[aria-label='Entrada matemática']").first();
-    await expect(field).toBeVisible();
-    await field.evaluate((node,value)=>{
-      const mf=node as HTMLElement & {setValue(v:string,opts?:{silenceNotifications?:boolean}):void};
-      mf.setValue(value,{silenceNotifications:true});
-    },f.literal);
-    await field.dispatchEvent("input",{bubbles:true,inputType:"insertReplacementText",data:f.literal});
-    const serialized=await field.evaluate(n=>(n as HTMLElement & {value:string}).value);
-    expect(serialized.trim()).not.toBe("");
-    await page.evaluate(()=>window.mathVirtualKeyboard?.hide());
-    await page.getByRole("region",{name:"Entrada"}).getByRole("button",{name:"Calcular",exact:true}).click();
+    const serialized = await submitLiteral(page, f.literal);
     const region=page.locator('section[aria-label="Resultado"]').first();
     let rendered:string|null=null,notice:string|null=null,decimalRendered:string|null=null,exactReentry:string|null=null;
     if(expected===null){
@@ -101,3 +106,47 @@ for (const [id,expected] of cases) {
     await testInfo.attach(id+"-literal-ui",{path:receiptPath,contentType:"application/json"});
   });
 }
+
+test("EV-E-12 preserves the exact rational alongside its finite decimal", async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  const id = "EV-E-12";
+  const f = frozen(id);
+  expect(f.row).toContain("2.716923932");
+  const serialized = await submitLiteral(page, f.literal);
+  const region = page.locator('section[aria-label="Resultado"]').first();
+  const status = region.locator("[data-result-request-id]").first();
+  await expect(status).toBeVisible();
+  await expect(region.locator('[role="alert"]')).toHaveCount(0);
+  const decimal = status.locator("span.a11y-scale-result-3xl").first();
+  const expectedDecimal = "2.7169239322…";
+  await expect(decimal).toHaveText(expectedDecimal);
+  const decimalRendered = await decimal.innerText();
+
+  const numerator = 1001n ** 1000n;
+  const denominator = 1000n ** 1000n;
+  const exactReentry = await status.getAttribute("data-result-reentry-latex");
+  const normalizeFraction = (latex: string) => latex.replace(/\\(?:left|right)|\\[,; ]|\s+/g, "");
+  const exact = "\\frac{" + numerator + "}{" + denominator + "}";
+  expect(normalizeFraction(exactReentry ?? "")).toBe(exact);
+  await status.getByRole("button", { name: "frac", exact: true }).click();
+  await status.getByRole("button", { name: "ver como impropia", exact: true }).click();
+  const fraction = status.locator("math-field[read-only]").first();
+  await expect(fraction).toBeVisible();
+  const rendered = await fraction.evaluate((node) => (node as HTMLElement & { value: string }).value);
+  expect(normalizeFraction(rendered)).toBe(exact);
+  const receipt = {
+    schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY",
+    repository: process.env.GITHUB_REPOSITORY ?? null,
+    checkout: process.env.GITHUB_SHA ?? null,
+    runId: process.env.GITHUB_RUN_ID ?? null,
+    runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+    sourceSha256: createHash("sha256").update(raw).digest("hex"),
+    retry: testInfo.retry, project: testInfo.project.name, id, ...f, serialized,
+    exactReentry, rendered, decimalRendered,
+    oracle: { numerator: numerator.toString(), denominator: denominator.toString(), decimal: expectedDecimal },
+  };
+  mkdirSync(testInfo.outputDir, { recursive: true });
+  const receiptPath = testInfo.outputPath("sci-literal-ui-receipt.json");
+  writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
+  await testInfo.attach(id + "-literal-ui", { path: receiptPath, contentType: "application/json" });
+});
