@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { evaluate } from "../src/engine/algebriteClient";
 import { compileNumeric } from "../src/engine/numericFallback";
+import { verifiedPowerOfTwoDifference } from "../src/engine/polynomialFactorZ";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -40,5 +41,25 @@ describe("Algebra229 AS-B-18 factor x^8-1", () => {
       const normalizedActual = Object.is(actual, -0) ? 0 : actual;
       expect(normalizedActual).toBe(expected);
     }
+  });
+
+  it.each([
+    [2, "(x-1)*(x+1)"],
+    [4, "(x-1)*(x+1)*(x^2+1)"],
+    [8, "(x-1)*(x+1)*(x^2+1)*(x^4+1)"],
+  ])("verifies a complete power-of-two factorization for degree %s", (degree, expected) => {
+    const original = `x^${degree}-1`;
+    expect(verifiedPowerOfTwoDifference(`factor(${original})`, evaluate)).toBe(expected);
+    expect(evaluate(`(${expected})-(${original})`).trim()).toBe("0");
+  });
+
+  it("preserves the default CAS path when the identity is outside scope or unverified", () => {
+    const verify = vi.fn(() => "0");
+    for (const input of ["factor(x^6-1)", "factor(x^8+1)", "factor(x^8-1)+1", "factor(x^16-1)"]) {
+      expect(verifiedPowerOfTwoDifference(input, verify)).toBeNull();
+    }
+    expect(verify).not.toHaveBeenCalled();
+    expect(verifiedPowerOfTwoDifference("factor(x^8-1)", () => "1")).toBeNull();
+    expect(verifiedPowerOfTwoDifference("factor(x^8-1)", () => { throw new Error("CAS unavailable"); })).toBeNull();
   });
 });
