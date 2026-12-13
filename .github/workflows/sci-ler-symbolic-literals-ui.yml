@@ -1,8 +1,15 @@
 name: SCI LER symbolic literal browser coverage
 
 on:
+  pull_request:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - 'e2e/ler-ev-symbolic-literal.spec.ts'
+      - '.github/workflows/sci-ler-symbolic-literals-ui.yml'
+      - 'src/engine/stableRealScalar.ts'
+      - 'tests/lerRobustScalar.audit.test.ts'
   push:
-    branches: [sci/ler-ev-t-browser-20261213]
+    branches: [qa/syntax-audit-in625-a1]
     paths:
       - 'e2e/ler-ev-symbolic-literal.spec.ts'
       - '.github/workflows/sci-ler-symbolic-literals-ui.yml'
@@ -28,7 +35,7 @@ jobs:
         run: npx vitest run tests/lerRobustScalar.audit.test.ts tests/logExpEvT01to12.audit.test.ts
       - run: npx playwright install --with-deps chromium
       - name: Verify frozen exact results, decimal display and complex domain
-        run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-symbolic-ui.xml npx playwright test e2e/ler-ev-symbolic-literal.spec.ts --grep EV-T- --retries=0 --reporter=list,junit
+        run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-symbolic-ui.xml npx playwright test e2e/ler-ev-symbolic-literal.spec.ts --retries=0 --reporter=list,junit
       - uses: actions/upload-artifact@v4
         if: always()
         with:
