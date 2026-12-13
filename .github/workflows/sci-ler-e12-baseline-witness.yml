@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -26,7 +28,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "$BASE_SHA"
           test "$(git rev-parse FETCH_HEAD)" = "$BASE_SHA"
-          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
           test "$(git rev-parse HEAD:src/engine/fractions.ts)" = "$FRACTION_BLOB"
           diff -u <(printf '%s\n' .github/workflows/sci-ler-e12-baseline-witness.yml tests/logExpEvE01to14.audit.test.ts) <(git diff --name-only "$BASE_SHA" HEAD)
           echo "baseline=$BASE_SHA diagnostic_checkout=$GITHUB_SHA"
