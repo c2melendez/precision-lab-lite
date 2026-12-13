@@ -1,7 +1,7 @@
 name: SCI LER EV-L literal UI diagnostic
 on:
   push:
-    branches: [sci/dep04-ev-l-ui-lite-20261203]
+    branches: [sci/dep04-ev-l-ui-lite-20261203, qa/syntax-audit-in625-a1]
     paths: ['e2e/ler-ev-l-literal.spec.ts', '.github/workflows/sci-ler-ev-l-literal-ui.yml']
   pull_request:
     paths: ['e2e/ler-ev-l-literal.spec.ts', '.github/workflows/sci-ler-ev-l-literal-ui.yml']
