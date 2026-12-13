@@ -310,6 +310,26 @@ function unwrapFactorCall(input: string): string | null {
   return null;
 }
 
+/** Factor x^(2^k) - 1 by repeated difference of squares over the rationals. */
+export function verifiedPowerOfTwoDifference(input: string, run: (s: string) => string): string | null {
+  const inner = unwrapFactorCall(input);
+  const match = inner?.trim().match(/^x\s*\^\s*(\d{1,2})\s*-\s*1$/);
+  if (!match) return null;
+  const degree = Number(match[1]);
+  if (degree < 2 || degree > MAX_SAMPLE_DEGREE || (degree & (degree - 1)) !== 0) return null;
+
+  const factors = ["(x-1)", "(x+1)"];
+  for (let exponent = 2; exponent < degree; exponent *= 2) {
+    factors.push(`(x^${exponent}+1)`);
+  }
+  const product = factors.join("*");
+  try {
+    return run(`(${product})-(${inner})`).replace(/\s+/g, "") === "0" ? product : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * AS-B-16: identidades de suma/diferencia de cubos para un binomio a^3 ± b^3
  * con variables de una letra. Devuelve null si la entrada no tiene esa forma.

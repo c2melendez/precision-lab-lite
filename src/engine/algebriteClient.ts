@@ -1,5 +1,5 @@
 import { realLimitKey } from "./realExpressionKey";
-import { verifyFactorResult } from "./polynomialFactorZ";
+import { verifiedPowerOfTwoDifference, verifyFactorResult } from "./polynomialFactorZ";
 import { simplifyExpLogResult } from "./expLogSimplify";
 import { infiniteSeries } from "./infiniteSeries";
 import { rewriteInverseTrigComposition } from "./inverseTrigComposition";
@@ -213,13 +213,16 @@ export function evaluate(expressionLatex: string): string {
         return value === 1n ? String(exponent) : whole;
       },
     );
-    let result: string = Algebrite.run(expressionLatex);
+    const verifiedFactor = verifiedPowerOfTwoDifference(expressionLatex, (s) => Algebrite.run(s));
+    let result: string = verifiedFactor ?? Algebrite.run(expressionLatex);
     // Denestado general de raíces cuadradas anidadas con coeficientes racionales
     // (AS-RAT-07 y familia). Solo reescribe casos con forma exacta conocida.
     result = denestConstantRadicals(result);
     // AS-B-07: verify factor(...) against its input. Use a verified univariate
     // integer fallback only when Algebrite returns a non-equivalent factorization.
-    result = verifyFactorResult(expressionLatex, result, (s) => Algebrite.run(s));
+    if (verifiedFactor === null) {
+      result = verifyFactorResult(expressionLatex, result, (s) => Algebrite.run(s));
+    }
     // AS-RAT-01: require the rationalized original form, not the equivalent
     // Algebrite echo 1/2^(1/2). Keep this deliberately exact-case scoped.
     if (expressionLatex.replace(/\s+/g, "") === "1/sqrt(2)" &&
