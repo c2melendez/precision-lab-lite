@@ -1,0 +1,59 @@
+name: SCI LER EV-E-12 exact baseline witness
+on:
+  push:
+    branches: [sci/ler-ev-e12-baseline-witness-20261212]
+    paths:
+      - '.github/workflows/sci-ler-e12-baseline-witness.yml'
+      - 'tests/logExpEvE01to14.audit.test.ts'
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Reproduce the decimal overflow with the exact baseline source
+        env:
+          BASE_SHA: 9436843ab06d368cb3afefa35c3c700197a6298d
+          FRACTION_BLOB: 4f2ecb4ee99ba60bf641b0e4a8125b8c4a1176d3
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$BASE_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          test "$(git rev-parse HEAD:src/engine/fractions.ts)" = "$FRACTION_BLOB"
+          diff -u <(printf '%s\n' .github/workflows/sci-ler-e12-baseline-witness.yml tests/logExpEvE01to14.audit.test.ts) <(git diff --name-only "$BASE_SHA" HEAD)
+          echo "baseline=$BASE_SHA diagnostic_checkout=$GITHUB_SHA"
+          printf '%s\n' "$BASE_SHA" > baseline-sha.txt
+          printf '%s\n' "$GITHUB_SHA" > diagnostic-checkout.txt
+          set +e
+          npx vitest run tests/logExpEvE01to14.audit.test.ts \
+            -t 'EV-E-12 preserves the full rational' --reporter=json --outputFile=ler-e12-baseline.json
+          result=$?
+          set -e
+          test "$result" -eq 1
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const report = JSON.parse(readFileSync("ler-e12-baseline.json", "utf8"));
+            const failed = report.testResults.flatMap(file => file.assertionResults)
+              .filter(result => result.status === "failed");
+            if (failed.length !== 1 || !failed[0].title.startsWith("EV-E-12") ||
+                !failed[0].failureMessages.join("\n").includes("NaN")) {
+              throw Error("Expected the EV-E-12 decimal overflow on the base");
+            }
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-e12-baseline-witness
+          path: |
+            ler-e12-baseline.json
+            baseline-sha.txt
+            diagnostic-checkout.txt
+          if-no-files-found: error
