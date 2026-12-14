@@ -59,6 +59,28 @@ jobs:
       - run: python -m unittest discover -s scripts/certification -p 'test_historical_layer_review.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_adjudication_intake.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_core_receipt.py' -v
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request' && github.head_ref == 'sci/dep04-ler-ui-intake-20261214' && github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          ref: 2577bcc4786162aeecf4def99ce54d18a0e0c8dd
+          path: evidence-target
+          persist-credentials: false
+      - name: Replay canonical LER and UI archives without rerunning product tests
+        if: github.event_name == 'pull_request' && github.head_ref == 'sci/dep04-ler-ui-intake-20261214' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/lite-adjudication"
+          python scripts/certification/ler_archive_verify.py --target evidence-target --product lite --run 49373001271 --job 151950621396 --artifact 16799363793 --head 2577bcc4786162aeecf4def99ce54d18a0e0c8dd --checkout 2577bcc4786162aeecf4def99ce54d18a0e0c8dd --event push --branch qa/syntax-audit-in625-a1 --digest 9fa9a9a61694317463d1e20a77119ab3c3a85c9f0ed345510ee77e08df092e9d --output "$out/ler-integrity.json"
+          python scripts/certification/adjudication_intake.py --target evidence-target --archive "$out/ler-integrity.json" --ui-run 49373001309 --ui-job 151950622016 --ui-artifact 16799827444 --ui-digest ae63748376f52d161b5c33e94d1459315f225bbf66b9774228dfca6cf0c9b758 --output "$out/ler-ui-intake.json"
+          python - "$out/ler-ui-intake.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text())
+          assert r['ui_ids']==25 and r['ui_observations']==75 and len(r['rows'])==540
+          assert r['certification_pass_count']==0 and all(x['certification']=='REVIEW' for x in r['rows'])
+          print(json.dumps({'ui_ids':r['ui_ids'],'ui_observations':r['ui_observations'],'counts':r['counts'],'certification_pass_count':r['certification_pass_count']}))
+          PY
       - name: Compare the prior reader with identical negative controls
         if: github.event_name == 'pull_request' && github.head_ref == 'sci/lite-adjudication-receipt-identity-20261212' && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
