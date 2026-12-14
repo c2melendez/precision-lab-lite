@@ -762,6 +762,9 @@ export function toLatex(algebriteResult: string): string {
     // el significado al reingresar la propia salida.
     return latex
       .replace(/\\log(?=\b|\s|\\left|\()/g, "\\ln")
+      // printlatex can omit multiplication in a coefficient such as 50log(10).
+      // The CAS token is natural log; never reinterpret a named variable x2log.
+      .replace(/(^|[^A-Za-z0-9_\\])(\d+(?:\.\d+)?)\s*log\s*\(/g, "$1$2\\ln(")
       .replace(/\blog\s*\(/g, "\\ln(")
       // Algebrite may print the native ln() token without a LaTeX command.
       // Preserve an existing \\ln and canonicalize only an unescaped operator.
