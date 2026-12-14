@@ -17,6 +17,7 @@ type Evaluation = {
   exact: readonly string[];
   approximation?: { value: number; scale: number; tolerance: number };
   domain?: RegExp;
+  domainError?: boolean;
 };
 const close = (value: number, scale = 1, tolerance = 1e-6) => ({ value, scale, tolerance });
 const cases: Evaluation[] = [
@@ -36,6 +37,15 @@ const cases: Evaluation[] = [
   { id: "EV-R-12", reference: "\\sqrt{2}+\\sqrt{3}", exact: ["\\sqrt{2}+\\sqrt{3}", "\\sqrt{3}+\\sqrt{2}"], approximation: close(Math.SQRT2 + Math.sqrt(3)) },
   { id: "EV-R-13", reference: "2i", exact: ["2i", "2\\imaginaryI"], domain: /Restricciones del dominio/i },
   { id: "EV-R-14", reference: "1+i\\sqrt{3}", exact: ["1+i\\sqrt{3}", "1+\\sqrt{3}i"], domain: /Restricciones del dominio/i },
+  { id: "EV-T-01", reference: "`0`", exact: ["0"] },
+  { id: "EV-T-02", reference: "\\sqrt{e}", exact: ["\\sqrt{e}","exp(\\frac{1}{2})","e^{\\frac{1}{2}}","e^{1/2}"], approximation: close(1.6487212707001282) },
+  { id: "EV-T-03", reference: "`2`", exact: ["2"] },
+  { id: "EV-T-04", reference: "`0`", exact: ["0"] },
+  { id: "EV-T-06", reference: "\\frac{\\pi}{4}", exact: ["\\frac{\\pi}{4}"], approximation: close(0.7853981633974483) },
+  { id: "EV-T-07", reference: "-0.852200850", exact: ["\\sin(10000000000000000000000)","\\sin(10^{22})"], approximation: close(-0.852200850) },
+  { id: "EV-T-09", reference: "`1`", exact: ["1"] },
+  { id: "EV-T-10", reference: "\\sqrt{3}", exact: ["\\sqrt{3}","3^{\\frac{1}{2}}","3^{1/2}"], approximation: close(1.7320508075688772) },
+  { id: "EV-T-11", reference: "indefinido", exact: [], domainError: true },
 ];
 
 function normalized(latex: string) {
@@ -71,6 +81,25 @@ for (const rule of cases) {
     await page.evaluate(() => window.mathVirtualKeyboard?.hide());
     await page.getByRole("region", { name: "Entrada" }).getByRole("button", { name: "Calcular", exact: true }).click();
     const region = page.locator('section[aria-label="Resultado"]').first();
+    if (rule.domainError) {
+      const alert = region.locator('[role="alert"]').first();
+      await expect(alert).toBeVisible();
+      const notice = await alert.innerText();
+      expect(notice).toMatch(/logaritmo.*(?:no definido|indefinido|dominio)|dominio/i);
+      await expect(region.locator("[data-result-request-id]")).toHaveCount(0);
+      expect(errors).toEqual([]);
+      const receiptPath = info.outputPath("ler-ev-symbolic-observation.json");
+      mkdirSync(info.outputDir, { recursive: true });
+      writeFileSync(receiptPath, JSON.stringify({
+        schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY", matrix: "LER",
+        repository: process.env.GITHUB_REPOSITORY ?? null, checkout: process.env.GITHUB_SHA ?? null,
+        runId: process.env.GITHUB_RUN_ID ?? null, runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+        id: rule.id, project: info.project.name, retry: info.retry,
+        sourceSha256, row, rowSha256: hash(row), literal, serialized, domainError: notice, errors,
+      }, null, 2) + "\n", { flag: "wx" });
+      await info.attach(rule.id, { path: receiptPath, contentType: "application/json" });
+      return;
+    }
     const result = region.locator("[data-result-request-id]").first();
     await expect(result).toBeVisible();
     await expect(region.locator('[role="alert"]')).toHaveCount(0);
@@ -89,9 +118,12 @@ for (const rule of cases) {
       expect(Math.abs((observed - value) / scale)).toBeLessThanOrEqual(tolerance);
       await result.getByRole("button", { name: "sqrt", exact: true }).click();
     }
-    const visibleExact = result.locator("math-field[read-only]").first();
+    const plainInteger = rule.exact.every(value => /^-?\d+$/.test(value));
+    const visibleExact = result.locator(plainInteger ? "span.a11y-scale-result-3xl" : "math-field[read-only]").first();
     await expect(visibleExact).toBeVisible();
-    const display = await visibleExact.evaluate(el => (el as HTMLElement & { value: string }).value);
+    const display = plainInteger
+      ? await visibleExact.innerText()
+      : await visibleExact.evaluate(el => (el as HTMLElement & { value: string }).value);
     expect(expectedExact).toContain(normalized(display));
 
     let domain: string | null = null;

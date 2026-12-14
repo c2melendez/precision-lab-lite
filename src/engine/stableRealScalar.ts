@@ -13,10 +13,10 @@ function scientificLatex(decimal:string):string {
   return m?m[1]+"\\times10^{"+Number(m[2])+"}":decimal;
 }
 
-function numerical(value:number,reason:string):StableScalar|null {
+function numerical(value:number,reason:string,retainedLatex?:string):StableScalar|null {
   if(!Number.isFinite(value))return null;
   const decimalApprox=String(value);
-  return {resultLatex:scientificLatex(decimalApprox),decimalApprox,confidence:"NUMERIC_FALLBACK",reason};
+  return {resultLatex:retainedLatex??scientificLatex(decimalApprox),decimalApprox,confidence:"NUMERIC_FALLBACK",reason};
 }
 
 function exact(resultLatex:string,decimalApprox:string,reason:string):StableScalar {
@@ -97,8 +97,10 @@ export function tryStableRealScalar(source:string):StableScalar|null {
     const integer=10n**BigInt(m[1]),value=Number(integer);
     // A rounded phase can change the result completely. Do not use the
     // fast path unless IEEE-754 represents the original integer exactly.
-    if(Number.isFinite(value)&&BigInt(value)===integer)
-      return numerical(Math.sin(value),"Argumento entero exactamente representable; se conserva su fase antes de aplicar la reducción trigonométrica nativa.");
+    if(Number.isFinite(value)&&BigInt(value)===integer){
+      const latex=String.raw`\sin\left(10^{${m[1]}}\right)`;
+      return numerical(Math.sin(value),"Se conserva el seno exacto. La reducción trigonométrica numérica usa un argumento entero exactamente representable.",latex);
+    }
   }
   m=match(/^tan\(-\(\/\(pi,2\),\^\(10,neg\((\d{1,3})\)\)\)\)$/);
   if(m&&smallPower(Number(m[1]))){
