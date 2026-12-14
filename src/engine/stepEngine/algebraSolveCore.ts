@@ -356,6 +356,171 @@ function quadraticTrigAtomIsolation(
   return null;
 }
 
+/** Splits "a*b*(c)" at top-level "*" (depth 0), ignoring "**"/"^" contexts. */
+function splitTopLevelFactors(source: string): string[] {
+  const factors: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === "(") depth += 1;
+    else if (char === ")") depth -= 1;
+    else if (depth === 0 && (char === "+" || char === "-") && index > 0 && source[index - 1] !== "^" && source[index - 1] !== "*" && source[index - 1] !== "/") return [source];
+    else if (depth === 0 && char === "/") return [source];
+    else if (depth === 0 && char === "*") {
+      factors.push(source.slice(start, index));
+      start = index + 1;
+    }
+  }
+  factors.push(source.slice(start));
+  return factors.map((factor) => {
+    let current = factor;
+    while (current.startsWith("(") && current.endsWith(")")) {
+      let level = 0;
+      let wraps = true;
+      for (let index = 0; index < current.length - 1; index += 1) {
+        if (current[index] === "(") level += 1;
+        else if (current[index] === ")") level -= 1;
+        if (level === 0) { wraps = false; break; }
+      }
+      if (!wraps) break;
+      current = current.slice(1, -1);
+    }
+    return current;
+  });
+}
+
+/** Zero-product rule for trig products: f1(x)*f2(x)*...=0 with at least one
+ * trigonometric factor, e.g. sin(x)*cos(x)=0 or sin(x)*(2*cos(x)-1)=0. Each
+ * factor carrying the variable is solved with the existing routes. A root is
+ * kept only when every factor is finite there (so tan(x)*cos(x)=0 rejects
+ * x=pi/2). If a factor cannot be solved, or interval roots would mix with
+ * general k-families, the helper declines rather than drop roots. */
+function trigZeroProduct(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const variablePattern = wordBoundaryPattern(variable);
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  const product = compactRight === "0" ? compactLeft : compactLeft === "0" ? compactRight : null;
+  if (product === null || !/\b(sin|cos|tan)\(/.test(product)) return null;
+  const factors = splitTopLevelFactors(product).filter((factor) => variablePattern.test(factor));
+  if (factors.length < 2 || factors.some((factor) => factor.length === 0)) return null;
+  const toNumber = (expression: string) =>
+    Number(evaluate(`float(${expression})`).trim().replace(/\.\.\.$/, ""));
+  const roots: string[] = [];
+  const steps: Step[] = [{
+    id: "trigonometric-zero-product",
+    latex: factors.map((factor) => `${factor}=0`).join("\\quad\\lor\\quad "),
+    explanation: "Un producto vale cero cuando alguno de sus factores vale cero; cada raíz se conserva solo si todos los factores están definidos en ella.",
+  }];
+  for (const factor of factors) {
+    let partial: AlgebraSolveResult;
+    try {
+      partial = solveAlgebra(factor, "0", variable);
+    } catch {
+      return null;
+    }
+    if (partial.truth === "contradiction") continue;
+    if (partial.truth !== undefined || partial.approximate || partial.solutionsAlgebrite.length === 0) return null;
+    steps.push(...partial.steps.filter((step) => step.id !== "original"));
+    roots.push(...partial.solutionsAlgebrite);
+  }
+  if (roots.length === 0) return { steps, solutionsAlgebrite: [], truth: "contradiction" };
+  const generalCount = roots.filter((root) => /\bk\b/.test(root)).length;
+  if (generalCount !== 0 && generalCount !== roots.length) return null;
+  const kept: Array<[string, number]> = [];
+  for (const root of roots) {
+    const representative = substituteExact(root, "k", "0");
+    let numeric: number;
+    try {
+      numeric = toNumber(representative);
+    } catch {
+      return null;
+    }
+    if (!Number.isFinite(numeric)) return null;
+    const defined = factors.every((factor) => {
+      try {
+        const value = toNumber(substituteExact(factor, variable, `(${representative})`));
+        return Number.isFinite(value) && Math.abs(value) < 1e8;
+      } catch {
+        return false;
+      }
+    });
+    if (!defined) continue;
+    let residual: number;
+    try {
+      residual = toNumber(substituteExact(product, variable, `(${representative})`));
+    } catch {
+      return null;
+    }
+    if (!Number.isFinite(residual) || Math.abs(residual) > 1e-4) return null;
+    if (!kept.some(([, seen]) => Math.abs(seen - numeric) < 1e-5)) kept.push([root, numeric]);
+  }
+  if (kept.length === 0) return { steps, solutionsAlgebrite: [], truth: "contradiction" };
+  const ordered = generalCount === 0 ? kept.sort((a, b) => a[1] - b[1]) : kept;
+  return { steps, solutionsAlgebrite: ordered.map(([root]) => root) };
+}
+
+/** a*sin(x)+b*cos(x)=0 with a,b non-zero constants: cos(x)=0 cannot be a
+ * root (it would force sin(x)=0 too), so divide by cos(x) and solve
+ * tan(x)=-b/a with the existing route; roots verified on the original. */
+function homogeneousSinCos(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const variablePattern = wordBoundaryPattern(variable);
+  const original = `(${left.replace(/\s+/g, "")})-(${right.replace(/\s+/g, "")})`;
+  const sinAtom = `sin(${variable})`;
+  const cosAtom = `cos(${variable})`;
+  if (!original.includes(sinAtom) || !original.includes(cosAtom)) return null;
+  const replaced = original.split(sinAtom).join("zzsinatom").split(cosAtom).join("zzcosatom");
+  if (variablePattern.test(replaced)) return null;
+  let target: string;
+  try {
+    const linear = evaluate(`simplify(${replaced})`);
+    const a = derivative(linear, "zzsinatom").trim();
+    const b = derivative(linear, "zzcosatom").trim();
+    if (/zz(sin|cos)atom/.test(a + b) || a === "0" || b === "0") return null;
+    const offset = substituteExact(substituteExact(linear, "zzsinatom", "0"), "zzcosatom", "0").trim();
+    if (offset !== "0") return null;
+    target = evaluate(`simplify(-(${b})/(${a}))`).replace(/\s+/g, "")
+      .replace(/(\d{1,4})\^\(1\/2\)/g, "sqrt($1)");
+  } catch {
+    return null;
+  }
+  if (variablePattern.test(target) || target.length > 40) return null;
+  let isolated: AlgebraSolveResult;
+  try {
+    isolated = solveAlgebra(`tan(${variable})`, target, variable);
+  } catch {
+    return null;
+  }
+  if (isolated.truth !== undefined || isolated.approximate || isolated.solutionsAlgebrite.length === 0) return null;
+  const verified = isolated.solutionsAlgebrite.every((root) => {
+    try {
+      const representative = substituteExact(root, "k", "0");
+      const residual = Number(evaluate(`float(${substituteExact(original, variable, `(${representative})`)})`)
+        .trim().replace(/\.\.\.$/, ""));
+      return Number.isFinite(residual) && Math.abs(residual) < 1e-4;
+    } catch {
+      return false;
+    }
+  });
+  if (!verified) return null;
+  return {
+    steps: [{
+      id: "trigonometric-homogeneous-sin-cos",
+      latex: `\\tan(${variable})=${target}`,
+      explanation: "cos(x)=0 no es solución (obligaría también a sin(x)=0), así que se divide entre cos(x) y se resuelve la tangente; cada raíz se verifica en la ecuación original.",
+    }, ...isolated.steps.filter((step) => step.id !== "original")],
+    solutionsAlgebrite: isolated.solutionsAlgebrite,
+  };
+}
+
 function linearTrigAtomIsolation(
   left: string,
   right: string,
@@ -957,6 +1122,10 @@ export function solveAlgebra(
     if (isolatedAtom !== null) return { ...isolatedAtom, steps: [...steps, ...isolatedAtom.steps] };
     const quadraticAtom = quadraticTrigAtomIsolation(leftAlgebrite, rightAlgebrite, variable);
     if (quadraticAtom !== null) return { ...quadraticAtom, steps: [...steps, ...quadraticAtom.steps] };
+    const zeroProduct = trigZeroProduct(leftAlgebrite, rightAlgebrite, variable);
+    if (zeroProduct !== null) return { ...zeroProduct, steps: [...steps, ...zeroProduct.steps] };
+    const homogeneous = homogeneousSinCos(leftAlgebrite, rightAlgebrite, variable);
+    if (homogeneous !== null) return { ...homogeneous, steps: [...steps, ...homogeneous.steps] };
     throw { code: ErrorCode.UNSUPPORTED_OPERATION, message: `No se encontró una solución algebraica para "${variable}".` } as AppError;
   }
 
