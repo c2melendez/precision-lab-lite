@@ -1,3 +1,9 @@
+## SCI 2026-12-14 — corte de decisiones transversal (sin nueva adjudicación)
+
+HEAD inicial 3109532ad0c70161922645e3356c4ba1060e8acf; #174 TR325, CI 49312765475 y Certification Runner 49312765417 SUCCESS. Adjudicación LER/TR324 pendiente según CURRENT_STATE. S25, SG28/DIST, EV-D-01 y cierre de matrices no acreditados por este corte. Recuperar evidencias existentes y continuar alcance elegible.
+
+[Registro del corte](CORTE_STEM_2026-12-14.md). Conservar el historial inferior; reconciliar hechos con proveedor y continuity.json, no inferir nuevos PASS ni cambiar cursor por esta edición.
+
 ## SCI 2026-12-10 UTC — candidato de regresión acotada para el cursor de S19
 
 En la [corrida 48621808123](https://github.com/c2melendez/precision-lab-plus/actions/runs/48621808123), job 149421819522, se verificaron checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, 6414 identidades exactas y huella nativa del mutante 15. El job ejecutó por separado los oráculos existentes y la prueba candidata.
