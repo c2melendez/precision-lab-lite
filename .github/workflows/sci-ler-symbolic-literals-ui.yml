@@ -4,6 +4,9 @@ on:
   push:
     branches: [sci/ler-ev-m-browser-20261215]
     paths:
+      - 'src/engine/parsing/relationIntent.ts'
+      - 'src/engine/parsing/index.ts'
+      - 'tests/in625E3d1Relations.audit.test.ts'
       - 'e2e/ler-ev-symbolic-literal.spec.ts'
       - 'src/engine/algebriteClient.ts'
       - 'src/engine/conventionNotes.ts'
@@ -30,7 +33,7 @@ jobs:
       - run: npm ci
       - run: npm install --no-save --package-lock=false rollup@4.62.5 @playwright/test
       - name: Verify frozen mixed LER engine controls
-        run: npx vitest run tests/logExpEvM01to13.audit.test.ts
+        run: npx vitest run tests/logExpEvM01to13.audit.test.ts tests/in625E3d1Relations.audit.test.ts
       - run: npx playwright install --with-deps chromium
       - name: Verify frozen exact results, decimal display and complex domain
         run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-symbolic-ui.xml npx playwright test e2e/ler-ev-symbolic-literal.spec.ts --grep EV-M- --retries=0 --reporter=list,junit
