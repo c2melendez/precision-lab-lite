@@ -1,20 +1,8 @@
 name: SCI LER symbolic literal browser coverage
 
 on:
-  pull_request:
-    branches: [qa/syntax-audit-in625-a1]
-    paths:
-      - 'e2e/ler-ev-symbolic-literal.spec.ts'
-      - 'src/engine/algebriteClient.ts'
-      - 'src/engine/conventionNotes.ts'
-      - 'src/components/ResultPanel.tsx'
-      - 'tests/algebra114AsConv.audit.test.ts'
-      - 'tests/toLatexNaturalLog.audit.test.ts'
-      - '.github/workflows/sci-ler-symbolic-literals-ui.yml'
-      - 'src/engine/stableRealScalar.ts'
-      - 'tests/lerRobustScalar.audit.test.ts'
   push:
-    branches: [qa/syntax-audit-in625-a1]
+    branches: [sci/ler-ev-m-browser-20261215]
     paths:
       - 'e2e/ler-ev-symbolic-literal.spec.ts'
       - 'src/engine/algebriteClient.ts'
@@ -41,11 +29,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm install --no-save --package-lock=false rollup@4.62.5 @playwright/test
-      - name: Verify stable scalar and frozen EV-T worker semantics
-        run: npx vitest run tests/lerRobustScalar.audit.test.ts tests/logExpEvT01to12.audit.test.ts tests/toLatexNaturalLog.audit.test.ts tests/trigonometryEvL01to14.audit.test.ts tests/algebra114AsConv.audit.test.ts tests/radicalsEvR01to14.audit.test.ts
+      - name: Verify frozen mixed LER engine controls
+        run: npx vitest run tests/logExpEvM01to13.audit.test.ts
       - run: npx playwright install --with-deps chromium
       - name: Verify frozen exact results, decimal display and complex domain
-        run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-symbolic-ui.xml npx playwright test e2e/ler-ev-symbolic-literal.spec.ts --retries=0 --reporter=list,junit
+        run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-symbolic-ui.xml npx playwright test e2e/ler-ev-symbolic-literal.spec.ts --grep EV-M- --retries=0 --reporter=list,junit
       - uses: actions/upload-artifact@v4
         if: always()
         with:

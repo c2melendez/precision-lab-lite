@@ -47,6 +47,19 @@ const cases: Evaluation[] = [
   { id: "EV-T-09", reference: "`1`", exact: ["1"] },
   { id: "EV-T-10", reference: "\\sqrt{3}", exact: ["\\sqrt{3}","3^{\\frac{1}{2}}","3^{1/2}"], approximation: close(1.7320508075688772) },
   { id: "EV-T-11", reference: "indefinido", exact: [], domainError: true },
+  { id: "EV-M-01", reference: "`2`", exact: ["2"] },
+  { id: "EV-M-02", reference: "`9`", exact: ["9"] },
+  { id: "EV-M-03", reference: "\\frac{3}{2}", exact: ["\\frac{3}{2}","3/2"], approximation: close(1.5) },
+  { id: "EV-M-04", reference: "`1`", exact: ["1"] },
+  { id: "EV-M-05", reference: "2.080083823", exact: ["\\sqrt[3]{9}","9^{\\frac{1}{3}}","3^{\\frac{2}{3}}","3^{2/3}"], approximation: close(2.080083823) },
+  { id: "EV-M-06", reference: "0.541341133", exact: ["4e^{-2}","4\\exp(-2)","4\\cdot\\exp(-2)","\\frac{4}{e^{2}}","\\frac{4}{\\exp(2)}"], approximation: close(0.541341133) },
+  { id: "EV-M-07", reference: "0.367879441", exact: ["e^{-1}","\\exp(-1)","\\frac{1}{e}"], approximation: close(0.367879441) },
+  { id: "EV-M-08", reference: "`4`", exact: ["4"] },
+  { id: "EV-M-09", reference: "1.632526919", exact: ["\\sqrt{2}^{\\sqrt{2}}","2^{\\frac{\\sqrt{2}}{2}}","2^{\\frac{1}{2}\\sqrt{2}}","2^{\\frac{1}{2}\\cdot\\sqrt{2}}","2^{\\sqrt{2}/2}"], approximation: close(1.632526919) },
+  { id: "EV-M-10", reference: "0.481211825", exact: ["\\ln(\\frac{1+\\sqrt{5}}{2})","\\ln(\\frac{1}{2}+\\frac{\\sqrt{5}}{2})","\\ln(\\frac{1}{2}+\\frac{1}{2}\\sqrt{5})","\\ln(\\frac{1}{2}+\\frac{1}{2}\\cdot\\sqrt{5})"], approximation: close(0.481211825) },
+  { id: "EV-M-11", reference: "2.618033989", exact: ["\\frac{3+\\sqrt{5}}{2}","\\frac{3}{2}+\\frac{\\sqrt{5}}{2}","\\frac{3}{2}+\\frac{1}{2}\\sqrt{5}","\\frac{3}{2}+\\frac{1}{2}\\cdot\\sqrt{5}"], approximation: close(2.618033989) },
+  { id: "EV-M-12", reference: "`3`", exact: ["3"] },
+  { id: "EV-M-13", reference: "`0`", exact: ["0"] },
 ];
 
 function normalized(latex: string) {
