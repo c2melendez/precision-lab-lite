@@ -23,7 +23,7 @@ const close = (value: number, scale = 1, tolerance = 1e-6) => ({ value, scale, t
 const cases: Evaluation[] = [
   { id: "EV-L-05", reference: "0.693147181", exact: ["\\ln(2)"], approximation: close(Math.LN2) },
   { id: "EV-L-08", reference: "1.584962501", exact: ["\\frac{\\ln(3)}{\\ln(2)}"], approximation: close(Math.log2(3)) },
-  { id: "EV-L-11", reference: "115.129254650", exact: ["50\\ln(10)", "50log(10)"], approximation: close(50 * Math.LN10) },
+  { id: "EV-L-11", reference: "115.129254650", exact: ["50\\ln(10)"], approximation: close(50 * Math.LN10) },
   { id: "EV-L-13", reference: "i\\pi", exact: ["i\\pi", "\\pi i"] },
   { id: "EV-E-02", reference: "0.367879441", exact: ["exp(-1)", "e^{-1}"], approximation: close(Math.exp(-1)) },
   { id: "EV-E-07", reference: "2.665144143", exact: ["2^{\\sqrt{2}}"], approximation: close(2 ** Math.SQRT2) },
@@ -132,6 +132,53 @@ for (const rule of cases) {
       domain = await result.innerText();
     }
     expect(errors).toEqual([]);
+    // Actual result reentry: send the exact representation back through the
+    // public MathLive input and wait for a distinct Worker request, never
+    // merely compare the attribute or substitute a hand-written expression.
+    const firstRequest = await result.getAttribute("data-result-request-id");
+    expect(firstRequest).toBeTruthy();
+    const roundtrip: { input: string; serialized?: string; firstRequest: string | null;
+      secondRequest?: string | null; result?: string | null; decimal?: string | null;
+      error?: string; status: "REVIEW" | "OBSERVED" } = {input: reentry, firstRequest, status: "REVIEW"};
+    let roundtripFailure: unknown;
+    try {
+      await field.evaluate((element, value) => {
+        const math = element as HTMLElement & { setValue(v: string, opts: { silenceNotifications: boolean }): void };
+        math.setValue(value, { silenceNotifications: true });
+      }, reentry);
+      await field.dispatchEvent("input", { bubbles: true, inputType: "insertReplacementText", data: reentry });
+      roundtrip.serialized = await field.evaluate(el => (el as HTMLElement & {value: string}).value);
+      expect(roundtrip.serialized).not.toBe("");
+      await page.evaluate(() => window.mathVirtualKeyboard?.hide());
+      await page.getByRole("region", {name: "Entrada"}).getByRole("button", {name: "Calcular", exact: true}).click();
+      await expect.poll(async () => {
+        const alert = region.locator('[role="alert"]').first();
+        if (await alert.count()) return "error";
+        const id = await result.getAttribute("data-result-request-id").catch(() => null);
+        return id && id !== firstRequest ? "new-result" : "pending";
+      }, {timeout: 15000, message: rule.id + " must create a new Worker result"}).not.toBe("pending");
+      await expect(region.locator('[role="alert"]')).toHaveCount(0);
+      roundtrip.secondRequest = await result.getAttribute("data-result-request-id");
+      expect(roundtrip.secondRequest).toBeTruthy();
+      expect(roundtrip.secondRequest).not.toBe(firstRequest);
+      roundtrip.result = await result.getAttribute("data-result-reentry-latex");
+      expect(expectedExact).toContain(normalized(roundtrip.result ?? ""));
+      if (rule.approximation) {
+        await result.getByRole("button", {name:"dec", exact:true}).click();
+        const visible = result.locator("span.a11y-scale-result-3xl").first();
+        await expect(visible).toBeVisible();
+        roundtrip.decimal = await visible.innerText();
+        const n = Number(roundtrip.decimal.replace(/…$/, ""));
+        const {value, scale, tolerance} = rule.approximation;
+        expect(Number.isFinite(n)).toBe(true);
+        expect(Math.abs((n - value) / scale)).toBeLessThanOrEqual(tolerance);
+      }
+      expect(errors).toEqual([]);
+      roundtrip.status = "OBSERVED";
+    } catch (error) {
+      roundtripFailure = error;
+      roundtrip.error = String(error);
+    }
     const receipt = {
       schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY", matrix: "LER",
       repository: process.env.GITHUB_REPOSITORY ?? null,
@@ -140,11 +187,12 @@ for (const rule of cases) {
       runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
       id: rule.id, project: info.project.name, retry: info.retry, sourceSha256,
       row, rowSha256: hash(row), literal, serialized, reentry, display, decimal, domain,
-      reference: rule.reference, expectedExact, approximation: rule.approximation ?? null, errors,
+      reference: rule.reference, expectedExact, approximation: rule.approximation ?? null, roundtrip, errors,
     };
     mkdirSync(info.outputDir, { recursive: true });
     const receiptPath = info.outputPath("ler-ev-symbolic-observation.json");
     writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n", {flag: "wx"});
     await info.attach(rule.id, {path: receiptPath, contentType: "application/json"});
+    if (roundtripFailure) throw roundtripFailure;
   });
 }
