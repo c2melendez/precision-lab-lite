@@ -66,11 +66,12 @@ def validate_contract(root, contract, matrix, product, source_sha256):
         raise ValueError("Invalid structured acceptance specification") from exc
     required={"schema","matrix","product","ids","authority","acceptance_revision",
               "source_sha256","required_layers","required_gates"}
-    require(isinstance(declared,dict) and set(declared)==required and
+    optional={"per_id","gate_evidence"}
+    require(isinstance(declared,dict) and required<=set(declared)<=required|optional and
             declared.get("schema")=="scientific-acceptance-spec-v1",
             "Missing explicit acceptance scope")
-    require(set(contract)==required|{"path","sha256"} and
-            all(contract[k]==declared[k] for k in required),
+    require(set(contract)==(set(declared)|{"path","sha256"}) and
+            all(contract[k]==declared[k] for k in set(declared)),
             "Acceptance requirements differ from local specification")
     require(declared["source_sha256"]==source_sha256 and
             HEX.fullmatch(str(source_sha256)),"Acceptance/source mismatch")
@@ -85,7 +86,33 @@ def validate_contract(root, contract, matrix, product, source_sha256):
     gates=contract["required_gates"]
     require(isinstance(gates,list) and len(gates)==len(set(gates)) and all(isinstance(g,str) and g for g in gates),
             "Invalid gate requirements")
+    validate_identity_requirements(declared, set(ids), set(gates))
     return set(layers),set(gates)
+
+
+CHANNELS={"engine","ui","http","mathlive-ui-http"}
+DOMAINS={"REAL","COMPLEX","DOMAIN_ERROR"}
+ARTIFACT_POLICIES={"REQUIRED","JOB_ONLY"}
+
+
+def validate_identity_requirements(declared, ids, gates):
+    """Optional per-ID channel/domain and explicit no-ZIP gates. Absent keys keep v1."""
+    per_id=declared.get("per_id")
+    if per_id is not None:
+        require(isinstance(per_id,dict) and set(per_id)==ids, "per_id must cover exactly the declared IDs")
+        for case, binding in per_id.items():
+            require(isinstance(binding,dict) and set(binding)=={"channel","domain"},
+                    "Invalid channel/domain binding")
+            require(binding["channel"] in CHANNELS and binding["domain"] in DOMAINS,
+                    "Unknown channel or domain")
+    evidence=declared.get("gate_evidence")
+    if evidence is not None:
+        require(isinstance(evidence,dict) and set(evidence)==gates,
+                "gate_evidence must cover exactly the required gates")
+        for gate, policy in evidence.items():
+            require(isinstance(policy,dict) and set(policy)=={"artifact"}
+                    and policy["artifact"] in ARTIFACT_POLICIES,
+                    "Invalid gate artifact policy")
 
 
 def provider_id(value):
@@ -97,20 +124,30 @@ def nonblank_string(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def reviewed_receipt(receipt, live, expected_sha, product, revision):
+def reviewed_receipt(receipt, live, expected_sha, product, revision, artifact_policy="REQUIRED"):
     # Strict v1: no REUSE, retry, skipped or inferred evidence. The external
     # reviewer must establish logs, independent oracle, and execution.
+    # JOB_ONLY is allowed solely when the local specification says that gate
+    # has no ZIP. Layers stay REQUIRED. A missing artifact is never inferred.
+    if artifact_policy not in ARTIFACT_POLICIES:
+        return False
     if not isinstance(receipt,dict):
         return False
-    if not all(provider_id(receipt.get(key)) for key in ("run_id", "job_id", "artifact_id")):
+    if receipt.get("artifact_policy", "REQUIRED") != artifact_policy:
+        return False
+    identity=("run_id", "job_id") if artifact_policy=="JOB_ONLY" else ("run_id", "job_id", "artifact_id")
+    if not all(provider_id(receipt.get(key)) for key in identity):
+        return False
+    if artifact_policy=="JOB_ONLY" and ({"artifact_id","artifact_sha256"} & set(receipt)):
         return False
     artifact_sha = receipt.get("artifact_sha256")
+    if artifact_policy=="REQUIRED" and not (isinstance(artifact_sha, str) and HEX.fullmatch(artifact_sha)):
+        return False
     if not (receipt.get("checkout_sha")==expected_sha and
             receipt.get("product")==product and receipt.get("acceptance_revision")==revision and
             receipt.get("logs_reviewed") is True and receipt.get("evidence_executed") is True and
             provider_id(receipt.get("run_attempt")) and receipt["run_attempt"]==1 and
-            nonblank_string(receipt.get("reviewer")) and
-            isinstance(artifact_sha, str) and HEX.fullmatch(artifact_sha)):
+            nonblank_string(receipt.get("reviewer"))):
         return False
     runs=[r for r in live if r.get("id")==receipt.get("run_id") and r.get("run_attempt")==1]
     if len(runs)!=1:
@@ -121,12 +158,19 @@ def reviewed_receipt(receipt, live, expected_sha, product, revision):
             and run.get("conclusion")=="success" and run.get("product")==product):
         return False
     jobs=[j for j in run.get("jobs",[]) if j.get("id")==receipt.get("job_id")]
-    artifacts=[a for a in run.get("artifacts",[]) if a.get("id")==receipt.get("artifact_id")]
-    if len(jobs)!=1 or len(artifacts)!=1:
+    if len(jobs)!=1:
         return False
-    job,artifact=jobs[0],artifacts[0]
-    if not provider_id(job.get("id")) or not provider_id(artifact.get("id")):
+    job=jobs[0]
+    if not provider_id(job.get("id")):
         return False
+    if artifact_policy=="REQUIRED":
+        artifacts=[a for a in run.get("artifacts",[]) if a.get("id")==receipt.get("artifact_id")]
+        if len(artifacts)!=1 or not provider_id(artifacts[0].get("id")):
+            return False
+        artifact=artifacts[0]
+        if not (artifact.get("expired") is False and artifact.get("digest")==artifact_sha
+                and artifact.get("bytes_verified") is True):
+            return False
     steps=receipt.get("required_steps")
     if (not isinstance(steps,list) or not steps or
             not all(nonblank_string(name) for name in steps) or len(steps)!=len(set(steps))):
@@ -139,10 +183,7 @@ def reviewed_receipt(receipt, live, expected_sha, product, revision):
         if (len(matches)!=1 or matches[0].get("status")!="completed"
                 or matches[0].get("conclusion")!="success"):
             return False
-    return (job.get("status")=="completed" and job.get("conclusion")=="success"
-            and artifact.get("expired") is False
-            and artifact.get("digest")==receipt["artifact_sha256"]
-            and artifact.get("bytes_verified") is True)
+    return job.get("status")=="completed" and job.get("conclusion")=="success"
 
 
 
@@ -210,6 +251,10 @@ def adjudicate(root, observation, xml, reviews, live):
             layers,required_gates=validate_contract(root,contract,matrix,product,row["source_sha256"])
             require(case in contract["ids"],"Case outside explicit contract scope")
             revision=contract["acceptance_revision"]
+            binding=None if contract.get("per_id") is None else contract["per_id"][case]
+            if binding is not None and review.get("case_binding")!=binding:
+                missing.append("channel-domain")
+            policies=(contract.get("gate_evidence") or {})
             for layer in sorted(layers):
                 evidence=review.get("layers",{}).get(layer)
                 ok=(reviewed_receipt(evidence,live,sha,product,revision) and
@@ -227,7 +272,8 @@ def adjudicate(root, observation, xml, reviews, live):
                     missing.append("layer:"+layer)
             for gate in sorted(required_gates):
                 evidence=review.get("gates",{}).get(gate)
-                if (reviewed_receipt(evidence,live,sha,product,revision) and
+                policy=(policies.get(gate) or {}).get("artifact","REQUIRED")
+                if (reviewed_receipt(evidence,live,sha,product,revision,policy) and
                     scope_matches(evidence,matrix,row,contract,"gate",gate)):
                     gates.append(gate)
                 else:

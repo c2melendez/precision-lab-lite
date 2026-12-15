@@ -260,3 +260,73 @@ class AdjudicationTests(unittest.TestCase):
                 strict_json(raw)
         self.assertEqual(strict_json('{"a":{"id":1},"b":{"id":2}}'),
                          {"a":{"id":1},"b":{"id":2}})
+
+    def install(self, extra):
+        path=self.authority_root/self.review["contract"]["path"]
+        spec=json.loads(path.read_text(encoding="utf-8"))
+        spec.update(extra)
+        path.write_text(json.dumps(spec),encoding="utf-8")
+        review=copy.deepcopy(self.review)
+        review["contract"].update(extra)
+        review["contract"]["sha256"]=digest(path)
+        for section in ("layers","gates"):
+            for receipt in review[section].values():
+                receipt["scope"]["contract_sha256"]=review["contract"]["sha256"]
+        return review
+
+    def test_per_id_channel_and_domain_must_match_and_do_not_certify(self):
+        binding={"channel":"engine","domain":"DOMAIN_ERROR"}
+        review=self.install({"per_id":{self.row["id"]:binding}})
+        review["case_binding"]=dict(binding)
+        result=self.propose([review])
+        self.assertEqual(result["rows"][0]["proposed_status"],"PASS_PROPOSAL")
+        self.assertEqual(result["certification_pass_count"],0)
+        review["case_binding"]={"channel":"ui","domain":"DOMAIN_ERROR"}
+        row=self.propose([review])["rows"][0]
+        self.assertIn("channel-domain",row["missing"])
+        self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+        del review["case_binding"]
+        self.assertIn("channel-domain",self.propose([review])["rows"][0]["missing"])
+
+    def test_job_only_gate_requires_an_explicit_contract_and_keeps_job_controls(self):
+        review=self.install({"gate_evidence":{"cumulative":{"artifact":"JOB_ONLY"}}})
+        gate=review["gates"]["cumulative"]
+        # A ZIP smuggled into a no-artifact gate is not accepted.
+        gate["artifact_policy"]="JOB_ONLY"
+        self.assertIn("gate:cumulative",self.propose([review])["rows"][0]["missing"])
+        gate.pop("artifact_id")
+        gate.pop("artifact_sha256")
+        row=self.propose([review])["rows"][0]
+        self.assertEqual(row["proposed_status"],"PASS_PROPOSAL")
+        self.assertEqual(row["verified_gates"],["cumulative"])
+        self.live[0]["jobs"][0]["steps"][0]["conclusion"]="failure"
+        self.assertEqual(self.propose([review])["rows"][0]["proposed_status"],"REVIEW")
+
+    def test_required_artifact_and_layers_do_not_inherit_job_only(self):
+        review=copy.deepcopy(self.review)
+        layer=review["layers"]["domain"]
+        layer.pop("artifact_id")
+        layer.pop("artifact_sha256")
+        layer["artifact_policy"]="JOB_ONLY"
+        self.assertIn("layer:domain",self.propose([review])["rows"][0]["missing"])
+        review=self.install({"gate_evidence":{"cumulative":{"artifact":"REQUIRED"}}})
+        gate=review["gates"]["cumulative"]
+        gate.pop("artifact_id")
+        gate.pop("artifact_sha256")
+        gate["artifact_policy"]="JOB_ONLY"
+        self.assertIn("gate:cumulative",self.propose([review])["rows"][0]["missing"])
+
+    def test_malformed_channel_domain_or_gate_policy_fails_closed(self):
+        ident=self.row["id"]
+        for extra in (
+            {"per_id":{}},
+            {"per_id":{ident:{"channel":"engine","domain":"IMAGINARY"}}},
+            {"per_id":{ident:{"channel":"sms","domain":"REAL"}}},
+            {"gate_evidence":{}},
+            {"gate_evidence":{"cumulative":{"artifact":"OPTIONAL"}}},
+            {"gate_evidence":{"other":{"artifact":"JOB_ONLY"}}},
+            {"notes":"not authority"},
+        ):
+            with self.subTest(extra=sorted(extra)), self.assertRaises(ValueError):
+                self.propose([self.install(extra)])
+
