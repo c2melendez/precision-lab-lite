@@ -128,11 +128,14 @@ export function ResultPanel({ result }: { result: MathResult | null }) {
           <p className="mb-1 text-xs font-semibold text-ink">Restricciones del dominio</p>
           <div className="space-y-1">
             {result.domainConditions.map((condition, index) => (
-              <StaticMath
-                key={`${condition.kind}-${index}`}
-                latex={condition.latex}
-                className="text-sm text-muted"
-              />
+              <div key={`${condition.kind}-${index}`}>
+                <StaticMath latex={condition.latex} className="text-sm text-muted" />
+                {condition.kind === "domain" && condition.text.startsWith("Convención ") && (
+                  <p data-domain-convention className="mt-1 text-xs text-muted">
+                    {condition.text}
+                  </p>
+                )}
+              </div>
             ))}
           </div>
         </div>

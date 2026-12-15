@@ -138,3 +138,30 @@ describe("Algebra114 AS-CONV section L (contract oracles)", () => {
     }
   });
 });
+
+
+describe("LER EV-L-13, EV-R-13 and EV-R-14: actual value and declared domain", () => {
+  it.each([
+    ["\\ln(-1)", "i\\pi", "LER", /no definido en ℝ.*rama principal de ℂ/],
+    ["\\sqrt{-4}", "2i", "AS-CONV-04", /rama principal.*no tiene valor en ℝ/],
+    ["(-8)^{1/3}", "1+i\\sqrt{3}", "AS-CONV-02", /rama principal de ℂ/],
+  ] as const)("%s uses its documented complex convention", (input, exact, tag, description) => {
+    const r = run(input);
+    expect(r.success, JSON.stringify(r)).toBe(true);
+    expect(compact(r.resultLatex)).toBe(exact);
+    const condition = conditions(r).find(c => c.kind === "domain" && c.text.includes(tag));
+    expect(condition?.text).toMatch(description);
+  });
+
+  it("does not assign the negative-log convention to zero, positive input or a symbolic argument", () => {
+    for (const input of ["\\ln(1)", "\\ln(2)", "\\ln(x)"]) {
+      const r = run(input);
+      expect(r.success).toBe(true);
+      expect(declared(r, "Convención LER:")).toBe(false);
+    }
+    const zero = run("\\ln(0)");
+    expect(zero.success).toBe(false);
+    expect(zero.errorCode).toBe("DOMAIN_ERROR");
+    expect(declared(zero, "Convención LER:")).toBe(false);
+  });
+});
