@@ -17,6 +17,7 @@ type Evaluation = {
   exact: readonly string[];
   approximation?: { value: number; scale: number; tolerance: number };
   domain?: RegExp;
+  declaration?: RegExp;
   domainError?: boolean;
 };
 const close = (value: number, scale = 1, tolerance = 1e-6) => ({ value, scale, tolerance });
@@ -24,7 +25,7 @@ const cases: Evaluation[] = [
   { id: "EV-L-05", reference: "0.693147181", exact: ["\\ln(2)"], approximation: close(Math.LN2) },
   { id: "EV-L-08", reference: "1.584962501", exact: ["\\frac{\\ln(3)}{\\ln(2)}"], approximation: close(Math.log2(3)) },
   { id: "EV-L-11", reference: "115.129254650", exact: ["50\\ln(10)"], approximation: close(50 * Math.LN10) },
-  { id: "EV-L-13", reference: "i\\pi", exact: ["i\\pi", "\\pi i"] },
+  { id: "EV-L-13", reference: "i\\pi", exact: ["i\\pi", "\\pi i"], domain: /Restricciones del dominio/i, declaration: /no definido en ℝ.*rama principal de ℂ/ },
   { id: "EV-E-02", reference: "0.367879441", exact: ["exp(-1)", "e^{-1}"], approximation: close(Math.exp(-1)) },
   { id: "EV-E-07", reference: "2.665144143", exact: ["2^{\\sqrt{2}}"], approximation: close(2 ** Math.SQRT2) },
   { id: "EV-E-08", reference: "22.459157718", exact: ["\\pi^e", "\\pi^{e}"], approximation: close(Math.PI ** Math.E) },
@@ -35,8 +36,8 @@ const cases: Evaluation[] = [
   { id: "EV-R-08", reference: "\\sqrt{2}-1", exact: ["\\sqrt{2}-1", "-1+\\sqrt{2}"], approximation: close(Math.SQRT2 - 1) },
   { id: "EV-R-11", reference: "1+\\sqrt{2}", exact: ["1+\\sqrt{2}", "\\sqrt{2}+1"], approximation: close(1 + Math.SQRT2) },
   { id: "EV-R-12", reference: "\\sqrt{2}+\\sqrt{3}", exact: ["\\sqrt{2}+\\sqrt{3}", "\\sqrt{3}+\\sqrt{2}"], approximation: close(Math.SQRT2 + Math.sqrt(3)) },
-  { id: "EV-R-13", reference: "2i", exact: ["2i", "2\\imaginaryI"], domain: /Restricciones del dominio/i },
-  { id: "EV-R-14", reference: "1+i\\sqrt{3}", exact: ["1+i\\sqrt{3}", "1+\\sqrt{3}i"], domain: /Restricciones del dominio/i },
+  { id: "EV-R-13", reference: "2i", exact: ["2i", "2\\imaginaryI"], domain: /Restricciones del dominio/i, declaration: /rama principal.*no tiene valor en ℝ/ },
+  { id: "EV-R-14", reference: "1+i\\sqrt{3}", exact: ["1+i\\sqrt{3}", "1+\\sqrt{3}i"], domain: /Restricciones del dominio/i, declaration: /rama principal de ℂ/ },
   { id: "EV-T-01", reference: "`0`", exact: ["0"] },
   { id: "EV-T-02", reference: "\\sqrt{e}", exact: ["\\sqrt{e}","exp(\\frac{1}{2})","e^{\\frac{1}{2}}","e^{1/2}"], approximation: close(1.6487212707001282) },
   { id: "EV-T-03", reference: "`2`", exact: ["2"] },
@@ -127,9 +128,16 @@ for (const rule of cases) {
     expect(expectedExact).toContain(normalized(display));
 
     let domain: string | null = null;
+    let domainDeclaration: string | null = null;
     if (rule.domain) {
       await expect(result).toContainText(rule.domain);
       domain = await result.innerText();
+    }
+    if (rule.declaration) {
+      const declarations = result.locator("[data-domain-convention]");
+      await expect(declarations.filter({hasText: rule.declaration})).toBeVisible();
+      domainDeclaration = await declarations.filter({hasText: rule.declaration}).innerText();
+      expect(domainDeclaration).toMatch(rule.declaration);
     }
     expect(errors).toEqual([]);
     // Actual result reentry: send the exact representation back through the
@@ -186,7 +194,7 @@ for (const rule of cases) {
       runId: process.env.GITHUB_RUN_ID ?? null,
       runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
       id: rule.id, project: info.project.name, retry: info.retry, sourceSha256,
-      row, rowSha256: hash(row), literal, serialized, reentry, display, decimal, domain,
+      row, rowSha256: hash(row), literal, serialized, reentry, display, decimal, domain, domainDeclaration,
       reference: rule.reference, expectedExact, approximation: rule.approximation ?? null, roundtrip, errors,
     };
     mkdirSync(info.outputDir, { recursive: true });

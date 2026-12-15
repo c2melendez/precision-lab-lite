@@ -96,6 +96,16 @@ export function conventionDeclarations(expr: string): DomainCondition[] {
       "a^{m/n}\\;(a<0)\\to\\text{rama principal }\\mathbb{C}"));
   }
 
+  // LER EV-L-13: the native CAS uses the principal complex logarithm
+  // for a complete negative scalar. The real-domain alternative is
+  // undefined; this is a declaration, not a new real-only evaluation mode.
+  const negativeNaturalLog = /^(?:log|ln)\((-\d+(?:\.\d+)?)\)$/.exec(compact);
+  if (negativeNaturalLog && Number(negativeNaturalLog[1]) < 0) {
+    out.push(make(compact,
+      "Convención LER: logaritmo natural de número negativo no definido en ℝ; se evalúa en la rama principal de ℂ.",
+      "\\ln(-a)\\in\\mathbb{C}\\quad(a>0)"));
+  }
+
   // AS-CONV-04: raíz cuadrada de número negativo → dominio ℂ declarado.
   if (/^sqrt\(-\d/.test(compact) || /(^|[+*\/(,-])sqrt\(-\d[^)]*\)/.test(compact)) {
     out.push(make(compact,
