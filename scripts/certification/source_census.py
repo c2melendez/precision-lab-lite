@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import re
 from batch_v2 import ROOT, sources, LER_MANIFEST
-from adjudicate import validate_contract
+from adjudicate import validate_contract, validate_scoped_contract, SCOPED_SCHEMA
 
 EXPECTED={"IN625":625,"IN309":309,"AS114":114,"AS229":229,"TR324":324,
           "LER":540,"MV153":153,"EDCX":638,"GR519":519}
@@ -136,7 +136,7 @@ def authority_census(root,product,verified,source_ids):
         except (OSError,UnicodeError,json.JSONDecodeError):
             unreadable.append({"path":rel,"reason":"unreadable_json"})
             continue
-        if not isinstance(data,dict) or data.get("schema")!="scientific-acceptance-spec-v1":
+        if not isinstance(data,dict) or data.get("schema") not in ("scientific-acceptance-spec-v1",SCOPED_SCHEMA):
             continue
         row={"path":rel,"sha256":sha(path.read_bytes()),"matrix":data.get("matrix"),
              "product":data.get("product"),"acceptance_revision":data.get("acceptance_revision")}
@@ -144,9 +144,16 @@ def authority_census(root,product,verified,source_ids):
             key=data["matrix"]
             if key not in verified or data.get("product")!=product:
                 raise ValueError("Foreign product or unknown matrix")
-            layers,gates=validate_contract(root,dict(data,path=rel,sha256=row["sha256"]),
-                                           key,product,verified[key]["sha256"])
-            ids=set(data["ids"])
+            contract=dict(data,path=rel,sha256=row["sha256"])
+            if data["schema"]==SCOPED_SCHEMA:
+                cases=validate_scoped_contract(root,contract,key,product,verified[key]["sha256"])
+                ids=set(cases)
+                layers={r["key"] for c in cases.values() for r in c["obligations"].values() if r["kind"]=="layer"}
+                gates={r["key"] for c in cases.values() for r in c["obligations"].values() if r["kind"]=="gate"}
+                row["per_id_scope"]=True
+            else:
+                layers,gates=validate_contract(root,contract,key,product,verified[key]["sha256"])
+                ids=set(data["ids"])
             if not ids<=source_ids[key]:
                 raise ValueError("IDs outside frozen source")
             row.update(status="STRUCTURED_SCOPE_VALID_NOT_ACCEPTED",ids=sorted(ids),
