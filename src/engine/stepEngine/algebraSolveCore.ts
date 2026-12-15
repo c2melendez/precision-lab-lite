@@ -521,6 +521,125 @@ function homogeneousSinCos(
   };
 }
 
+/** Linear argument substitution: every trig call carrying the variable has
+ * the same argument u=a*x+b (a a non-zero constant, |a|<=12), e.g.
+ * sin(2*x)=1/2, cos(x/2)=1/2 or sin(x+pi/4)=1. The equation is solved for u
+ * with the existing routes; each interval root theta maps to every
+ * x=(theta-b+2*pi*n)/a in [0,2*pi), and a k-family maps to (theta(k)-b)/a.
+ * Roots are deduplicated, ordered and verified on the original equation. */
+function linearArgumentSubstitution(
+  left: string,
+  right: string,
+  variable: string,
+): AlgebraSolveResult | null {
+  const variablePattern = wordBoundaryPattern(variable);
+  const compactLeft = left.replace(/\s+/g, "");
+  const compactRight = right.replace(/\s+/g, "");
+  const original = `(${compactLeft})-(${compactRight})`;
+  const substitute = "u";
+  if (/\bu\b/.test(original)) return null;
+  const calls: Array<[number, number, string]> = [];
+  const callPattern = /\b(sin|cos|tan)\(/g;
+  let match: RegExpExecArray | null;
+  while ((match = callPattern.exec(original)) !== null) {
+    const open = match.index + match[0].length - 1;
+    let depth = 0;
+    let close = -1;
+    for (let index = open; index < original.length; index += 1) {
+      if (original[index] === "(") depth += 1;
+      else if (original[index] === ")") {
+        depth -= 1;
+        if (depth === 0) { close = index; break; }
+      }
+    }
+    if (close < 0) return null;
+    const argument = original.slice(open + 1, close);
+    if (variablePattern.test(argument)) calls.push([open + 1, close, argument]);
+  }
+  if (calls.length === 0) return null;
+  const argument = calls[0][2];
+  if (argument === variable || calls.some(([, , other]) => other !== argument)) return null;
+  let replaced = "";
+  let cursor = 0;
+  for (const [start, end] of calls) {
+    if (start < cursor) return null;
+    replaced += original.slice(cursor, start) + substitute;
+    cursor = end;
+  }
+  replaced += original.slice(cursor);
+  if (variablePattern.test(replaced)) return null;
+  const toNumber = (expression: string) =>
+    Number(evaluate(`float(${expression})`).trim().replace(/\.\.\.$/, ""));
+  let slope: string;
+  let offset: string;
+  let slopeValue: number;
+  try {
+    slope = evaluate(`simplify(${derivative(argument, variable)})`).replace(/\s+/g, "");
+    if (variablePattern.test(slope) || slope === "0") return null;
+    offset = evaluate(`simplify(${substituteExact(argument, variable, "0")})`).replace(/\s+/g, "");
+    if (variablePattern.test(offset)) return null;
+    slopeValue = toNumber(slope);
+  } catch {
+    return null;
+  }
+  if (!Number.isFinite(slopeValue) || slopeValue === 0 || Math.abs(slopeValue) > 12) return null;
+  let inner: AlgebraSolveResult;
+  try {
+    inner = solveAlgebra(replaced, "0", substitute);
+  } catch {
+    return null;
+  }
+  const step: Step = {
+    id: "trigonometric-linear-argument-substitution",
+    latex: `u=${argument}`,
+    explanation: "Todas las funciones trigonométricas tienen el mismo argumento lineal; se resuelve para u y se regresa a x dentro de [0, 2π).",
+  };
+  if (inner.truth === "contradiction") return { steps: [step], solutionsAlgebrite: [], truth: "contradiction" };
+  if (inner.truth !== undefined || inner.approximate || inner.solutionsAlgebrite.length === 0) return null;
+  const general = inner.solutionsAlgebrite.some((root) => /\bk\b/.test(root));
+  if (general && !inner.solutionsAlgebrite.every((root) => /\bk\b/.test(root))) return null;
+  const mapped: Array<[string, number]> = [];
+  try {
+    for (const theta of inner.solutionsAlgebrite) {
+      if (general) {
+        const root = evaluate(`simplify(((${theta})-(${offset}))/(${slope}))`).replace(/\s+/g, "");
+        mapped.push([root, toNumber(substituteExact(root, "k", "0"))]);
+        continue;
+      }
+      const thetaValue = toNumber(theta);
+      const offsetValue = toNumber(offset);
+      if (!Number.isFinite(thetaValue) || !Number.isFinite(offsetValue)) return null;
+      const period = 2 * Math.PI / Math.abs(slopeValue);
+      const base = (thetaValue - offsetValue) / slopeValue;
+      const first = Math.ceil((0 - base) / period - 1e-9);
+      for (let n = first; base + n * period < 2 * Math.PI - 1e-9; n += 1) {
+        const shift = slopeValue > 0 ? n : -n;
+        const root = evaluate(`simplify(((${theta})-(${offset})+2*pi*(${shift}))/(${slope}))`).replace(/\s+/g, "");
+        const value = toNumber(root);
+        if (value < -1e-9 || value >= 2 * Math.PI - 1e-9) continue;
+        if (!mapped.some(([, seen]) => Math.abs(seen - value) < 1e-7)) mapped.push([root, value]);
+      }
+    }
+  } catch {
+    return null;
+  }
+  if (mapped.length === 0) return null;
+  const verified = mapped.every(([root]) => {
+    try {
+      const residual = toNumber(substituteExact(original, variable, `(${substituteExact(root, "k", "0")})`));
+      return Number.isFinite(residual) && Math.abs(residual) < 1e-4;
+    } catch {
+      return false;
+    }
+  });
+  if (!verified) return null;
+  const ordered = general ? mapped : mapped.sort((a, b) => a[1] - b[1]);
+  return {
+    steps: [step, ...inner.steps.filter((item) => item.id !== "original")],
+    solutionsAlgebrite: ordered.map(([root]) => root),
+  };
+}
+
 function linearTrigAtomIsolation(
   left: string,
   right: string,
@@ -1126,6 +1245,8 @@ export function solveAlgebra(
     if (zeroProduct !== null) return { ...zeroProduct, steps: [...steps, ...zeroProduct.steps] };
     const homogeneous = homogeneousSinCos(leftAlgebrite, rightAlgebrite, variable);
     if (homogeneous !== null) return { ...homogeneous, steps: [...steps, ...homogeneous.steps] };
+    const substituted = linearArgumentSubstitution(leftAlgebrite, rightAlgebrite, variable);
+    if (substituted !== null) return { ...substituted, steps: [...steps, ...substituted.steps] };
     throw { code: ErrorCode.UNSUPPORTED_OPERATION, message: `No se encontró una solución algebraica para "${variable}".` } as AppError;
   }
 
