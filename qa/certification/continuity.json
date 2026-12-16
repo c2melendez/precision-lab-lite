@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 730,
+  "revision": 731,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -57,7 +57,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "INTEGRATED+WAIT: #183 merged 4eaa3ab8 (39/39 EV-M verified from artifact 16943840509; unit causal base/head reproduced) and semver GHSA-rfgr-cjwv-66j6 remediated at b91d7c8f (6.3.2, audit 0; CI 49678452268 success, dependency-gates 49678452185 success, cumulative 49678452470 success; scientific UI 49678452416 in progress at cut). LER 540/540 REVIEW_TEST_OK at b91d7c8f (artifact 16943929956), proposals REVIEW with acceptance contract/layers/gates absent; TR324 324/324 TEST_OK (artifact 16944354488), still REVIEW; 0 PASS. WAIT Plus S19 #95 49628483695/job152844919054 and #101 49615411653/job152796433138 attempt 1; do not move/rerun. S25 historical blocker remains BLOCKED; SG28/DIST and EV-D-01 intact; global OPEN; no new dispatch/campaign/Render. Pace b1f1ab0c MEASURE windows=[], net PASS 0; denominator/rate/savings UNKNOWN. Continue independent eligible work."
+    "action": "S19 Plus #95/#101 cancelled at the 340-min ceiling; Lite waits on Plus integration but its own technical state is verified: CI 49678452268 success with hard audit gate 0 (artifact 16945225421), core receipt 16945550338 bound to b91d7c8f attempt 1, cumulative 49678452470 success via verified reuse, scientific UI 49678452416 success. LER 540/540 REVIEW_TEST_OK and adjudication 540 REVIEW (authority/contract/layers absent); TR324 324/324 TEST_OK but REVIEW; MV153 unmapped are group integrity/negative controls. No PASS. Continue LER/TR324 only with existing authority; S25/SG28-DIST/EV-D-01/global OPEN; no dispatch/rerun/Render."
   },
   "blockers": [
     {
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-16T00:00:48Z",
+  "updated_utc": "2026-12-16T01:55:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
