@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 729,
+  "revision": 730,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -57,7 +57,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "WAIT/RECOVER/REVIEW parallel: Plus #102 merged 899a8489 at 2026-12-15T21:24:22Z (authority receipt polarity guard), integrated mechanism, no new PASS. #95 6a70da86 S19 49628483695/job152844919054 still in_progress at 22:41Z; do not move PR or rerun; staged db4a8b4f no longer exists locally (bad object); if S19 terminal and correction still valid, recreate from the reviewed two-test diff (parent 6a70da86) and CAS only if parent and scope unchanged. #101 90ef4499 S19 49615411653/job152796433138 still in_progress; recover terminal, review threshold/scope before CAS. Green candidates NOT integrated: Plus #103 9e02bfed base 899a8489, 10/10 workflows success, MV153 5 IDs REVIEW_TEST_OK and 153 REVIEW, artifact 16935058952 not re-downloaded (API 401), REVIEW; Lite #183 05a087e6 base 8661e301, 16/16 success, LER EV-M 18/39 to 39/39 per author, receipts 16929688208/16932005240/16932720703 not re-downloaded (401), REVIEW. Adjudicate both with artifact verification when an API credential is available; do not integrate unverified. #86 CL/GR and raw API EV-D-01 remain independent/BLOCKED. Lite LER 540 REVIEW/25 UI IDs/75 receipts, TR324 324 REVIEW, no broad reruns. S19 original 6387/6414 terminal, 23 quarantine, residual 10/15/72/91; S25/SG28-DIST OPEN. Pace b1f1ab0c MEASURE windows=[], net PASS 0, revocations 0; denominator/rate/savings UNKNOWN. No new dispatch/campaign/Render. Continue independent eligible work."
+    "action": "INTEGRATED+WAIT: #183 merged 4eaa3ab8 (39/39 EV-M verified from artifact 16943840509; unit causal base/head reproduced) and semver GHSA-rfgr-cjwv-66j6 remediated at b91d7c8f (6.3.2, audit 0; CI 49678452268 success, dependency-gates 49678452185 success, cumulative 49678452470 success; scientific UI 49678452416 in progress at cut). LER 540/540 REVIEW_TEST_OK at b91d7c8f (artifact 16943929956), proposals REVIEW with acceptance contract/layers/gates absent; TR324 324/324 TEST_OK (artifact 16944354488), still REVIEW; 0 PASS. WAIT Plus S19 #95 49628483695/job152844919054 and #101 49615411653/job152796433138 attempt 1; do not move/rerun. S25 historical blocker remains BLOCKED; SG28/DIST and EV-D-01 intact; global OPEN; no new dispatch/campaign/Render. Pace b1f1ab0c MEASURE windows=[], net PASS 0; denominator/rate/savings UNKNOWN. Continue independent eligible work."
   },
   "blockers": [
     {
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-15T22:41:45Z",
+  "updated_utc": "2026-12-16T00:00:48Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -6012,5 +6012,5 @@
       }
     }
   },
-  "reconciled_head_sha": "8661e3015a3f53cbe703e26e3591586f4839b3a0"
+  "reconciled_head_sha": "b91d7c8f10a4e5e6b69791c5678eaeb3081ebada"
 }
