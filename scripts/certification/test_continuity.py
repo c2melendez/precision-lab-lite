@@ -31,6 +31,68 @@ class ContinuityTests(unittest.TestCase):
         self.live = {'repository': 'o/r', 'branch': 'qa/cert', 'head_sha': 'head',
                      'fetched_at': '2026-10-16T21:00:00Z', 'runs': [self.run]}
 
+    IDENTITY = {'criterion': 'SY-P-21', 'ids': ['SY-P-21', 'SY-P-22'],
+                'source': 'syntax309', 'channel': 'latex', 'domain': 'real',
+                'environment': 'ubuntu-24.04', 'tool': 'algebrite-r324',
+                'fixture': 'syntax309_cases.jsonl', 'oracle': 'sympy-1.13'}
+
+    def test_reuse_identity_receipt_must_match_gate_identity(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity_required'] = True
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.run['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.run['reuse_identity']['ids'].reverse()
+        self.assertEqual(self.decision(), 'REUSE')
+        del self.run['reuse_identity']
+        self.assertEqual(self.decision(), 'REVIEW')
+        self.run['reuse_identity'] = dict(self.IDENTITY, oracle='other-oracle')
+        self.assertEqual(self.decision(), 'REVIEW')
+        self.run['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        gate['reuse_identity'] = dict(self.IDENTITY, oracle='other-oracle')
+        self.assertEqual(self.decision(), 'REVIEW')
+
+    def test_receipt_identity_is_ignored_when_gate_does_not_require_it(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.assertEqual(self.decision(), 'REUSE')
+        self.run['reuse_identity'] = dict(self.IDENTITY, oracle='other-oracle')
+        self.assertEqual(self.decision(), 'REUSE')
+
+    def test_identity_order_does_not_invalidate_an_equivalent_receipt(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        stable = fingerprint(self.base, gate, self.state['prose_only_paths'])
+        gate['reuse_identity']['ids'].reverse()
+        self.assertEqual(fingerprint(self.base, gate, self.state['prose_only_paths']), stable)
+
+    def test_malformed_reuse_identity_fails_closed(self):
+        gate = self.state['gates']['unit']
+        for identity in (dict(self.IDENTITY, oracle=''),
+                         {k: v for k, v in self.IDENTITY.items() if k != 'oracle'},
+                         dict(self.IDENTITY, product='lite'),
+                         dict(self.IDENTITY, ids=[]),
+                         dict(self.IDENTITY, ids=['SY-P-21', 'SY-P-21']),
+                         dict(self.IDENTITY, tool=None)):
+            with self.subTest(identity=identity):
+                gate['reuse_identity'] = identity
+                with self.assertRaises(ValueError):
+                    self.decision()
+
+    def test_required_identity_blocks_reuse_without_it(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity_required'] = True
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(result['decision'], 'REVIEW')
+        self.assertIn('identity', result['reason'])
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.run['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.assertEqual(self.decision(), 'REUSE')
+
+    def test_identity_requirement_must_be_boolean(self):
+        self.state['gates']['unit']['reuse_identity_required'] = 'yes'
+        with self.assertRaises(ValueError):
+            self.decision()
+
     def decision(self):
         return plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]['decision']
 

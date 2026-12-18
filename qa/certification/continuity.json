@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 732,
+  "revision": 733,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-16T05:45:25Z",
+  "updated_utc": "2026-12-18T08:34:43Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5415,6 +5415,178 @@
       },
       "verified_campaign_observations": 6410,
       "net_new_scientific_pass": 0
+    },
+    "stem_sci_cells_20261218": {
+      "authority": "STEM_EXECUTOR_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "mandates_read": "STEM v2.2 maestro (PROMPT MAESTRO EJECUTOR TRANSVERSAL STEM-01-15 v2.2 + adenda 2.0) y SCI v2.2 (PROMPT_SCI.md) leidos en esta ventana",
+      "cut_utc": "2026-12-18T08:34:43Z",
+      "net_new_scientific_pass": 0,
+      "contractual_denominator": null,
+      "source_ids": 3451,
+      "product": "c2melendez/precision-lab-lite",
+      "canonical_checkout": "28841f4655b6c5c586d8e4ca07a8f07cf3b099ea",
+      "series": {
+        "base_01_08": 8,
+        "additional_09_15": 7
+      },
+      "cells": {
+        "SL-01": {
+          "mechanism": "STEM-01",
+          "instrument": "PROMPT_SCI v2.2; DIRECTIVA qa/stem; scripts/certification subordinados",
+          "consumer": "instrumentos SCI",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Verificar revision integrada y limites de licencia"
+        },
+        "SL-02": {
+          "mechanism": "STEM-02",
+          "instrument": "adjudicate.py; tr324_browser_review.py; historical_layer_review.py; sin banco diferencial propio",
+          "consumer": "certificacion TR324/LER",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Verificar resultados por ID, negativos y alcance vigente"
+        },
+        "SL-03": {
+          "mechanism": "STEM-03",
+          "instrument": "continuity.py huellas por gate; certification-runner.yml",
+          "consumer": "planificador",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Comparar obligaciones y tiempos con checkout efectivo"
+        },
+        "SL-04": {
+          "mechanism": "STEM-04",
+          "instrument": "certification-runner.yml; runner_policy.py; ci_guard.py; frontend-runner.sh",
+          "consumer": "gates nativos",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Verificar consumo y equivalencia completa de obligaciones"
+        },
+        "SL-05": {
+          "mechanism": "STEM-05",
+          "instrument": "continuity.py (extension reuse_identity probada); core_receipt.py; evidence_recovery_policy.py; source_census.py",
+          "consumer": "certification-runner.yml; ci.yml",
+          "state": "NO_VERIFICADO",
+          "evidence": "extension reuse_identity implementada y probada localmente (test_continuity.py 38 passed, 18 subtests) en ambos productos; sin run/job/artefacto revisado",
+          "gap": "recibo de proveedor del gate acumulativo pendiente; identidad de recibo no emitida por el productor",
+          "next_action": "Recuperar run/job/artefacto del gate tras push y adjudicar"
+        },
+        "SL-06": {
+          "mechanism": "STEM-06",
+          "instrument": "continuity.json; record_runner_execution.py; CAS de certification-runner",
+          "consumer": "Lite/Plus",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Reconciliar TR324 con ledger local y proxima accion"
+        },
+        "SL-07": {
+          "mechanism": "STEM-07",
+          "instrument": "src/engine; vendor; piezas compartidas con Plus",
+          "consumer": "Lite/Plus",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Verificar linaje, consumidor real, limites y licencia"
+        },
+        "SL-08": {
+          "mechanism": "STEM-08",
+          "instrument": "pace.py (coordinador); registros stem08 en continuity",
+          "consumer": "SAC SCI",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Medir aceptacion por obligacion; sin ahorro declarado"
+        },
+        "SL-09": {
+          "mechanism": "STEM-09",
+          "instrument": "core_receipt.py; frontend-runner.sh; S25 fresco",
+          "consumer": "ci.yml -> in625-cumulative",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Verificar recibo exacto consumido una vez y S25 fresco"
+        },
+        "SL-10": {
+          "mechanism": "STEM-10",
+          "instrument": "continuity.py inputs por gate; source_census.py",
+          "consumer": "planificador",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Trazar dominio/literal/canal/parser/motor/ramas/oraculo y probar cambio pertinente"
+        },
+        "SL-11": {
+          "mechanism": "STEM-11",
+          "instrument": "batch_v2.py; adjudication_intake.py; adjudicate.py",
+          "consumer": "campanas SCI",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Contrastar recuperacion parcial con union exacta"
+        },
+        "SL-12": {
+          "mechanism": "STEM-12",
+          "instrument": "certification-runner.yml; runner_policy.py; objetivo 20 runners segun capacidad",
+          "consumer": "gates",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Contrastar union exacta, trabajador fallido y JUnit incompleto"
+        },
+        "SL-13": {
+          "mechanism": "STEM-13",
+          "instrument": "continuity.py rama/repositorio; runner_policy.correlate; sin campaign_scope.py",
+          "consumer": "despacho",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Verificar campana, rama canonica bilateral y checkout autorizado"
+        },
+        "SL-14": {
+          "mechanism": "STEM-14",
+          "instrument": "adjudicate.py; ler_archive_verify.py; source_census.py",
+          "consumer": "matrices",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Probar exactitud, dominio, completitud y rechazo de autovalidacion"
+        },
+        "SL-15": {
+          "mechanism": "STEM-15",
+          "instrument": "continuity stem08; pace.py",
+          "consumer": "SAC",
+          "state": "NO_VERIFICADO",
+          "evidence": "sin recibo de proveedor revisado en este checkout",
+          "gap": "evidencia E1 vigente en HEAD no recuperada (GitHub REST con rate limit en la ventana)",
+          "next_action": "Separar PASS_SCOPED de aceptacion integral; MEASURE_AND_CONTINUE"
+        }
+      },
+      "counting": {
+        "V": 0,
+        "N": 0,
+        "U": 15,
+        "P": 0,
+        "note": "estados legacy del lector actual; la segunda dimension de VIGENCIA-STEM-001 no se adjudica"
+      },
+      "local_evidence": {
+        "command": "python -m pytest scripts/certification -q (Git bash en PATH)",
+        "result": "164 passed, 101 subtests passed",
+        "date": "2026-12-18"
+      },
+      "stem08": {
+        "pace_blob": "b1f1ab0c195d565b355eccb407c5b22665915333",
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE",
+        "continue_independent": true
+      },
+      "manual_dispatches": 0,
+      "deployments": 0
     }
   },
   "pending_tr324_v2": {
