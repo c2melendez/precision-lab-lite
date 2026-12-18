@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 735,
+  "revision": 736,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-18T15:43:20Z",
+  "updated_utc": "2026-12-18T15:53:14Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5677,6 +5677,50 @@
         "continue_independent": true
       },
       "next_action": "Adjudicar recibos por celda y continuar STEM-04 sobre certification-runner.yml"
+    },
+    "stem05_provider_adjudication_20261218": {
+      "authority": "PROVIDER_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "previous_records": [
+        "stem_sci_cells_20261218",
+        "stem_sci_provider_20261218",
+        "stem05_receipt_persistence_20261218"
+      ],
+      "cut_utc": "2026-12-18T15:53:14Z",
+      "checkout": "c2ecd8d1",
+      "cumulative": {
+        "id": 50329728782,
+        "conclusion": "success",
+        "certification_tests": "Ran 172 tests in 0.706s; OK"
+      },
+      "h1d": {
+        "id": 50329728739,
+        "conclusion": "success"
+      },
+      "scientific_ui": {
+        "id": 50329728750,
+        "conclusion": "success"
+      },
+      "certification_runner": {
+        "id": 50329728751,
+        "conclusion": "success"
+      },
+      "ci": {
+        "id": 50329728882,
+        "conclusion": "failure",
+        "failed_step": "QA dependency audit (hard gate)",
+        "attributed_to_stem05": false
+      },
+      "cell_adjudication": {
+        "SL-05": "NO_VERIFICADO conservado: la suite extendida del planificador se ejecuto en CI real; la identidad de recibo no se ejerce aun en ningun gate real y no hay PASS de producto"
+      },
+      "net_new_scientific_pass": 0,
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE",
+        "continue_independent": true
+      },
+      "next_action": "Continuar STEM-04: particiones por costo y riesgo, preflight y recuperacion granular en certification-runner.yml"
     }
   },
   "pending_tr324_v2": {
