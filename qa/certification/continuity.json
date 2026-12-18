@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 733,
+  "revision": 734,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -95,7 +95,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-18T08:34:43Z",
+  "updated_utc": "2026-12-18T08:38:15Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5587,6 +5587,51 @@
       },
       "manual_dispatches": 0,
       "deployments": 0
+    },
+    "stem_sci_provider_20261218": {
+      "authority": "PROVIDER_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "matrix_record": "stem_sci_cells_20261218",
+      "cut_utc": "2026-12-18T08:38:15Z",
+      "net_new_scientific_pass": 0,
+      "manual_dispatches": 0,
+      "product": "c2melendez/precision-lab-lite",
+      "checkout": "82e9213c463be77b28b379fcd894611d90c4d7e3",
+      "runs": {
+        "certification_runner": {
+          "id": 50258288508,
+          "status": "completed",
+          "conclusion": "success",
+          "consumed_steps": [
+            "Read-only planner fingerprint for selected gate",
+            "Push summary"
+          ]
+        },
+        "ci": {
+          "id": 50258288475,
+          "status": "completed",
+          "conclusion": "failure",
+          "failed_step": "QA dependency audit (hard gate)",
+          "classification": "PRODUCT_SECURITY_DEPENDENCY_ADVISORY",
+          "attributed_to_stem05": false,
+          "local_reproduction": "npm audit --package-lock-only: vite critical GHSA-p4f5-76q4-ffq7",
+          "next_action": "Remediar el advisory en la linea SCI bajo su autoridad; no reabre STEM-05"
+        },
+        "cumulative": {
+          "id": 50258288480,
+          "status": "in_progress",
+          "decision": "WAIT"
+        },
+        "h1d": {
+          "id": 50258288387,
+          "status": "in_progress",
+          "decision": "WAIT"
+        },
+        "scientific_ui": {
+          "id": 50258288555,
+          "status": "in_progress",
+          "decision": "WAIT"
+        }
+      }
     }
   },
   "pending_tr324_v2": {
