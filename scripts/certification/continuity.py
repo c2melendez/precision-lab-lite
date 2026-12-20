@@ -38,11 +38,48 @@ def selected(path, gate, prose_paths):
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in gate['inputs'])
 
 
+REUSE_IDENTITY_FIELDS = ('criterion', 'ids', 'source', 'channel', 'domain',
+                         'environment', 'tool', 'fixture', 'oracle')
+
+
+def normalize_identity(identity):
+    """Canonical reviewed identity; incomplete or unknown fields fail closed."""
+    if not isinstance(identity, dict) or set(identity) != set(REUSE_IDENTITY_FIELDS):
+        raise ValueError('reuse identity must declare exactly: ' + ', '.join(REUSE_IDENTITY_FIELDS))
+    result = {}
+    for field in REUSE_IDENTITY_FIELDS:
+        value = identity[field]
+        if field == 'ids':
+            if (not isinstance(value, list) or not value
+                    or not all(isinstance(x, str) and x.strip() for x in value)
+                    or len(set(value)) != len(value)):
+                raise ValueError('invalid reuse identity ids')
+            result[field] = sorted(value)
+        else:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError('invalid reuse identity ' + field)
+            result[field] = value.strip()
+    return result
+
+
+def reuse_identity(gate):
+    """Reviewed transitive identity of a receipt, never inferred from a label.
+
+    Absent leaves the historical gate contract unchanged. Declared but
+    incomplete is a contract error: fail closed instead of reusing by name.
+    """
+    identity = gate.get('reuse_identity')
+    return None if identity is None else normalize_identity(identity)
+
+
 def fingerprint(entries, gate, prose_paths):
-    active_gate = {k: v for k, v in gate.items() if k != 'shadow_inputs'}
+    active_gate = {k: v for k, v in gate.items() if k not in ('shadow_inputs', 'reuse_identity')}
     payload = {'planner_version': 2, 'gate': active_gate,
                'inputs': {p: v for p, v in sorted(entries.items())
                           if selected(p, gate, prose_paths)}}
+    identity = reuse_identity(gate)
+    if identity is not None:
+        payload['reuse_identity'] = identity
     return hashlib.sha256(json.dumps(payload, sort_keys=True,
                                     separators=(',', ':')).encode()).hexdigest()
 
@@ -153,6 +190,9 @@ def plan(state, live, tree_at, now=None):
     for name, gate in state['gates'].items():
         if not gate.get('acceptance_revision'):
             raise ValueError('gate acceptance_revision required')
+        if 'reuse_identity_required' in gate and type(gate['reuse_identity_required']) is not bool:
+            raise ValueError('reuse_identity_required must be boolean')
+        identity = reuse_identity(gate)
         if not gate.get('inputs') or not selected(gate['workflow'], gate, state['prose_only_paths']):
             raise ValueError('gate inputs must include its workflow; empty scope is unsafe')
         inputs = fingerprint(current, gate, state['prose_only_paths'])
@@ -231,8 +271,21 @@ def plan(state, live, tree_at, now=None):
                         and all(type(j.get('id')) is int and j['id'] > 0 and j.get('status') == 'completed'
                                 and j.get('conclusion') == 'success' for j in jobs)
                         and reviewed_scope(live, name, inputs, run, jobs)):
-                    item.update(decision='REUSE', scope_sha256=run['scope_receipt']['scope_sha256'],
-                                reason='reviewed syntax rows only; no mathematical result or new PASS')
+                    if gate.get('reuse_identity_required') is True:
+                        try:
+                            receipt_identity = normalize_identity(run.get('reuse_identity'))
+                        except ValueError:
+                            receipt_identity = None
+                        if identity is None:
+                            item.update(decision='REVIEW', reason='reuse requires a complete transitive identity (criterion, IDs, source, channel, domain, environment, tool, fixture, oracle); none declared')
+                        elif receipt_identity != identity:
+                            item.update(decision='REVIEW', reason='receipt identity is missing or differs from the reviewed gate identity; do not transfer evidence')
+                        else:
+                            item.update(decision='REUSE', scope_sha256=run['scope_receipt']['scope_sha256'],
+                                        reason='reviewed syntax rows only; identical gate identity; no mathematical result or new PASS')
+                    else:
+                        item.update(decision='REUSE', scope_sha256=run['scope_receipt']['scope_sha256'],
+                                    reason='reviewed syntax rows only; no mathematical result or new PASS')
                 else:
                     item.update(decision='REVIEW', reason='success metadata needs a reviewed local syntax inventory bound to attempt 1, verified equivalent checkout, actual required-step execution/origin evidence, logs, complete distinct jobs and current acceptance_revision review before reuse')
             elif run['conclusion'] in ('failure', 'timed_out', 'action_required'):
