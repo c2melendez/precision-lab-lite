@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 742,
+  "revision": 743,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -55,11 +55,9 @@
     }
   },
   "next_action": {
-    "id": "STEM-06-CONTINUITY-WRITER",
+    "id": "STEM-03-REDUNDANCY",
     "status": "IN_PROGRESS",
-    "id": "STEM-02-ORACLE-INDEPENDENCE",
-    "status": "IN_PROGRESS",
-    "action": "STEM-02 referencia de oraculo independiente integrada en adjudicate.py (PR #187, merge 53588b2f; par Plus PR #112, merge 1300e6ee): fuente, version, dominio, canal, condiciones, ramas declaradas con cubiertas e ineditas justificadas, completitud, limites, negativos y rechazo de auto-oraculo; 31 pruebas de adjudicacion OK. SL-02/SP-02 NO_VERIFICADO: falta E1 de consumidor real con lote de observacion autentico y el mapeo JUnit / separacion parser-normalizacion; siguiente en orden STEM-03. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0.",
+    "action": "STEM-03 medidor de redundancia de solo lectura integrado (PR #188, merge affc055b; par Plus PR #113, merge 309b6589): identidad material por checkout/entorno/comandos/entradas frente a resultados/efectos/obligacion, duplicados materiales, evidencia compartida, conflictos reproducibles, solapamiento por dimension y ejecucion estrecha subsumida; 10 pruebas OK en ambos miembros. SL-03/SP-03 NO_VERIFICADO: la senal no adjudica y ningun flujo de certificacion la consume aun; siguiente en orden STEM-08. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0.",
     "superseded": {
       "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
       "status": "IN_PROGRESS",
@@ -102,7 +100,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-21T07:10:25Z",
+  "updated_utc": "2026-12-21T07:42:02Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -574,6 +572,36 @@
     "lite_pole_guards_logs_reviewed": true
   },
   "v2_reconciliation": {
+    "stem03_redundancy_signal_20261221": {
+      "cell": "SL-03",
+      "status": "NO_VERIFICADO",
+      "evidence_level": "MECHANISM_TESTED_NO_CONSUMER_E1",
+      "pr": 188,
+      "head_sha": "784b79da60490598aecf3eb5fe8b80553718a3ef",
+      "base_sha": "d96e8991cc807654e1466a0448a2d24b4a3b6b98",
+      "merge_sha": "affc055b3e60900029f6d8f853c59adbc51aef12",
+      "files": [
+        "scripts/certification/redundancy.py",
+        "scripts/certification/test_redundancy.py"
+      ],
+      "mechanism": "identidad material (checkout, entorno, comandos, entradas) frente a resultados/efectos/obligacion; duplicados materiales, evidencia compartida, conflictos reproducibles, solapamiento por dimension y ejecucion estrecha subsumida; adjudicacion NONE_SIGNAL_ONLY, grants_pass false",
+      "local_tests": {
+        "test_redundancy": "10 OK en ambos miembros"
+      },
+      "post_merge_runs": {
+        "ci": 50752201291,
+        "certification_runner": 50752201200,
+        "gates": [50752201295, 50752201343],
+        "ui_e2e": 50752201253
+      },
+      "pending": [
+        "consumidor real del informe de redundancia en un flujo de certificacion",
+        "E1 con lote de ejecuciones autenticas",
+        "decision local que use la senal sin fusionar evidencia"
+      ],
+      "grants_pass": false,
+      "recorded_utc": "2026-12-21T07:42:02Z"
+    },
     "stem02_oracle_reference_20261221": {
       "cell": "SL-02",
       "status": "NO_VERIFICADO",
