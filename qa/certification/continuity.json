@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 741,
+  "revision": 742,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -57,7 +57,9 @@
   "next_action": {
     "id": "STEM-06-CONTINUITY-WRITER",
     "status": "IN_PROGRESS",
-    "action": "STEM-06 parte 2 integrada (PR #186, merge 159b0ed9): work_queues.preflight consume reconcile()/recover_receipts() en el Certification Runner antes del despacho; E1 de consumidor en Lite run 50743003338 (job 156582340818, preflight PRODUCE, gate security 50743042670 intento 1 success, artefacto 17412827528, registro c904d477) y en Plus run 50743517679 (job 156583970788, preflight PRODUCE, gate h1d 50743573024 intento 1 success, artefacto 17413413568, registro ee1cdbb1). SL-06/SP-06 NO_VERIFICADO: faltan E1 de recuperacion de un intento interrumpido, conflicto real de lease y lectura bilateral del par en CI; siguiente en orden STEM-02. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0.",
+    "id": "STEM-02-ORACLE-INDEPENDENCE",
+    "status": "IN_PROGRESS",
+    "action": "STEM-02 referencia de oraculo independiente integrada en adjudicate.py (PR #187, merge 53588b2f; par Plus PR #112, merge 1300e6ee): fuente, version, dominio, canal, condiciones, ramas declaradas con cubiertas e ineditas justificadas, completitud, limites, negativos y rechazo de auto-oraculo; 31 pruebas de adjudicacion OK. SL-02/SP-02 NO_VERIFICADO: falta E1 de consumidor real con lote de observacion autentico y el mapeo JUnit / separacion parser-normalizacion; siguiente en orden STEM-03. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0.",
     "superseded": {
       "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
       "status": "IN_PROGRESS",
@@ -100,7 +102,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-21T06:36:24Z",
+  "updated_utc": "2026-12-21T07:10:25Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -572,6 +574,36 @@
     "lite_pole_guards_logs_reviewed": true
   },
   "v2_reconciliation": {
+    "stem02_oracle_reference_20261221": {
+      "cell": "SL-02",
+      "status": "NO_VERIFICADO",
+      "evidence_level": "MECHANISM_TESTED_NO_CONSUMER_E1",
+      "pr": 187,
+      "head_sha": "25562926d47d687d2fa51b7dd02db07f1fc11d42",
+      "base_sha": "093d69979e15070df86dc86ca77016e6d46157c1",
+      "merge_sha": "53588b2f0ae9b861fcb19ecfab25eb7d17a0e448",
+      "files": [
+        "scripts/certification/adjudicate.py",
+        "scripts/certification/test_adjudicate.py"
+      ],
+      "mechanism": "oracle_reference(): referencia independiente con fuente, version, dominio, canal, condiciones, ramas declaradas (cubiertas + ineditas justificadas), completitud, limites y negativos; rechaza el generador/motor como su propio oraculo",
+      "local_tests": {
+        "test_adjudicate": "31 OK (29 previas + 2 nuevas)",
+        "certification_discovery": "218 ejecutadas; solo 13 errores preexistentes de entorno (npm/node ausentes)"
+      },
+      "post_merge_runs": {
+        "adjudication_contract_regression": 50748606502,
+        "certification_runner": 50748606585,
+        "ci": "50748606391 in_progress al corte (WAIT)"
+      },
+      "pending": [
+        "E1 de consumidor real con lote de observacion autentico",
+        "mapeo JUnit y separacion parser-normalizacion de la matematica",
+        "autoridad local con aceptacion revisada del recibo de oraculo"
+      ],
+      "grants_pass": false,
+      "recorded_utc": "2026-12-21T07:10:25Z"
+    },
     "stem06_preflight_consumer_20261221": {
       "cell": "SL-06",
       "status": "NO_VERIFICADO",
