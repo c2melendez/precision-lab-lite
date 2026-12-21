@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 740,
+  "revision": 741,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -57,7 +57,7 @@
   "next_action": {
     "id": "STEM-06-CONTINUITY-WRITER",
     "status": "IN_PROGRESS",
-    "action": "STEM-06 parte 1 integrada (PR #185, merge fef62b80): colas separadas y escritor exclusivo CAS en work_queues.py; primer uso real registra el intento propio. Siguiente: conectar reconcile()/recover_receipts() al Certification Runner antes del despacho, E1 de recuperacion de recibo interrumpido y conflicto real de lease; SL-06 NO_VERIFICADO; S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0.",
+    "action": "STEM-06 parte 2 integrada (PR #186, merge 159b0ed9): work_queues.preflight consume reconcile()/recover_receipts() en el Certification Runner antes del despacho; E1 de consumidor en Lite run 50743003338 (job 156582340818, preflight PRODUCE, gate security 50743042670 intento 1 success, artefacto 17412827528, registro c904d477) y en Plus run 50743517679 (job 156583970788, preflight PRODUCE, gate h1d 50743573024 intento 1 success, artefacto 17413413568, registro ee1cdbb1). SL-06/SP-06 NO_VERIFICADO: faltan E1 de recuperacion de un intento interrumpido, conflicto real de lease y lectura bilateral del par en CI; siguiente en orden STEM-02. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0.",
     "superseded": {
       "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
       "status": "IN_PROGRESS",
@@ -100,7 +100,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-21T04:21:18Z",
+  "updated_utc": "2026-12-21T06:36:24Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -572,6 +572,47 @@
     "lite_pole_guards_logs_reviewed": true
   },
   "v2_reconciliation": {
+    "stem06_preflight_consumer_20261221": {
+      "cell": "SL-06",
+      "status": "NO_VERIFICADO",
+      "evidence_level": "E1_CONSUMER_PREFLIGHT",
+      "pr": 186,
+      "head_sha": "e5ebd26666b58a6a48f6376fd7fc562db817c0ee",
+      "base_sha": "a933ee0bd224254c8b6a5338c0887699fde7b71d",
+      "merge_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+      "files": [
+        "scripts/certification/work_queues.py",
+        "scripts/certification/test_work_queues.py",
+        "scripts/certification/test_runner_contract.py",
+        ".github/workflows/certification-runner.yml",
+        "qa/certification/CONTINUITY.md"
+      ],
+      "local_tests": {
+        "work_queues": "39 OK (31 previas + 8 nuevas)",
+        "runner_contract": 7,
+        "continuity": 42,
+        "record_runner_execution": 8
+      },
+      "consumer_e1": {
+        "runner_run_id": 50743003338,
+        "runner_job_id": 156582340818,
+        "runner_artifact_id": 17412827528,
+        "preflight": "PRODUCE run=none correlation=none",
+        "gate_run_id": 50743042670,
+        "gate_run_attempt": 1,
+        "gate_head_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+        "gate_conclusion": "success",
+        "record_commit": "c904d477a85933a226d737b85ed44e5c0eaa44a1",
+        "classification": "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED"
+      },
+      "pending": [
+        "E1 real de recuperacion de un intento interrumpido (rama RECOVER/WAIT)",
+        "conflicto real entre escritores con lease solapada",
+        "lectura bilateral del par en CI"
+      ],
+      "grants_pass": false,
+      "recorded_utc": "2026-12-21T06:36:24Z"
+    },
     "sci_20261215_ler_consolidated_mv_replay": {
       "authority": "RECONCILED_TECHNICAL_EVIDENCE_REVIEW_ONLY",
       "cut_utc": "2026-12-15T18:33:36Z",
