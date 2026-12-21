@@ -14,17 +14,24 @@ class AdjudicationTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.xml=Path(self.tmp.name)/"report.xml"
         self.xml.write_text("<testsuite/>")
-        self.obs=report(ROOT,self.xml,"lite","a"*40,"42","1",0,"MV153")
+        self.obs=report(ROOT,self.xml,"plus","a"*40,"42","1",0,"MV153")
         self.row=self.obs["rows"][0]
         self.row["observation"]="REVIEW_TEST_OK"
         self.row["tests"]=[{"classname":"tests.example","name":"test_case[MV-A-01]","status":"TEST_OK_OBSERVED"}]
-        self.receipt={"checkout_sha":"a"*40,"product":"lite","acceptance_revision":"v1",
+        self.receipt={"checkout_sha":"a"*40,"product":"plus","acceptance_revision":"v1",
                       "logs_reviewed":True,"evidence_executed":True,"run_attempt":1,
                       "reviewer":"local-review","run_id":42,"job_id":5,"artifact_id":9,
                       "artifact_sha256":"b"*64,"required_steps":["Test"],
                       "independent_oracle_reviewed":True,"junit_sha256":self.obs["junit_sha256"],
+                      "oracle_reference":{"reference":"sympy-reference",
+                        "source":"qa/certification/reference/sympy","version":"1.13.3",
+                        "independent_of_engine":True,"domain":"real",
+                        "channel":"native_engine_call","conditions":["a != 1"],
+                        "branches":{"declared":["a == 1","a != 1"],
+                                    "covered":["a == 1","a != 1"],"unseen":[]},
+                        "limits":["no complex roots"],"negatives":["a == 1 has no solution"]},
                       "observed_test":{"classname":"tests.example","name":"test_case[MV-A-01]"}}
-        self.live=[{"id":42,"run_attempt":1,"checkout_sha":"a"*40,"product":"lite","status":"completed",
+        self.live=[{"id":42,"run_attempt":1,"checkout_sha":"a"*40,"product":"plus","status":"completed",
                     "conclusion":"success","jobs":[{"id":5,"status":"completed","conclusion":"success",
                     "steps":[{"name":"Test","status":"completed","conclusion":"success"}]}],
                     "artifacts":[{"id":9,"expired":False,"digest":"b"*64,"bytes_verified":True}]}]
@@ -33,7 +40,7 @@ class AdjudicationTests(unittest.TestCase):
         path="qa/certification/test-acceptance.json"
         file=self.authority_root/path
         file.parent.mkdir(parents=True)
-        spec={"schema":"scientific-acceptance-spec-v1","matrix":"MV153","product":"lite",
+        spec={"schema":"scientific-acceptance-spec-v1","matrix":"MV153","product":"plus",
               "ids":[self.row["id"]],"authority":"synthetic test authority",
               "acceptance_revision":"v1","source_sha256":self.row["source_sha256"],
               "required_layers":["literal","domain","oracle","ui"],"required_gates":["cumulative"]}
@@ -83,12 +90,12 @@ class AdjudicationTests(unittest.TestCase):
     def test_retry_stale_artifact_and_wrong_sha_rejected(self):
         for key,value in (("run_attempt",2),("checkout_sha","c"*40),("artifact_sha256","c"*64),("logs_reviewed",False)):
             with self.subTest(key=key):
-                self.assertFalse(reviewed_receipt(dict(self.receipt,**{key:value}),self.live,"a"*40,"lite","v1"))
+                self.assertFalse(reviewed_receipt(dict(self.receipt,**{key:value}),self.live,"a"*40,"plus","v1"))
 
     def test_actual_regeneration_rejects_tampered_observation(self):
         with self.assertRaises(ValueError):
             adjudicate(ROOT,self.obs,self.xml,[],self.live)
-        actual=report(ROOT,self.xml,"lite","a"*40,"42","1",0,"MV153")
+        actual=report(ROOT,self.xml,"plus","a"*40,"42","1",0,"MV153")
         self.assertEqual(adjudicate(ROOT,actual,self.xml,[],[])["counts"],{"REVIEW":153})
 
     def test_contract_and_source_drift_fail(self):
@@ -176,11 +183,11 @@ class AdjudicationTests(unittest.TestCase):
             with self.subTest(duplicate=duplicate):
                 live=copy.deepcopy(self.live)
                 live[0]["jobs"][0]["steps"]=[good,duplicate]
-                self.assertFalse(reviewed_receipt(receipt,live,"a"*40,"lite","v1"))
-        self.assertTrue(reviewed_receipt(receipt,self.live,"a"*40,"lite","v1"))
+                self.assertFalse(reviewed_receipt(receipt,live,"a"*40,"plus","v1"))
+        self.assertTrue(reviewed_receipt(receipt,self.live,"a"*40,"plus","v1"))
         live=copy.deepcopy(self.live)
         live[0]["jobs"][0]["steps"].append(dict(good,name="Other",conclusion="failure"))
-        self.assertTrue(reviewed_receipt(receipt,live,"a"*40,"lite","v1"))
+        self.assertTrue(reviewed_receipt(receipt,live,"a"*40,"plus","v1"))
 
     def test_provider_identity_fields_reject_noncanonical_types(self):
         baseline = self.live[0]
@@ -200,20 +207,20 @@ class AdjudicationTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertFalse(reviewed_receipt(
                     dict(self.receipt, **receipt_patch), [dict(baseline, **run_patch)],
-                    "a"*40, "lite", "v1"))
-        self.assertTrue(reviewed_receipt(self.receipt,self.live,"a"*40,"lite","v1"))
+                    "a"*40, "plus", "v1"))
+        self.assertTrue(reviewed_receipt(self.receipt,self.live,"a"*40,"plus","v1"))
 
     def test_unnamed_reviewer_or_required_step_does_not_count(self):
         for reviewer in (" ", {"name": "reviewer"}, True):
             with self.subTest(reviewer=reviewer):
                 self.assertFalse(reviewed_receipt(
-                    dict(self.receipt, reviewer=reviewer),self.live,"a"*40,"lite","v1"))
+                    dict(self.receipt, reviewer=reviewer),self.live,"a"*40,"plus","v1"))
         for name in (None, "", "  "):
             with self.subTest(step=name):
                 live=copy.deepcopy(self.live)
                 live[0]["jobs"][0]["steps"]=[{"name":name,"status":"completed","conclusion":"success"}]
                 self.assertFalse(reviewed_receipt(
-                    dict(self.receipt,required_steps=[name]),live,"a"*40,"lite","v1"))
+                    dict(self.receipt,required_steps=[name]),live,"a"*40,"plus","v1"))
 
     def test_noncanonical_receipt_cannot_propose_acceptance(self):
         for receipt in (*self.review["layers"].values(), *self.review["gates"].values()):
@@ -236,7 +243,7 @@ class AdjudicationTests(unittest.TestCase):
         path=self.authority_root/self.review["contract"]["path"]
         original=path.read_text(encoding="utf-8")
         for duplicate in ('"required_gates": [], ', '"required_layers": [], ',
-                          '"product": "plus", ', '"authority": "ambiguous", '):
+                          '"product": "lite", ', '"authority": "ambiguous", '):
             with self.subTest(duplicate=duplicate):
                 path.write_text("{"+duplicate+original[1:],encoding="utf-8")
                 review=copy.deepcopy(self.review)
@@ -260,6 +267,43 @@ class AdjudicationTests(unittest.TestCase):
                 strict_json(raw)
         self.assertEqual(strict_json('{"a":{"id":1},"b":{"id":2}}'),
                          {"a":{"id":1},"b":{"id":2}})
+
+    def test_oracle_reference_requires_independent_complete_evidence(self):
+        def mutate(change):
+            review=copy.deepcopy(self.review)
+            change(review["layers"]["oracle"])
+            row=self.propose([review])["rows"][0]
+            self.assertIn("layer:oracle",row["missing"])
+            self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+        ref=lambda receipt: receipt["oracle_reference"]
+        mutate(lambda r: (r.update(workflow_path=".github/workflows/contract.yml"),
+                          ref(r).update(reference=".github/workflows/contract.yml")))
+        mutate(lambda r: ref(r).update(independent_of_engine=False))
+        mutate(lambda r: r.update(independent_oracle_reviewed=False))
+        mutate(lambda r: ref(r).update(reference=" "))
+        mutate(lambda r: ref(r).pop("source"))
+        mutate(lambda r: ref(r).update(conditions=[]))
+        mutate(lambda r: ref(r).update(limits=[]))
+        mutate(lambda r: ref(r).update(negatives=[]))
+        mutate(lambda r: ref(r)["branches"].update(declared=[]))
+        mutate(lambda r: ref(r)["branches"].update(covered=["a == 1"]))
+        mutate(lambda r: ref(r)["branches"].update(covered=["a == 1","a == 1"]))
+        mutate(lambda r: ref(r)["branches"].update(covered=["foreign"]))
+        mutate(lambda r: ref(r)["branches"].update(unseen=[{"branch":"a != 1"}]))
+        mutate(lambda r: ref(r)["branches"].update(unseen=[{"branch":"a == 1","reason":"x"}]))
+        self.assertEqual(self.propose([self.review])["rows"][0]["proposed_status"],"PASS_PROPOSAL")
+
+    def test_scoped_oracle_reference_binds_channel_and_producer(self):
+        original=self.scoped_review_fixture()
+        for change in (lambda r: r.update(reference=".github/workflows/contract.yml"),
+                       lambda r: r.update(channel="raw_latex_http"),
+                       lambda r: r["branches"].update(covered=[]),
+                       lambda r: r.update(negatives=[])):
+            review=copy.deepcopy(original)
+            change(review["scoped_evidence"]["oracle"]["oracle_reference"])
+            row=self.propose([review])["rows"][0]
+            self.assertIn("obligation:oracle",row["missing"])
+            self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
 
 
     def scoped_review_fixture(self):
