@@ -1,3 +1,19 @@
+
+<!-- certification-runner:latest:start -->
+## Última observación de certification-runner (registro automático)
+
+- Registrado UTC: 2026-12-21T06:28:32+00:00
+- Repositorio / gate: `c2melendez/precision-lab-lite` / `security`
+- SHA base del checkout probado: `159b0ed96a35576d8e77e455433aa20795e01b4a`
+- Runner: [`50743003338`](https://github.com/c2melendez/precision-lab-lite/actions/runs/50743003338)
+- Workflow de gate: [`50743042670`](https://github.com/c2melendez/precision-lab-lite/actions/runs/50743042670)
+- Estado/conclusión observados: `completed` / `success`
+- Intento del gate: `1`; artefactos: 1 (inventario completo)
+- Clasificación automática: `GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED`
+- **No equivale a PASS de certificación.** Revisar jobs, pasos, logs, huella, canal, oráculo y revisión de aceptación antes de aceptar o reutilizar evidencia.
+- Este registro no modifica `next_action` ni cierra bloqueos; la siguiente tarea canónica sigue siendo la de `continuity.json` hasta una reconciliación explícita.
+<!-- certification-runner:latest:end -->
+
 ## STEM SCI 2026-12-21 UTC - STEM-06 parte 1: colas separadas y escritor exclusivo CAS en Lite (sin PASS)
 
 M1-M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; PR #185 integrado en merge commit `fef62b80e951652801f009cf7be545e5e8d3deb5` (head probado `b435f317d4fbd49178cbc86b74c6a6d31a8b631d`, base `1bc4a8b2940c6b83b3d3ae0f07dd3a8281eeb7ad`, arbol `11939bdebc2cb0bab722a0d6c79b9dcaa9a4a743`), 3 archivos: `scripts/certification/work_queues.py`, `test_work_queues.py` (31 pruebas positivas y negativas) y seccion STEM-06 de `CONTINUITY.md`. Blobs identicos a los del gemelo bilateral. Propiedad opcional `stem06_queues` (`STEM06_QUEUES_1`) dentro de este indice, sin ledger paralelo: colas execution/adjudication/integration por miembro y alcance, reconciliacion antes de producir, recuperacion de recibos con el mismo attempt_id, lease por alcance de max. 4 h sin lock permanente, CAS por revision + blob, checkout exacto y cierre bilateral solo calculado leyendo ambos indices. Pruebas locales en el arbol exacto de la base: `python3 -m unittest discover -s scripts/certification -p 'test_*.py'` -> `Ran 207 tests; OK` (176 previas + 31), exit 0. Checks del PR: CI `50725036615`, cumulative `50725036729`, h1a `50725036691`, h1b `50725036867`, h1c `50725036614`, h1d `50725036737`, a2 `50725036677`, g3-parser `50725036727`, g3-e2e `50725036771`, cross-browser `50725036705`, scientific-e2e `50725036822`, playwright `50725036648`: 12/12 success. Cumulative `50725036729` intento 1, cumulative `156525795105` (frontend por recibo verificado de CI `50725036615`), checkout de merge `2327f7ff9f108a47c0b160c5b9daf96209acaeda`, `Ran 207 tests; OK`. Push del merge: Certification Runner `50727382077` success; CI `50727382119`, cumulative `50727382037`, h1d `50727382092`, scientific-e2e `50727382109` in_progress al corte (WAIT). Primer uso real: este checkpoint escribe `stem06_queues` con el propio escritor (reconcile: sin candidatos abiertos que solapen -> PRODUCE; recover: RECOVER del run `50725036729`; intento `stem06-lite-20261221-01` execution -> adjudication -> integration -> closed `BILATERAL_PENDING`; lease liberado), revision 738 -> 740. `bilateral_status` con ambos indices: `BOTH_INTEGRATED_NO_PASS`. SL-06 sigue NO_VERIFICADO: falta E1 de recuperacion de un intento interrumpido, conflicto real entre escritores y consumo de reconcile/recover por el Certification Runner antes del despacho. Registro `v2_reconciliation.stem06_queues_writer_20261221`. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0; sin Render, produccion ni gasto.

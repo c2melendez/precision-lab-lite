@@ -6522,5 +6522,63 @@
       }
     ],
     "leases": []
+  },
+  "runner_observations": [
+    {
+      "runner_run_id": "50743003338",
+      "runner_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/50743003338",
+      "base_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+      "gate": "security",
+      "gate_workflow": ".github/workflows/certification-dependency-gates.yml",
+      "dispatched_run_id": "50743042670",
+      "dispatched_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/50743042670",
+      "dispatched_status": "completed",
+      "dispatched_conclusion": "success",
+      "gate_attempt": 1,
+      "gate_head_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+      "gate_artifacts": [
+        {
+          "id": 17412334854,
+          "name": "s25-lite-npm-audit",
+          "digest": "sha256:5f4b1ea09b55e3eb1d6d21615d9a9f81d111f9104dd6cacb212f8aa5f7a1a09a",
+          "expired": false
+        }
+      ],
+      "gate_artifacts_complete": true,
+      "reuse_identity": null,
+      "acceptance_revision": "2026-10-16-continuity-v1",
+      "execution_classification": "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED",
+      "acceptance_reviewed": false,
+      "certification_pass": false,
+      "recorded_at": "2026-12-21T06:28:34+00:00"
+    }
+  ],
+  "last_runner_execution": {
+    "runner_run_id": "50743003338",
+    "runner_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/50743003338",
+    "base_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+    "gate": "security",
+    "gate_workflow": ".github/workflows/certification-dependency-gates.yml",
+    "dispatched_run_id": "50743042670",
+    "dispatched_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/50743042670",
+    "dispatched_status": "completed",
+    "dispatched_conclusion": "success",
+    "gate_attempt": 1,
+    "gate_head_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+    "gate_artifacts": [
+      {
+        "id": 17412334854,
+        "name": "s25-lite-npm-audit",
+        "digest": "sha256:5f4b1ea09b55e3eb1d6d21615d9a9f81d111f9104dd6cacb212f8aa5f7a1a09a",
+        "expired": false
+      }
+    ],
+    "gate_artifacts_complete": true,
+    "reuse_identity": null,
+    "acceptance_revision": "2026-10-16-continuity-v1",
+    "execution_classification": "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED",
+    "acceptance_reviewed": false,
+    "certification_pass": false,
+    "recorded_at": "2026-12-21T06:28:34+00:00"
   }
 }

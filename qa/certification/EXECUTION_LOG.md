@@ -1480,3 +1480,12 @@ PASS_SCOPED de DV-I-04..06 para las pruebas ejecutadas; SHA técnico `87630eb3f8
 
 SHA técnico `e9e57d7897d355d538cb15018397bdbfe3bc544e`; acumulativo [45201778979](https://github.com/c2melendez/precision-lab-lite/actions/runs/45201778979) en curso. Lite: el acumulativo 45196484977 falló por tres errores del evaluador del test; 45201208750 falló por timeout de 5s en DV-I-07. Corrección y timeout acotado sin relajar oráculos; 18/18 focales locales, tsc aprobado. No declarar PASS hasta revisar CI y canales aplicables. Conservar bloqueos globales.
 
+
+## 2026-12-21T06:28:34+00:00 — certification-runner observation
+
+- Runner run: https://github.com/c2melendez/precision-lab-lite/actions/runs/50743003338
+- Gate: `security`; base SHA: `159b0ed96a35576d8e77e455433aa20795e01b4a`.
+- Gate run: https://github.com/c2melendez/precision-lab-lite/actions/runs/50743042670; status: `completed`; conclusion: `success`.
+- Classification: `GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED`. Jobs/steps snapshot stored in `qa/certification/runner/50743003338.json`.
+- This is execution telemetry, not acceptance. Logs, required-step execution, fingerprint, channel, oracle and acceptance revision still require review.
+- No objective/blocker was closed and `continuity.json.next_action` was deliberately left unchanged.
