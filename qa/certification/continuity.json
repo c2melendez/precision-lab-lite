@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 737,
+  "revision": 738,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -55,9 +55,14 @@
     }
   },
   "next_action": {
-    "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
+    "id": "STEM-06-CONTINUITY-WRITER",
     "status": "IN_PROGRESS",
-    "action": "S19 Plus #95/#101 cancelled at the 340-min ceiling; Lite waits on Plus integration but its own technical state is verified: CI 49678452268 success with hard audit gate 0 (artifact 16945225421), core receipt 16945550338 bound to b91d7c8f attempt 1, cumulative 49678452470 success via verified reuse, scientific UI 49678452416 success. LER 540/540 REVIEW_TEST_OK and adjudication 540 REVIEW (authority/contract/layers absent); TR324 324/324 TEST_OK but REVIEW; MV153 unmapped are group integrity/negative controls. No PASS. Continue LER/TR324 only with existing authority; S25/SG28-DIST/EV-D-01/global OPEN; no dispatch/rerun/Render."
+    "action": "Orden SCI bilateral: STEM-06 (colas separadas, escritor exclusivo/CAS, checkout exacto, recuperacion de recibos). SL-04 alcance control-plane con E1 dry-run 50723700967 (+), negativo solo local; SL-04/SL-05 NO_VERIFICADO; S25/S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0.",
+    "superseded": {
+      "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
+      "status": "IN_PROGRESS",
+      "action": "S19 Plus #95/#101 cancelled at the 340-min ceiling; Lite waits on Plus integration but its own technical state is verified: CI 49678452268 success with hard audit gate 0 (artifact 16945225421), core receipt 16945550338 bound to b91d7c8f attempt 1, cumulative 49678452470 success via verified reuse, scientific UI 49678452416 success. LER 540/540 REVIEW_TEST_OK and adjudication 540 REVIEW (authority/contract/layers absent); TR324 324/324 TEST_OK but REVIEW; MV153 unmapped are group integrity/negative controls. No PASS. Continue LER/TR324 only with existing authority; S25/SG28-DIST/EV-D-01/global OPEN; no dispatch/rerun/Render."
+    }
   },
   "blockers": [
     {
@@ -95,7 +100,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-20T16:20:00Z",
+  "updated_utc": "2026-12-21T03:55:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5776,6 +5781,48 @@
         "sac": "MEASURE_AND_CONTINUE"
       },
       "next_action": "Continuar STEM-04 sobre certification-runner.yml: particiones por costo y riesgo, preflight y recuperacion granular"
+    },
+    "stem04_runner_dryrun_e1_20261221": {
+      "authority": "STEM_EXECUTOR_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "mechanism": "STEM-04",
+      "cell": "SL-04",
+      "cut_utc": "2026-12-21T03:55:00Z",
+      "mandates_read": "Directriz de continuidad 2026-12-20 del propietario; PROMPT MAESTRO EJECUTOR TRANSVERSAL STEM-01-15 v2.2 + adenda 2.0 (adjunto, §1-14); SCI v2.2 (adjunto y Academia_Play sistema-maestro/stem/v2.2/PROMPT_SCI.md blob fc73b73119 en main d89702df)",
+      "increment": "Primer E1 de consumidor real del control-plane del runner integrado: certification-runner.yml workflow_dispatch dry_run=true ejerce resolucion de rama canonica, huella del planificador y runner_policy resolve sin despacho ni publicacion",
+      "checkout": "47cf23bf7baa9136b024036ae9995e2d9140f4cf",
+      "provider_evidence": {
+        "positive": {
+          "run": 50723700967,
+          "job": 156521563415,
+          "attempt": 1,
+          "gate": "cumulative",
+          "dry_run": true,
+          "conclusion": "success",
+          "fingerprint": "26ba15bedb9843f4bf326d0af6c1740f412fc31821f97b128de5417f01ccfe96",
+          "resolved_workflow": ".github/workflows/in625-cumulative-certification.yml",
+          "dispatch_or_publication": "none (steps 8-15 skipped)"
+        },
+        "negative": {
+          "provider_run": null,
+          "reason": "Lite no tiene restriccion de security combinado; la politica de Lite no ofrece un negativo alcanzable en dry_run. Negativos cubiertos solo por pruebas locales (test_runner_policy, test_runner_decisions, test_runner_correlation)."
+        }
+      },
+      "local_tests": "python3 -m unittest discover -s scripts/certification -p 'test_*.py' en arbol de 47cf23bf -> Ran 176 tests; OK; exit 0",
+      "cell_state": "NO_VERIFICADO",
+      "cell_reason": "Alcance control-plane (politica/resolucion/huella) con E1 real; el mecanismo STEM-04 completo sigue sin E1: particiones por costo/riesgo, objetivo 20 runners (12/16), recuperacion granular y decide/correlate en despacho real no ejercidos; sin medicion de coste/beneficio ni ventanas comparables",
+      "residual": [
+        "decide_exact_runs y correlate_dispatch solo con pruebas locales",
+        "particionado S19 (#106 Plus) en REVIEW piloto",
+        "sin linea base de coste por gate"
+      ],
+      "manual_dispatches": 1,
+      "deployments": 0,
+      "net_new_scientific_pass": 0,
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE"
+      }
     }
   },
   "pending_tr324_v2": {
