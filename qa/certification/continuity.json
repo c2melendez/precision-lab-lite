@@ -591,7 +591,10 @@
       "post_merge_runs": {
         "ci": 50752201291,
         "certification_runner": 50752201200,
-        "gates": [50752201295, 50752201343],
+        "gates": [
+          50752201295,
+          50752201343
+        ],
         "ui_e2e": 50752201253
       },
       "pending": [
@@ -6652,25 +6655,57 @@
       "acceptance_reviewed": false,
       "certification_pass": false,
       "recorded_at": "2026-12-21T06:28:34+00:00"
+    },
+    {
+      "runner_run_id": "51216096696",
+      "runner_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/51216096696",
+      "base_sha": "4e96ccb6e703cd13b41475aca965c88ccd31e413",
+      "gate": "security",
+      "gate_workflow": ".github/workflows/certification-dependency-gates.yml",
+      "dispatched_run_id": "51216202784",
+      "dispatched_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/51216202784",
+      "dispatched_status": "completed",
+      "dispatched_conclusion": "success",
+      "stem08_pacing_action": "",
+      "stem08_pacing_applicable": "",
+      "gate_attempt": 1,
+      "gate_head_sha": "4e96ccb6e703cd13b41475aca965c88ccd31e413",
+      "gate_artifacts": [
+        {
+          "id": 17613308115,
+          "name": "s25-lite-npm-audit",
+          "digest": "sha256:653c7c754bbbe29335f23232a4c669d295f63583cbce6a024bd6f95edebef84b",
+          "expired": false
+        }
+      ],
+      "gate_artifacts_complete": true,
+      "reuse_identity": null,
+      "acceptance_revision": "2026-10-16-continuity-v1",
+      "execution_classification": "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED",
+      "acceptance_reviewed": false,
+      "certification_pass": false,
+      "recorded_at": "2026-12-23T01:14:46+00:00"
     }
   ],
   "last_runner_execution": {
-    "runner_run_id": "50743003338",
-    "runner_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/50743003338",
-    "base_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+    "runner_run_id": "51216096696",
+    "runner_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/51216096696",
+    "base_sha": "4e96ccb6e703cd13b41475aca965c88ccd31e413",
     "gate": "security",
     "gate_workflow": ".github/workflows/certification-dependency-gates.yml",
-    "dispatched_run_id": "50743042670",
-    "dispatched_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/50743042670",
+    "dispatched_run_id": "51216202784",
+    "dispatched_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/51216202784",
     "dispatched_status": "completed",
     "dispatched_conclusion": "success",
+    "stem08_pacing_action": "",
+    "stem08_pacing_applicable": "",
     "gate_attempt": 1,
-    "gate_head_sha": "159b0ed96a35576d8e77e455433aa20795e01b4a",
+    "gate_head_sha": "4e96ccb6e703cd13b41475aca965c88ccd31e413",
     "gate_artifacts": [
       {
-        "id": 17412334854,
+        "id": 17613308115,
         "name": "s25-lite-npm-audit",
-        "digest": "sha256:5f4b1ea09b55e3eb1d6d21615d9a9f81d111f9104dd6cacb212f8aa5f7a1a09a",
+        "digest": "sha256:653c7c754bbbe29335f23232a4c669d295f63583cbce6a024bd6f95edebef84b",
         "expired": false
       }
     ],
@@ -6680,6 +6715,6 @@
     "execution_classification": "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED",
     "acceptance_reviewed": false,
     "certification_pass": false,
-    "recorded_at": "2026-12-21T06:28:34+00:00"
+    "recorded_at": "2026-12-23T01:14:46+00:00"
   }
 }

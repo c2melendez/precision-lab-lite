@@ -1,14 +1,16 @@
 
+
 <!-- certification-runner:latest:start -->
 ## Última observación de certification-runner (registro automático)
 
-- Registrado UTC: 2026-12-21T06:28:32+00:00
+- Registrado UTC: 2026-12-23T01:14:43+00:00
 - Repositorio / gate: `c2melendez/precision-lab-lite` / `security`
-- SHA base del checkout probado: `159b0ed96a35576d8e77e455433aa20795e01b4a`
-- Runner: [`50743003338`](https://github.com/c2melendez/precision-lab-lite/actions/runs/50743003338)
-- Workflow de gate: [`50743042670`](https://github.com/c2melendez/precision-lab-lite/actions/runs/50743042670)
+- SHA base del checkout probado: `4e96ccb6e703cd13b41475aca965c88ccd31e413`
+- Runner: [`51216096696`](https://github.com/c2melendez/precision-lab-lite/actions/runs/51216096696)
+- Workflow de gate: [`51216202784`](https://github.com/c2melendez/precision-lab-lite/actions/runs/51216202784)
 - Estado/conclusión observados: `completed` / `success`
 - Intento del gate: `1`; artefactos: 1 (inventario completo)
+- STEM-08 pacing: accion `none`; aplicable: `unknown`
 - Clasificación automática: `GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED`
 - **No equivale a PASS de certificación.** Revisar jobs, pasos, logs, huella, canal, oráculo y revisión de aceptación antes de aceptar o reutilizar evidencia.
 - Este registro no modifica `next_action` ni cierra bloqueos; la siguiente tarea canónica sigue siendo la de `continuity.json` hasta una reconciliación explícita.
