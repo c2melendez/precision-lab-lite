@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "repo": "c2melendez/precision-lab-lite",
+  "canonical_branch": "qa/syntax-audit-in625-a1",
+  "base_sha": "118e86791e381be4c6d61b2412e8224a9b9dd6b3",
+  "gate": "security",
+  "gate_workflow": ".github/workflows/certification-dependency-gates.yml",
+  "decision": "DISPATCHED",
+  "runner_run_id": "51220630373",
+  "runner_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/51220630373",
+  "correlation_token": "SCI-runner-51220630373-1-security",
+  "dispatched_run_id": "51220680479",
+  "dispatched_run_url": "https://github.com/c2melendez/precision-lab-lite/actions/runs/51220680479",
+  "dispatched_status": "completed",
+  "dispatched_conclusion": "success",
+  "stem08_pacing_action": "MEASURE_AND_CONTINUE",
+  "stem08_pacing_applicable": "yes",
+  "recorded_at": "2026-12-23T01:41:59+00:00",
+  "gate_jobs": [
+    {
+      "name": "audit-request",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Record revalidation reason",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "security / frontend-security",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm ci",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "npm audit report",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Block high/critical npm vulnerabilities",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Production build",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify referrer policy metadata",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "gate_attempt": 1,
+  "gate_head_sha": "118e86791e381be4c6d61b2412e8224a9b9dd6b3",
+  "gate_event": "workflow_dispatch",
+  "gate_artifacts": [
+    {
+      "id": 17616401208,
+      "name": "s25-lite-npm-audit",
+      "size_in_bytes": 763,
+      "digest": "sha256:df5328ea3b7f408ca94f96e29a992c1bbdc1678d0d91e584ede8321d5e3370a1",
+      "expired": false
+    }
+  ],
+  "gate_artifacts_complete": true,
+  "reuse_identity": null,
+  "acceptance_revision": "2026-10-16-continuity-v1",
+  "execution_classification": "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED",
+  "acceptance_reviewed": false,
+  "certification_pass": false,
+  "documentation_recorded_at": "2026-12-23T01:42:01+00:00"
+}
