@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 744,
+  "revision": 745,
   "repository": "c2melendez/precision-lab-lite",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fcbab6e41ce916ab710ab367ff05b7b2c64c0917",
@@ -100,7 +100,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-23T01:45:00Z",
+  "updated_utc": "2026-12-26T22:26:33Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -572,6 +572,32 @@
     "lite_pole_guards_logs_reviewed": true
   },
   "v2_reconciliation": {
+    "stem_sci_fichas_20261226": {
+      "recorded_utc": "2026-12-26T22:26:33Z",
+      "product": "c2melendez/precision-lab-lite",
+      "source_checkout": "46b9442b2dd8abd35eb821b0e603bd395d29c1df",
+      "source_revision": 744,
+      "source": "v2_reconciliation.stem_sci_cells_20261218.cells",
+      "files": {
+        "SL-01": "qa/stem/STEM-01.md",
+        "SL-02": "qa/stem/STEM-02.md",
+        "SL-03": "qa/stem/STEM-03.md",
+        "SL-04": "qa/stem/STEM-04.md",
+        "SL-05": "qa/stem/STEM-05.md",
+        "SL-06": "qa/stem/STEM-06.md",
+        "SL-07": "qa/stem/STEM-07.md",
+        "SL-08": "qa/stem/STEM-08.md",
+        "SL-09": "qa/stem/STEM-09.md",
+        "SL-10": "qa/stem/STEM-10.md",
+        "SL-11": "qa/stem/STEM-11.md",
+        "SL-12": "qa/stem/STEM-12.md",
+        "SL-13": "qa/stem/STEM-13.md",
+        "SL-14": "qa/stem/STEM-14.md",
+        "SL-15": "qa/stem/STEM-15.md"
+      },
+      "grants_pass": false,
+      "grants_reuse": false
+    },
     "stem08_pace_consumer_20261223": {
       "cell": "SL-08",
       "status": "NO_VERIFICADO",
