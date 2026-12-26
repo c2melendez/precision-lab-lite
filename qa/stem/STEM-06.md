@@ -24,3 +24,16 @@ La creación de la ficha deja sin adjudicar la implementación actual, la vigenc
 ## Cortes de auditoría
 
 Añadir aquí cada observación fechada con su ID estable y enlace al recibo nativo, según el procedimiento. Conservar las recurrencias y la evidencia de resolución.
+
+<!-- stem-sync:v1 -->
+## Sincronización documental · SL-06
+
+- [Informe transversal](https://github.com/c2melendez/Academia_Play/actions/runs/51479359723) · 2026-12-24T01:10:18.672433+00:00 · artefacto 17724688023
+- Implementación en ese corte · PARCIAL · vigencia · PARCIAL
+- SHA observado · `46b9442b2dd8abd35eb821b0e603bd395d29c1df`
+- [Fuente nativa](https://github.com/c2melendez/precision-lab-lite/blob/qa/syntax-audit-in625-a1/qa/certification/continuity.json) · Base SCI · NO_VERIFICADO · stem06_preflight_consumer_20261221 · NO_VERIFICADO
+- Huella de la entrada local · `9ca366368199d8dc14b1294c8847144caf4c6e6f248442ce43b09f29f56a82b4`
+- Acción del informe · Reconciliar nuevo TR324 con ledger local y próxima acción
+
+Lectura documental. Contrastar con la revisión actual. No otorga aceptación, PASS ni REUSE. Registrar los hallazgos fuera de este bloque.
+<!-- /stem-sync:v1 -->
